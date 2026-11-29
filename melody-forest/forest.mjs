@@ -581,8 +581,7 @@ export async function createForest(host, {onEvent = () => {}, audioTime = () => 
     const quality=applyQuality();
     const ratio=mapId==='christmas'&&qualityMode!=='clear'?Math.min(quality.ratio,Math.sqrt((quality.smooth?750000:1800000)/(w*h))):quality.ratio;
     if(w!==lastWidth||h!==lastHeight||ratio!==lastRatio){
-      lastWidth=w;lastHeight=h;lastRatio=ratio;renderer.setPixelRatio(ratio);
-      renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w/h<.8?52:40;camera.updateProjectionMatrix();
+      lastWidth=w;lastHeight=h;lastRatio=ratio;renderer.setDrawingBufferSize(w,h,ratio);camera.aspect=w/h;camera.fov=w/h<.8?52:40;camera.updateProjectionMatrix();
     }
     measureNotebook();
   }
@@ -622,8 +621,7 @@ export async function createForest(host, {onEvent = () => {}, audioTime = () => 
     return 2.4;
   }
 
-  function pose(dt) {
-    const t=audioTime();
+  function pose(dt,t) {
     state.hands.forEach(h=>{const age=t-(h.start??0);if(h.end&&age>=0&&h.nextKey!==undefined)h.key=h.nextKey;h.hit=pianoPressure(h,t,dt);});
     girl.animate({dt,seated:state.seated>.6,moving:state.moving,heading:state.heading,camera,hands:state.hands,playing:t<state.pianoUntil,piano,reduced:motion.matches,groundY});
     friends.animate(camera,t,state.phase==='compose',motion.matches,dt);
@@ -633,7 +631,7 @@ export async function createForest(host, {onEvent = () => {}, audioTime = () => 
     girl.root.visible = girlBlob.visible = shown.visible; girl.setOpacity(shown.opacity);
   }
 
-  function update(dt) {
+  function update(dt,t) {
     state.time += dt; const rm = motion.matches;
     state.moving=false;
     if (state.phase === 'opening') {
@@ -678,11 +676,13 @@ export async function createForest(host, {onEvent = () => {}, audioTime = () => 
     camera.zoom=previousZoom+(zoomGoal-previousZoom)*(rm?1:1-Math.exp(-dt*2.5));
     state.lift += (liftGoal - state.lift) * (rm ? 1 : 1 - Math.exp(-dt * 2.5));
     const w = renderer.domElement.width, h = renderer.domElement.height;
-    if (Math.abs(state.lift) > .001) camera.setViewOffset(w, h, 0, h * state.lift, w, h); else camera.clearViewOffset();
+    if (Math.abs(state.lift) > .001) camera.setViewOffset(w, h, 0, h * state.lift, w, h);
+    else if(camera.view?.enabled)camera.clearViewOffset();
+    else if(notebook||Math.abs(camera.zoom-previousZoom)>1e-5)camera.updateProjectionMatrix();
     let busy = false;
     for (let i = 0; i < WHITE_KEYS; i++) if (piano.press[i] > 0) { piano.press[i] = Math.max(0, piano.press[i] - dt * 2.6); busy = true; }
     if (busy || state.keysDirty) { piano.drawKeys(); state.keysDirty = busy; }
-    pose(dt);landmarks.animate(state.time,rm,Math.max(state.hands[0].hit,state.hands[1].hit));
+    pose(dt,t);landmarks.animate(state.time,rm,Math.max(state.hands[0].hit,state.hands[1].hit));
     // Hold the first impression through the wide shot, then ease into normal map lighting.
     const entrance = state.phase === 'opening' && !rm ? 1-smooth(.45, 1, state.openingT) : 0;
     world.shaftMat.uniforms.opacity.value = theme.shafts * (1.35 + entrance * 2.7);
@@ -698,9 +698,10 @@ export async function createForest(host, {onEvent = () => {}, audioTime = () => 
     raf = requestAnimationFrame(tick);
     if (document.hidden) { input={x:0,z:0};state.moving=false;last = now; return; }
     const dt = Math.min(.05, last ? (now - last) / 1000 : .016); last = now; frame++;
-    const busy = update(dt);
+    const t=audioTime();
+    const busy = update(dt,t);
     // A calm composing view renders at half rate to spare tablet batteries.
-    if (state.phase === 'compose' && !state.cinema && !busy && state.hands.every(h => h.hit <= 0) && !friends.isMoving(audioTime()) && frame % 2) return;
+    if (state.phase === 'compose' && !state.cinema && !busy && state.hands.every(h => h.hit <= 0) && !friends.isMoving(t) && frame % 2) return;
     // Static firs and lamps keep their shadows; refresh moving performers eight times a second.
     if(mapId==='christmas' && now-lastShadowFrame>=125){renderer.shadowMap.needsUpdate=true;lastShadowFrame=now;}
     renderer.render(scene, camera);

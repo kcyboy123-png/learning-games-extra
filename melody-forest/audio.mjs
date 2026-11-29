@@ -3,6 +3,9 @@ import {timing, chordAt, PITCHES} from './core.mjs?v=20261120-opt48';
 import {ensembleAccompaniment as accompanimentPattern} from './accompaniment.mjs?v=20261120-opt48';
 import {instrumentById, instrumentRoot} from './instruments.mjs?v=20261120-opt48';
 
+export const DEFAULT_VOLUME = .85;
+const MASTER_GAIN = 1.75;
+
 const PIANO_ROOTS = Array.from({length: 16}, (_, index) => 39 + index * 3);
 const SAMPLE_INSTRUMENTS = new Set(['piano', 'bass', 'pluck']);
 const sampleRoot = pitch => PIANO_ROOTS.reduce((best, root) => Math.abs(root - pitch) < Math.abs(best - pitch) ? root : best);
@@ -19,7 +22,8 @@ export class Player {
   constructor() {
     this.context = null;
     this.master = null;
-    this.volume = .7;
+    this.pendingSampleGroups = 0;
+    this.volume = DEFAULT_VOLUME;
     this.generation = 0;
     this.voices = new Set();
     this.timers = new Set();
@@ -43,7 +47,7 @@ export class Player {
 
   connectGraph() {
       this.master = this.context.createGain();
-      this.master.gain.value = this.volume * .65;
+      this.master.gain.value = this.volume * MASTER_GAIN;
       // Keep the recorded stereo attack dry; a quiet room return adds body without washing out notes.
       this.room = this.context.createConvolver();
       this.roomGain = this.context.createGain();
@@ -62,9 +66,9 @@ export class Player {
       this.room.connect(this.roomGain);
       this.roomGain.connect(this.master);
       this.limiter = this.context.createDynamicsCompressor();
-      this.limiter.threshold.value = -6;
-      this.limiter.knee.value = 6;
-      this.limiter.ratio.value = 4;
+      this.limiter.threshold.value = -4;
+      this.limiter.knee.value = 3;
+      this.limiter.ratio.value = 12;
       this.limiter.attack.value = .003;
       this.limiter.release.value = .2;
       this.master.connect(this.limiter);
@@ -95,22 +99,35 @@ export class Player {
   outputTime(){return audibleTime(this.context);}
   position(){
     if(!this.scheduled||!this.timeline)return null;
-    const {origin,track,start,end,bpm,accompanimentOnly}=this.timeline,time=this.outputTime()-origin;
+    const {origin,track,start,end,bpm,eventsByBar}=this.timeline,time=this.outputTime()-origin;
     if(time<0||time>=track.duration)return null;
-    return {bar:Math.min(end-1,start+Math.floor(time/(240/bpm))),time,events:accompanimentOnly?[]:track.events.filter(e=>e.time<=time&&time<e.time+e.duration)};
+    const bar=Math.min(end-1,start+Math.floor(time/(240/bpm)));
+    return {bar,time,events:eventsByBar[bar].filter(e=>e.time<=time&&time<e.time+e.duration)};
   }
 
   setVolume(value) {
     if (!Number.isFinite(value)) return;
     this.volume = Math.max(0, Math.min(1, value));
-    if (this.master) this.master.gain.setTargetAtTime(this.volume * .65, this.context.currentTime, .02);
+    if (this.master) this.master.gain.setTargetAtTime(this.volume * MASTER_GAIN, this.context.currentTime, .02);
   }
 
-  async loadPiano(pitches, generation) {
-    if (pitches.some(pitch => !this.piano.has(sampleRoot(pitch)))) {
+  showSampleLoading(needed, generation) {
+    if (!needed) return () => {};
+    if (++this.pendingSampleGroups === 1) {
       this.loading = true;
       this.onLoading(true);
     }
+    return () => {
+      if (generation !== this.generation) return;
+      if (--this.pendingSampleGroups === 0) {
+        this.loading = false;
+        this.onLoading(false);
+      }
+    };
+  }
+
+  async loadPiano(pitches, generation) {
+    const done = this.showSampleLoading(pitches.some(pitch => !this.piano.has(sampleRoot(pitch))), generation);
     try {
       await Promise.all([...new Set(pitches.map(sampleRoot))].map(root => {
         if (this.piano.has(root)) return;
@@ -135,16 +152,14 @@ export class Player {
       if (generation !== this.generation) return false;
       throw new Error('피아노 소리를 불러오지 못했어요. 잠시 후 재생 버튼을 다시 눌러 주세요.', {cause});
     } finally {
-      if (generation === this.generation && this.loading) {
-        this.loading = false;
-        this.onLoading(false);
-      }
+      done();
     }
     return generation === this.generation;
   }
 
   stop() {
     this.generation++;
+    this.pendingSampleGroups = 0;
     this.scheduled = false;
     this.timeline = null;
     if (this.loading) {
@@ -168,10 +183,7 @@ export class Player {
     if (!instrument) throw new Error('악기를 다시 골라 주세요.');
     if (!instrument.samples || !pitches.length) return generation === this.generation;
     const roots = [...new Set(pitches.map(pitch => instrumentRoot(instrument, pitch)))];
-    if (roots.some(root => !this.instruments.has(id + ':' + root))) {
-      this.loading = true;
-      this.onLoading(true);
-    }
+    const done = this.showSampleLoading(roots.some(root => !this.instruments.has(id + ":" + root)), generation);
     try {
       const takes=roots.flatMap(root=>instrument.shortNotes?[{root,short:false},{root,short:true}]:[{root,short:false}]);
       await Promise.all(takes.map(({root,short}) => {
@@ -198,10 +210,7 @@ export class Player {
       if (generation !== this.generation) return false;
       throw new Error(`${instrument.name} 소리를 준비하지 못했어요. 잠시 후 다시 골라 주세요.`, {cause});
     } finally {
-      if (generation === this.generation && this.loading) {
-        this.loading = false;
-        this.onLoading(false);
-      }
+      done();
     }
     return generation === this.generation;
   }
@@ -350,14 +359,19 @@ export class Player {
     }
     const pitches = backing.filter(event => SAMPLE_INSTRUMENTS.has(event.instrument)).map(event => event.pitch);
     if (!accompanimentOnly) pitches.push(...track.events.filter(event => event.pitch !== null && SAMPLE_INSTRUMENTS.has(event.instrument)).map(event => event.pitch));
-    if (!await this.loadPiano(pitches, generation)) return false;
-    const sounding=[...backing,...(accompanimentOnly?[]:track.events)].filter(event=>event.pitch!==null&&event.pitch!==undefined);
-    for(const id of new Set(sounding.map(event=>event.instrument).filter(id=>instrumentById(id)))){
-      if(!await this.loadInstrument(id,sounding.filter(event=>event.instrument===id).map(event=>event.pitch),generation))return false;
+    const eventsByBar=Array.from({length:end},()=>[]), instrumentPitches=new Map();
+    for(const event of accompanimentOnly ? [] : track.events) eventsByBar[event.bar].push(event);
+    for(const event of [...backing,...(accompanimentOnly?[]:track.events)]){
+      if(event.pitch==null||!instrumentById(event.instrument))continue;
+      if(!instrumentPitches.has(event.instrument))instrumentPitches.set(event.instrument,[]);
+      instrumentPitches.get(event.instrument).push(event.pitch);
     }
+    const loaded=await Promise.all([this.loadPiano(pitches,generation),
+      ...Array.from(instrumentPitches,([id,notes])=>this.loadInstrument(id,notes,generation))]);
+    if(generation!==this.generation||!loaded.every(Boolean))return false;
     if(!this.context.startRendering&&this.context.state!=='running')throw new Error('소리가 일시 중단되었어요. 듣기를 다시 눌러 주세요.');
     const origin = this.context.currentTime + (this.context.startRendering ? 0 : .06);
-    this.timeline={origin,track,start,end,bpm:song.bpm,accompanimentOnly};
+    this.timeline={origin,track,start,end,bpm:song.bpm,eventsByBar};
     try {
       for (const event of accompanimentOnly ? [] : track.events) {
         this.tone(event.pitch, origin + event.time, event.duration, event.instrument, .18);
@@ -395,7 +409,11 @@ export class Player {
   async preview(pitch, instrument = 'piano', duration = 1.1) {
     if (pitch === null) return false;
     if (this.scheduled) this.stop();
-    else this.generation++; // Let earlier key strikes ring while cancelling stale sample loads.
+    else {
+      this.generation++; // Let earlier key strikes ring while cancelling stale preview callbacks.
+      this.pendingSampleGroups = 0;
+      if (this.loading) { this.loading = false; this.onLoading(false); }
+    }
     const generation = this.generation;
     if (!await this.ready(generation)) return false;
     if (SAMPLE_INSTRUMENTS.has(instrument) && !await this.loadPiano([pitch], generation)) return false;

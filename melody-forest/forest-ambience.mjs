@@ -6,8 +6,8 @@ export function createForestAmbience({AudioClass=globalThis.Audio,chime=false,on
     audio.loop=loop;audio.preload='none';audio.volume=0;audio.muted=true;
     return {audio,gain,pending:null,playing:false,blocked:false};
   };
-  const forestMusic=make('forest-entry.mp3',true,.18),bell=chime?make('forest-chime.mp3',false,.14):null;
-  const carol=make('christmas-carol.m4a',true,.49);
+  const forestMusic=make('forest-entry.mp3',true,.27),bell=chime?make('forest-chime.mp3',false,.14):null;
+  const carol=make('christmas-carol.m4a',true,.62);
   let bgm=forestMusic;
   const tracks=[forestMusic,carol,bell].filter(Boolean);
   let state={phase:null,screen:'edit',volume:.45,hidden:false,enabled:true},unlocked=false,dead=false,chimed=false;
