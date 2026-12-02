@@ -170,6 +170,7 @@ export class Player {
         return loading;
       }));
     } catch (cause) {
+      if (background) throw cause;
       if (generation !== this.generation) return false;
       throw new Error('피아노 소리를 불러오지 못했어요. 잠시 후 재생 버튼을 다시 눌러 주세요.', {cause});
     } finally {
@@ -231,6 +232,7 @@ export class Player {
         return this.sampleLoads.get(key);
       }));
     } catch (cause) {
+      if (background) throw cause;
       if (generation !== this.generation) return false;
       throw new Error(`${instrument.name} 소리를 준비하지 못했어요. 잠시 후 다시 골라 주세요.`, {cause});
     } finally {
@@ -400,7 +402,7 @@ export class Player {
     const backing=this.backingEvents(song,0,8,song.accompaniment ?? true);
     if(!notes.length&&!backing.length)return;
     // Decoding works while suspended. Only an explicit play or preview resumes audio.
-    this.ensureContext();
+    if(!this.context||this.context.state==='closed')return;
     await this.loadPlaybackSamples(notes,backing,60/song.bpm,this.generation,true);
   }
 
