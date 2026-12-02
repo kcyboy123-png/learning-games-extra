@@ -6,7 +6,7 @@ import {socialAmount} from './resident-social.mjs';
 import {createFrontCoast} from './front-coast.mjs?v=living15';
 import {createShoreFringe} from './shore-fringe.mjs?v=living15';
 import {coastSurface} from './coast-surface.mjs?v=living15';
-import {deckHeight,walkHeight,naturalHeight,plotSurface,slotCells,trailCells,walkNodes,walkEdges} from './dokdo-terrain.mjs';
+import {deckHeight,walkHeight,naturalHeight,plotSurface,slotCells,trailCells,walkNodes,walkEdges} from './dokdo-terrain.mjs?v=tablet-performance-20261202';
 import {dokdoModels} from './dokdo-models.mjs';
 import {addNeighborDetails} from './neighbor-details.mjs?v=perf1';
 // village-next 표현 계층. pocket/world.mjs의 헬퍼·모델·배칭·주민 리그를 가져와 18×18 격자 위에 올린다.
@@ -750,7 +750,9 @@ export class World{
  frame(dt,time,reduced){const scale=this.renderBudget.sample(dt);if(scale!==null)this.resize();if(this.followPlayer&&!this.paused&&this.player&&(this.player.route.length||this.player.moving>.01)){const p=this.player.g.position,k=reduced?1:1-Math.exp(-dt*5);this.center.x+=(p.x-this.center.x)*k;this.center.z+=(p.z-this.center.z)*k;if(this.dokdo)this.lookHeight+=(p.y+1-(this.lookHeight??0))*k;}if(!this.treeArtSettled&&this.scene)this.treeArtSettled=treeArtReady(this.scene);this.zoom=Math.abs(this.targetZoom-this.zoom)<1e-7?this.targetZoom:this.zoom+(this.targetZoom-this.zoom)*Math.min(1,dt*7);const span=this.span=(this.aspect<1?13:8.5)/this.zoom;this.unit=span*2/innerHeight;
   if(this.projectionSpan!==span||this.projectionAspect!==this.aspect){this.projectionSpan=span;this.projectionAspect=this.aspect;
   this.camera.left=-span*this.aspect;this.camera.right=span*this.aspect;this.camera.top=span;this.camera.bottom=-span;this.camera.near=.1;this.camera.far=Math.max(120,(this.cameraHeight??26)+55);this.camera.updateProjectionMatrix();}
-  const previous=this.cameraPose;if(!previous||this.center.x!==previous[0]||this.center.z!==previous[1]||this.angle!==previous[2]||(this.cameraHeight??26)!==previous[3]||(this.lookHeight??.2)!==previous[4]){const cameraPose=[this.center.x,this.center.z,this.angle,this.cameraHeight??26,this.lookHeight??.2];this.camera.position.set(cameraPose[0]+Math.sin(cameraPose[2])*30,cameraPose[3],cameraPose[1]+Math.cos(cameraPose[2])*30);this.camera.lookAt(cameraPose[0],cameraPose[4],cameraPose[1]);this.cameraPose=cameraPose;}
+  const previous=this.cameraPose;if(!previous||this.center.x!==previous[0]||this.center.z!==previous[1]||this.angle!==previous[2]||(this.cameraHeight??26)!==previous[3]||(this.lookHeight??.2)!==previous[4]){const cameraPose=previous??[];
+   cameraPose[0]=this.center.x;cameraPose[1]=this.center.z;cameraPose[2]=this.angle;
+   cameraPose[3]=this.cameraHeight??26;cameraPose[4]=this.lookHeight??.2;this.camera.position.set(cameraPose[0]+Math.sin(cameraPose[2])*30,cameraPose[3],cameraPose[1]+Math.cos(cameraPose[2])*30);this.camera.lookAt(cameraPose[0],cameraPose[4],cameraPose[1]);this.cameraPose=cameraPose;}
   const shadowX=Math.round(this.center.x),shadowZ=Math.round(this.center.z);
   const sunHeight=this.dokdo?84:35.4;
   if(this.sun.target.position.x!==shadowX||this.sun.target.position.z!==shadowZ||this.sun.position.y!==sunHeight){

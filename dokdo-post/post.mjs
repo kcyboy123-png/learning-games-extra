@@ -5,10 +5,10 @@ import {parcelDimensions,parcelLook,parcelPicture,parcelCustomizer,giftUseScene}
 import {placePin} from './pin-layout.mjs?v=ui-journey-20261118';
 import {STORIES,portrait,itemImage,placeNames} from './story.mjs?v=gifts-math-final-20261119';
 import {CONTENT,findActivity} from './math/data/workshops.mjs';
-import {createProgress,loadSaved,saveProgress} from './math/lib/progress.mjs';
+import {createProgress,loadSaved} from './math/lib/progress.mjs';
 import {KEY,REQUESTS,postal,sealed,pending,canAccept,deliver} from './post-state.mjs';
 import {savedRuns,switchRun} from './restart.mjs';
-import {createScene,STOPS,DOCKS} from './scene.mjs?v=tablet-performance-20261129';
+import {createScene,STOPS,DOCKS} from './scene.mjs?v=tablet-performance-20261202';
 
 const $=id=>document.getElementById(id);let storage=null;try{storage=localStorage;}catch{}
 const sound=createPostSound(storage);
@@ -18,7 +18,19 @@ const loaded=loadSaved(storage,KEY),progress=createProgress(CONTENT,loaded.data)
 const restored=progress.snapshot();const inconsistent=loaded.data&&(loaded.data.gameId!==CONTENT.id||loaded.data.events.length!==restored.events.length||loaded.data.events.some((e,i)=>e.points!==restored.events[i]?.points));
 let protectedSave=loaded.corrupted||!!inconsistent,lastStored=null;try{lastStored=storage?.getItem(KEY);}catch{}
 const say=t=>{$('live').textContent=t;};
-function save(){if(active&&progress.isComplete(active.id)&&sealed(progress,active.workshop))guided='H';progress.setExtra('postal',state);progress.setExtra('postal-route',guided?{stop:guided,island:state.island}:null);try{if(storage&&storage.getItem(KEY)!==lastStored)protectedSave=true;}catch{}const ok=!protectedSave&&saveProgress(storage,progress,KEY);if(ok)lastStored=JSON.stringify(progress.snapshot());$('saved').textContent=ok?'자동 저장됨':protectedSave?'손상 기록 보호 중 · 현재 진행은 저장되지 않아요':'저장할 수 없어요 · 수첩에서 파일로 보관하세요';return ok;}
+function save(){if(active&&progress.isComplete(active.id)&&sealed(progress,active.workshop))guided='H';progress.setExtra('postal',state);progress.setExtra('postal-route',guided?{stop:guided,island:state.island}:null);let ok=false;
+ try{
+  if(storage&&storage.getItem(KEY)!==lastStored)protectedSave=true;
+  if(storage&&!protectedSave){
+   const raw=JSON.stringify(progress.snapshot());
+   if(raw!==lastStored){storage.setItem(KEY,raw);lastStored=raw;}
+   ok=true;
+  }
+ }catch{}
+ const status=$('saved');
+ const message=ok?'자동 저장됨':protectedSave?'손상 기록 보호 중 · 현재 진행은 저장되지 않아요':'저장할 수 없어요 · 수첩에서 파일로 보관하세요';
+ if(status.textContent!==message)status.textContent=message;
+ return ok;}
 function button(text,fn,primary=false){const b=document.createElement('button');b.textContent=text;b.classList.toggle('primary',primary);b.onclick=fn;return b;}
 function modal(title,text,buttons=[]){scene?.stop();$('dialog').classList.remove('post-menu','reward-view');$('dialogBody').replaceChildren();const h=document.createElement('h2');h.textContent=title;const p=document.createElement('p');p.textContent=text;$('dialogBody').append(h,p,...buttons);if(!$('dialog').open)$('dialog').showModal();$('dialog').scrollTop=0;}
 $('close').onclick=()=>$('dialog').close();$('dialog').addEventListener('close',()=>render());
@@ -118,7 +130,8 @@ window.postGame={progress,save,sound,soundButton,done:afterActivity,leave:showMa
 let enterVillage;
 export async function startVillage(){await Promise.race([scene?.ready,new Promise(resolve=>setTimeout(resolve,1500))]);enterVillage();}
 try{scene=createScene($('world'),arrive);if(state.voyage){state.island=state.voyage.to;state.place=state.island==='mist'?'A':'H';state.voyage=null;}scene.setIsland(state.island,state.place);scene.ready=Promise.resolve().then(()=>scene.world.renderer.compileAsync?.(scene.world.scene,scene.world.camera)).catch(e=>console.warn('Shader warmup skipped',e));const route=progress.getExtra('postal-route');if(route?.island===state.island&&typeof route.stop==='string'&&Object.hasOwn(state.island==='main'?STOPS:DOCKS,route.stop))guided=route.stop;save();render();const showWelcome=!protectedSave&&!state.accepted.length&&!progress.completedIds().length&&!progress.getExtra('postal-welcome-seen');if(showWelcome){progress.setExtra('postal-welcome-seen',true);save();}scene.pause(true);enterVillage=()=>{scene.pause(false);if(!protectedSave)scene.startEntrance(skipped=>{if(!skipped&&showWelcome)welcomeLetter();});if(protectedSave)modal('기존 진행 기록을 보호했어요','저장 파일을 읽지 못해 원본을 덮어쓰지 않습니다. 지금은 임시로 체험하고 수첩에서 진행 파일을 보관할 수 있어요.');};}catch(e){$('title').textContent='마을을 열지 못했어요';$('hint').textContent=e.message;console.error(e);throw e;}
-let miniAt=0,miniKey='';
+let miniAt=0,miniKey='',miniBaseIsland='';
+const miniBase=document.createElement('canvas');miniBase.width=210;miniBase.height=135;
 const miniContext=$('mini').getContext('2d'),mapIds={main:Object.keys(STOPS),mist:Object.keys(DOCKS)};
 let pinBlocks=null,pinBlocksAt=0;
 const pinObstacles=['header','#routeMap','#task','#movement','footer','#discovery'].map(s=>document.querySelector(s));
@@ -132,9 +145,15 @@ function pins(now){pinHandle=null;if(document.hidden)return;if(now-pinAt<33){sch
   const last=previousPin;if(last?.el===el&&last.blocks===blocks&&last.x===p.x&&last.y===p.y&&last.width===width&&last.height===height)continue;
   previousPin={el,blocks,x:p.x,y:p.y,width,height};
   const {x,y,shifted}=placePin(p,width,height,{width:innerWidth,height:innerHeight},blocks);const left=Math.round(x)+'px',top=Math.round(y)+'px',direction=Math.atan2(p.y-innerHeight/2,p.x-innerWidth/2)*180/Math.PI+'deg',title=shifted?'화살표 방향으로 걸어가요':'';if(canTranslate){const translation=left+' '+top;if(el.style.translate!==translation){el.style.left='0px';el.style.top='0px';el.style.translate=translation;}}else{if(el.style.left!==left)el.style.left=left;if(el.style.top!==top)el.style.top=top;}el.classList.toggle('offscreen',shifted);if(el.style.getPropertyValue('--direction')!==direction)el.style.setProperty('--direction',direction);if(el.title!==title)el.title=title;}}
- if(scene&&$('routeMap').open&&!active&&!state.voyage&&now-miniAt>150){miniAt=now;const player=scene.world.player.g.position,key=[state.island,o,player.x,player.z].join(':');if(key===miniKey){schedulePins();return;}miniKey=key;const c=miniContext,project=q=>({x:105+q.x*2.9,y:65+q.z*2.9}),dot=(q,color,r)=>{q=project(q);c.fillStyle=color;c.beginPath();c.arc(q.x,q.y,r,0,Math.PI*2);c.fill();};c.clearRect(0,0,210,135);c.fillStyle=state.island==='mist'?'#d8e9e5':'#e4ebcc';c.fillRect(0,0,210,135);c.strokeStyle='#9aab91';c.lineWidth=1;
- {c.strokeStyle=state.island==='main'?'#bdc5a4':'#a6bdb2';c.lineWidth=state.island==='main'?5:1.5;c.lineCap='round';for(const lane of scene.mapPaths){c.beginPath();lane.forEach((q,i)=>{q=project(q);i?c.lineTo(q.x,q.y):c.moveTo(q.x,q.y);});c.stroke();}}c.lineWidth=1;
- const ids=mapIds[state.island];for(const id of ids){const q=scene.point(id);if(q)dot(q,'#89977a',2);}
+ if(scene&&$('routeMap').open&&!active&&!state.voyage&&now-miniAt>150){miniAt=now;const player=scene.world.player.g.position,key=[state.island,o,player.x,player.z].join(':');if(key===miniKey){schedulePins();return;}miniKey=key;const c=miniContext,project=q=>({x:105+q.x*2.9,y:65+q.z*2.9}),dot=(q,color,r)=>{q=project(q);c.fillStyle=color;c.beginPath();c.arc(q.x,q.y,r,0,Math.PI*2);c.fill();};
+ if(miniBaseIsland!==state.island){
+  c.clearRect(0,0,210,135);c.fillStyle=state.island==='mist'?'#d8e9e5':'#e4ebcc';c.fillRect(0,0,210,135);
+  c.strokeStyle=state.island==='main'?'#bdc5a4':'#a6bdb2';c.lineWidth=state.island==='main'?5:1.5;c.lineCap='round';
+  for(const lane of scene.mapPaths){c.beginPath();lane.forEach((q,i)=>{q=project(q);i?c.lineTo(q.x,q.y):c.moveTo(q.x,q.y);});c.stroke();}
+  for(const id of mapIds[state.island]){const q=scene.point(id);if(q)dot(q,'#89977a',2);}
+  miniBase.getContext('2d').drawImage(c.canvas,0,0);
+  miniBaseIsland=state.island;
+ }else c.drawImage(miniBase,0,0);
  const route=[scene.world.player.g.position,...scene.route(o)];c.beginPath();route.forEach((q,i)=>{q=project(q);i?c.lineTo(q.x,q.y):c.moveTo(q.x,q.y);});c.strokeStyle='#ae7c28';c.lineWidth=2;c.stroke();const end=scene.point(o);if(end){dot(end,'#edb542',6);const q=project(end);c.fillStyle='#4b3917';c.font='bold 11px sans-serif';c.fillText('!',q.x-2,q.y+4);}dot(scene.world.player.g.position,'#247fab',5);{c.font='bold 10px sans-serif';c.fillStyle='#40583f';for(const [id,label]of (state.island==='main'?[['P','우체국'],['H','부두']]:[['A','부두'],['B','동도'],['C','서도']])){const point=scene.point(id);if(!point)continue;const q=project(point);c.fillText(label,q.x+7,q.y+4);}}
  }schedulePins();}schedulePins();
 addEventListener('keydown',e=>{if(e.code==='KeyE'&&!active&&!state.voyage&&!$('dialog').open){const stop=guided||objective().stop;if(scene.near(stop))interact(stop);}});

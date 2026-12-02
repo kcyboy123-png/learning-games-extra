@@ -1,10 +1,10 @@
 import {mergeStaticParts} from './village/static-batch.mjs';
-import {partitionInstances} from './village/render-budget.mjs?v=tablet-performance-20261129';
+import {partitionInstances} from './village/render-budget.mjs?v=tablet-performance-20261202';
 import {postEntrancePose,dokdoArrivalPose} from './post-entrance.mjs?v=gifts-math-final-20261119';
 import {strollRouter} from './stroll-route.mjs?v=encore-20261119';
 import {meadowFloor,meadowStep} from './meadow-walk.mjs?v=encore-20261119';
 import {groundVector,inputVector,stickVector,PLAYER_SPEED} from './village/move.mjs';
-import {World} from './village/world.mjs?v=tablet-performance-20261129';
+import {World} from './village/world.mjs?v=tablet-performance-20261202';
 import {postGarden} from './post-garden.mjs?v=forest-momo-20261119';
 import {deliveryGarden} from './delivery-garden.mjs?v=optimization-20-20261118';
 import * as T from './lib/three.module.min.js';
@@ -12,8 +12,8 @@ import {developedVillage} from './village/qa-developed.mjs';
 import {enableCozy,canBuild} from './village/core.mjs';
 import {toWorld,walkable} from './village/grid.mjs';
 import {seedDokdo} from './village/dokdo-layout.mjs';
-import {cliffSites,gardenSites,walkRoute,walkHeight,walkStep,walkNodes,walkEdges} from './village/dokdo-terrain.mjs';
-import {createIslandScenery} from './village/dokdo-scenery.mjs';
+import {cliffSites,gardenSites,walkRoute,walkHeight,walkStep,walkNodes,walkEdges} from './village/dokdo-terrain.mjs?v=tablet-performance-20261202';
+import {createIslandScenery} from './village/dokdo-scenery.mjs?v=tablet-performance-20261202';
 import {ferryPose} from './village/islands.mjs';
 import {applyEntrancePose,voyagePose} from './village/entrance-camera.mjs';
 export const STOPS={start:[7,12],r0:[7,11],r1:[5,7],r2:[9,5],r3:[13,10],r4:[15,13],r5:[13,15],P:[9,11],H:[12,16]};
@@ -50,12 +50,16 @@ export function createScene(canvas,onArrive){
  const dialog=document.getElementById('dialog'),stickKnob=document.getElementById('stickKnob');
  const maps=baseline(),canStand=meadowFloor(maps.main),world=new World(canvas),scenery=createIslandScenery(world);scenery.setHarborReady(true,true);scenery.boat.scale.setScalar(.72);scenery.loadFerry();
  const stroll=strollRouter(canStand);let clickRoute=[],stalled=0;
- let carriedLook='',parcelRibbon,parcelStamp;
+ let carriedLook='',currentStamp,parcelRibbon,parcelStamp;
  function setParcelLook(look){
   if(look.dims){const {x,y,z}=look.dims,m=Math.max(x,y,z);world.player.carry.scale.set(x/m*1.15,y/m,z/m*1.92);world.player.carry.userData.dimensions={x,y,z};}
   const colors={leaf:'#78996a',sea:'#689da9',rose:'#b98386'},symbols={leaf:'❧',wave:'≈',star:'★'},ribbon=colors[look.ribbon]?look.ribbon:'leaf',stamp=symbols[look.stamp]?look.stamp:'leaf',key=ribbon+stamp;if(key===carriedLook)return;carriedLook=key;
   if(!parcelRibbon){parcelRibbon=new T.Mesh(new T.BoxGeometry(.035,.235,.126),new T.MeshStandardMaterial({color:colors[ribbon],roughness:1}));parcelRibbon.position.set(0,-.42,.02);world.player.carry.add(parcelRibbon);parcelStamp=new T.Mesh(new T.PlaneGeometry(.064,.07),new T.MeshStandardMaterial({roughness:1,side:T.DoubleSide}));parcelStamp.position.set(.058,-.45,.084);world.player.carry.add(parcelStamp);}
-  parcelRibbon.material.color.set(colors[ribbon]);const canvas=document.createElement('canvas');canvas.width=canvas.height=96;const c=canvas.getContext('2d');c.fillStyle='#fff4d5';c.fillRect(0,0,96,96);c.strokeStyle='#8d956d';c.lineWidth=5;c.setLineDash([8,5]);c.strokeRect(4,4,88,88);c.fillStyle='#47684e';c.font='bold 65px sans-serif';c.textAlign='center';c.fillText(symbols[stamp],48,72);const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;parcelStamp.material.map?.dispose();parcelStamp.material.map=texture;parcelStamp.material.needsUpdate=true;world.player.carry.userData.look={ribbon,stamp};
+  parcelRibbon.material.color.set(colors[ribbon]);
+  world.player.carry.userData.look={ribbon,stamp};
+  if(stamp===currentStamp)return;
+  currentStamp=stamp;
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=96;const c=canvas.getContext('2d');c.fillStyle='#fff4d5';c.fillRect(0,0,96,96);c.strokeStyle='#8d956d';c.lineWidth=5;c.setLineDash([8,5]);c.strokeRect(4,4,88,88);c.fillStyle='#47684e';c.font='bold 65px sans-serif';c.textAlign='center';c.fillText(symbols[stamp],48,72);const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;parcelStamp.material.map?.dispose();parcelStamp.material.map=texture;parcelStamp.material.needsUpdate=true;
  }
  const discoveryPoint=new T.Vector3();
  let discoveryEffect=null;
@@ -209,7 +213,7 @@ export function createScene(canvas,onArrive){
  function scheduleFrame(){if(frameHandle===null&&!paused&&!contextLost&&!document.hidden&&!(dialog.open&&dialog.classList.contains("post-menu")))frameHandle=requestAnimationFrame(frame);}
  dialog.addEventListener('close',()=>{last=performance.now();world.renderBudget.reset();scheduleFrame();});
  document.addEventListener('visibilitychange',()=>{last=performance.now();if(document.hidden&&frameHandle!==null){cancelAnimationFrame(frameHandle);frameHandle=null;}scheduleFrame();});
- function frame(now){frameHandle=null;const dt=Math.min(.2,(now-last)/1000);last=now;if(paused||contextLost||document.hidden||(dialog.open&&dialog.classList.contains("post-menu")))return;clock+=dt;if(entrance){entrance.t+=dt;applyEntrancePose(world,(entrance.dokdo?dokdoArrivalPose:postEntrancePose)(entrance.t,world.player.g.position,world.aspect));if(entrance.t>=(entrance.dokdo?3.65:4.25))finishEntrance();}if(sailing){const u=Math.min(.48,(now-sailing)/3500*.48),pose=ferryPose(u,1,1);scenery.boat.position.set(pose.x,-.1,pose.z);scenery.boat.rotation.y=pose.angle;applyEntrancePose(world,voyagePose(u,pose,island,world.aspect));}manual(dt);tickDiscovery(now,dt);if(!sailing&&world.followPlayer)world.cameraHeight=world.lookHeight+20.2;trail.visible=!entrance;goalRing.visible=!!target&&!sailing&&!entrance;const destination=target&&point(target);if(destination){goalRing.position.set(destination.x,destination.y+.07,destination.z);goalRing.material.opacity=near(target)?.85:.42;}playerRing.visible=!sailing;playerRing.position.copy(world.player.g.position);playerRing.position.y+=.1;world.paused=paused;world.frame(dt,clock,reduced);if(clickMarker.visible)clickMarker.scale.setScalar(reduced?1:1+.22*Math.sin(Math.min(1,(now-clickAt)/450)*Math.PI));if(greeting){const t=(now-greeting.at)/1000;if(t>1.6)greeting=null;else if(!reduced&&!greeting.actor.residentArt?.e.ready)greeting.actor.limbs[3].rotation.z=Math.sin(t/1.6*Math.PI)*(.8+Math.sin(t*13)*.13);}receivers.forEach((r,i)=>{if(island==='mist')r.g.position.y=DOCKS[i?'C':'B'].y;});scenery.tick(clock,reduced);if(deliveryProps.visible)deliveryProps.userData.tick?.(reduced);if(postalGarden.visible)postalGarden.userData.tick(clock,reduced);scheduleFrame();}scheduleFrame();
+ function frame(now){frameHandle=null;const dt=Math.min(.2,(now-last)/1000);last=now;if(paused||contextLost||document.hidden||(dialog.open&&dialog.classList.contains("post-menu")))return;clock+=dt;if(entrance){entrance.t+=dt;applyEntrancePose(world,(entrance.dokdo?dokdoArrivalPose:postEntrancePose)(entrance.t,world.player.g.position,world.aspect));if(entrance.t>=(entrance.dokdo?3.65:4.25))finishEntrance();}if(sailing){const u=Math.min(.48,(now-sailing)/3500*.48),pose=ferryPose(u,1,1);scenery.boat.position.set(pose.x,-.1,pose.z);scenery.boat.rotation.y=pose.angle;applyEntrancePose(world,voyagePose(u,pose,island,world.aspect));}manual(dt);tickDiscovery(now,dt);if(!sailing&&world.followPlayer)world.cameraHeight=world.lookHeight+20.2;trail.visible=!entrance;goalRing.visible=!!target&&!sailing&&!entrance;const destination=target&&point(target);if(destination){goalRing.position.set(destination.x,destination.y+.07,destination.z);goalRing.material.opacity=near(target)?.85:.42;}playerRing.visible=!sailing;playerRing.position.copy(world.player.g.position);playerRing.position.y+=.1;world.paused=paused;world.frame(dt,clock,reduced);if(clickMarker.visible)clickMarker.scale.setScalar(reduced?1:1+.22*Math.sin(Math.min(1,(now-clickAt)/450)*Math.PI));if(greeting){const t=(now-greeting.at)/1000;if(t>1.6)greeting=null;else if(!reduced&&!greeting.actor.residentArt?.e.ready)greeting.actor.limbs[3].rotation.z=Math.sin(t/1.6*Math.PI)*(.8+Math.sin(t*13)*.13);}if(island==='mist')for(let i=0;i<receivers.length;i++)receivers[i].g.position.y=DOCKS[i?'C':'B'].y;scenery.tick(clock,reduced);if(deliveryProps.visible)deliveryProps.userData.tick?.(reduced);if(postalGarden.visible)postalGarden.userData.tick(clock,reduced);scheduleFrame();}scheduleFrame();
  setIsland('main','start');
  return {startEntrance,startDokdoArrival,get entering(){return !!entrance;},discover,setParcelLook,useGift:id=>{if(id<6)deliveryProps.userData.use?.(id,receivers[id<3?0:1]);},reflectDeliveries:ids=>{postalGarden.userData.update(ids);deliveryProps.userData.update(ids);},world,maps,get mapPaths(){return mapPaths[island];},point,route,walk,travel,setIsland,get island(){return island;},near,follow,rotate(delta){world.angle+=delta;},zoom(delta){world.targetZoom=Math.max(.6,Math.min(3.6,world.targetZoom+delta));},stop:reset,get moving(){return clickRoute.length>0;},pause(v){paused=v;reset();world.renderBudget.reset();world.renderer.shadowMap.needsUpdate=true;last=performance.now();if(v&&frameHandle!==null){cancelAnimationFrame(frameHandle);frameHandle=null;}scheduleFrame();},sail(on){sailing=on?performance.now():null;world.followPlayer=false;},overview(){world.followPlayer=false;world.center.set(0,0,island==='main'?2:-2);world.targetZoom=.43;world.cameraHeight=34;world.lookHeight=1;},project(id){const q=point(id);return q?world.screen(projectionPoint.set(q.x,q.y+2.35,q.z)):null;},boat:scenery.boat,scenery,validStops:()=>Object.entries(STOPS).every(([k,[x,y]])=>walkable(maps.main,x,y))};
 }

@@ -3,8 +3,8 @@ import {cliffPoint} from './dokdo-relief.mjs?v=living15';
 import * as T from '../lib/three.module.min.js';
 import {part,createGangchi,batchParts} from './dokdo-models.mjs';
 import {dokdoLand} from './dokdo-layout.mjs';
-import {coastlines as outlines,coastDistance,dokdoHeight,naturalHeight,deckHeight,walkHeight,trailCells,trailSet,coastalSet,slotCells,walkNodes,walkEdges} from './dokdo-terrain.mjs';
-export {dokdoHeight} from './dokdo-terrain.mjs';
+import {coastlines as outlines,coastDistance,dokdoHeight,naturalHeight,deckHeight,walkHeight,trailCells,trailSet,coastalSet,slotCells,walkNodes,walkEdges} from './dokdo-terrain.mjs?v=tablet-performance-20261202';
+export {dokdoHeight} from './dokdo-terrain.mjs?v=tablet-performance-20261202';
 import {mappedRocks,namedFeatures} from './dokdo-geography.mjs';
 const C=2.4;
 export function createIslandScenery(world){

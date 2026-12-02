@@ -55,10 +55,18 @@ addWalk([13,10],[[10.8,6.4,.55],[10.45,7,-2.05],[9.8,7.5,-3.35],[9.45,8.1,-6.05]
 addWalk([14,12],[[11.1,1.3,11.15],[9,.27,13.9],[9,.27,15.1]],null,'pier');
 // Short widened viewing stretches share the same collision and picking widths.
 for(const id of [29,36,45,50]){walkNodes[id].lookout=true;for(const e of walkEdges)if(e.a===id||e.b===id)e.width=1.45;}
+const edgeGeometry=walkEdges.map(e=>{
+ const a=walkNodes[e.a],b=walkNodes[e.b];
+ const dx=b.x-a.x,dz=b.z-a.z,dy=b.y-a.y;
+ return {a,b,dx,dz,dy,lengthSquared:dx*dx+dz*dz,length:Math.hypot(dx,dz),cost:Math.hypot(dx,dz,dy)};
+});
+const edgesByNode=walkNodes.map(()=>[]);
+walkEdges.forEach(({a,b},index)=>{edgesByNode[a].push(index);edgesByNode[b].push(index);});
+
 export function nearestWalk(x,z,height){
- let best=null,score=Infinity;
- for(let i=0;i<walkEdges.length;i++){const e=walkEdges[i],a=walkNodes[e.a],b=walkNodes[e.b],dx=b.x-a.x,dz=b.z-a.z,l=dx*dx+dz*dz,u=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/l)),px=a.x+u*dx,pz=a.z+u*dz,py=a.y+(b.y-a.y)*u,d=Math.hypot(x-px,z-pz),cost=d+(height===undefined?0:Math.max(0,Math.abs(py-height)-.30)*4);if(cost<score){score=cost;best={x:px,y:py,z:pz,d,u,edge:i,width:e.width};}}
- return best;
+ let index=-1,score=Infinity,bx,by,bz,bd,bu;
+ for(let i=0;i<walkEdges.length;i++){const {a,b,dx,dz,lengthSquared:l}=edgeGeometry[i],u=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/l)),px=a.x+u*dx,pz=a.z+u*dz,py=a.y+(b.y-a.y)*u,d=Math.hypot(x-px,z-pz),cost=d+(height===undefined?0:Math.max(0,Math.abs(py-height)-.30)*4);if(cost<score){score=cost;index=i;bx=px;by=py;bz=pz;bd=d;bu=u;}}
+ return index<0?null:{x:bx,y:by,z:bz,d:bd,u:bu,edge:index,width:walkEdges[index].width};
 }
 export const walkHeight=(x,z,height)=>nearestWalk(x,z,height)?.y??.8;
 export function walkRoute(from,to){
@@ -66,23 +74,23 @@ export function walkRoute(from,to){
  if(start.edge===end.edge)return[{x:end.x,y:end.y,z:end.z}];
  const dist=new Map(),previous=new Map(),open=new Set(walkNodes.map((_,i)=>i)),edge=walkEdges[start.edge];
  for(const id of [edge.a,edge.b]){const n=walkNodes[id];dist.set(id,Math.hypot(n.x-start.x,n.z-start.z,n.y-start.y));previous.set(id,null);}
- while(open.size){let id=null,best=Infinity;for(const i of open)if((dist.get(i)??Infinity)<best){best=dist.get(i);id=i;}if(id===null)break;open.delete(id);for(const e of walkEdges){const next=e.a===id?e.b:e.b===id?e.a:null;if(next===null||!open.has(next))continue;const a=walkNodes[id],b=walkNodes[next],cost=best+Math.hypot(b.x-a.x,b.z-a.z,b.y-a.y);if(cost<(dist.get(next)??Infinity)){dist.set(next,cost);previous.set(next,id);}}}
+ while(open.size){let id=null,best=Infinity;for(const i of open)if((dist.get(i)??Infinity)<best){best=dist.get(i);id=i;}if(id===null)break;open.delete(id);for(const index of edgesByNode[id]){const e=walkEdges[index],next=e.a===id?e.b:e.a;if(!open.has(next))continue;const cost=best+edgeGeometry[index].cost;if(cost<(dist.get(next)??Infinity)){dist.set(next,cost);previous.set(next,id);}}}
  const target=walkEdges[end.edge];let id=[target.a,target.b].sort((a,b)=>(dist.get(a)+Math.hypot(walkNodes[a].x-end.x,walkNodes[a].z-end.z,walkNodes[a].y-end.y))-(dist.get(b)+Math.hypot(walkNodes[b].x-end.x,walkNodes[b].z-end.z,walkNodes[b].y-end.y)))[0];
  if(!dist.has(id))return[];const route=[];while(id!==null){route.push({x:walkNodes[id].x,y:walkNodes[id].y,z:walkNodes[id].z});id=previous.get(id);}route.reverse();route.unshift({x:start.x,y:start.y,z:start.z});route.push({x:end.x,y:end.y,z:end.z});return route.filter((p,i,a)=>i?Math.hypot(p.x-a[i-1].x,p.z-a[i-1].z)>.01:Math.hypot(p.x-from.x,p.z-from.z)>.01);
 }
 export function walkStep(p,v,distance){
- const n=Math.max(1,Math.ceil(distance/.04)),step=distance/n;let out={x:p.x,y:p.y,z:p.z,edge:p.walkEdge??nearestWalk(p.x,p.z,p.y).edge};
+ const n=Math.max(1,Math.ceil(distance/.04)),step=distance/n;const out={x:p.x,y:p.y,z:p.z,edge:p.walkEdge??nearestWalk(p.x,p.z,p.y).edge};
  for(let i=0;i<n;i++){
   let edge=walkEdges[out.edge],best=.35;
   // At a landing, follow the intended branch instead of jumping to an overlapping stair.
   for(const id of [edge.a,edge.b]){const node=walkNodes[id];if(Math.hypot(out.x-node.x,out.z-node.z)>edge.width/2+.08||Math.abs(out.y-node.y)>.65)continue;
-   for(let k=0;k<walkEdges.length;k++){const e=walkEdges[k],other=e.a===id?e.b:e.b===id?e.a:null;if(other===null)continue;const b=walkNodes[other],dx=b.x-node.x,dz=b.z-node.z,d=Math.hypot(dx,dz),alignment=(dx*v.x+dz*v.z)/d;if(alignment>best){best=alignment;out.edge=k;}}
+   for(const k of edgesByNode[id]){const e=walkEdges[k],{dx:edgeX,dz:edgeZ,length:d}=edgeGeometry[k],sign=e.a===id?1:-1,dx=edgeX*sign,dz=edgeZ*sign,alignment=(dx*v.x+dz*v.z)/d;if(alignment>best){best=alignment;out.edge=k;}}
   }
-  edge=walkEdges[out.edge];const a=walkNodes[edge.a],b=walkNodes[edge.b],dx=b.x-a.x,dz=b.z-a.z,l=dx*dx+dz*dz,grade=(b.y-a.y)*(dx*v.x+dz*v.z)/l,groundStep=step/Math.sqrt(1+grade*grade),x=out.x+v.x*groundStep,z=out.z+v.z*groundStep,u=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/l)),qx=a.x+u*dx,qz=a.z+u*dz,d=Math.hypot(x-qx,z-qz),limit=Math.max(.16,edge.width/2-.18),t=d>limit?limit/d:1;
+  edge=walkEdges[out.edge];const {a,b,dx,dz,lengthSquared:l}=edgeGeometry[out.edge],grade=(b.y-a.y)*(dx*v.x+dz*v.z)/l,groundStep=step/Math.sqrt(1+grade*grade),x=out.x+v.x*groundStep,z=out.z+v.z*groundStep,u=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/l)),qx=a.x+u*dx,qz=a.z+u*dz,d=Math.hypot(x-qx,z-qz),limit=Math.max(.16,edge.width/2-.18),t=d>limit?limit/d:1;
   // Wide landings can meet a narrower stair: steer onto it without snapping sideways.
   const tx=qx+(x-qx)*t,tz=qz+(z-qz)*t,travel=Math.hypot(tx-out.x,tz-out.z),blend=travel>groundStep?groundStep/travel:1;
   const nx=out.x+(tx-out.x)*blend,nz=out.z+(tz-out.z)*blend,nu=Math.max(0,Math.min(1,((nx-a.x)*dx+(nz-a.z)*dz)/l));
-  out={x:nx,y:out.y+Math.max(-step*2.6,Math.min(step*2.6,a.y+(b.y-a.y)*nu-out.y)),z:nz,edge:out.edge};
+  out.x=nx;out.y+=Math.max(-step*2.6,Math.min(step*2.6,a.y+(b.y-a.y)*nu-out.y));out.z=nz;
  }
  return out;
 }
