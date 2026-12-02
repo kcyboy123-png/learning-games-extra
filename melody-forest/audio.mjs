@@ -5,6 +5,7 @@ import {instrumentById, instrumentRoot} from './instruments.mjs?v=20261120-opt48
 
 export const DEFAULT_VOLUME = .85;
 const MASTER_GAIN = 1.75;
+const SAMPLE_TIMEOUT_MS = 60000;
 
 const PIANO_ROOTS = Array.from({length: 16}, (_, index) => 39 + index * 3);
 const SAMPLE_INSTRUMENTS = new Set(['piano', 'bass', 'pluck']);
@@ -133,8 +134,9 @@ export class Player {
         if (this.piano.has(root)) return;
         if (!this.sampleLoads.has(root)) {
           const loading = (async () => {
-            const url = new URL(`./assets/audio/natural/${NATURAL_SAMPLES.piano[root].file}.flac`, import.meta.url);
-            const response = await fetch(url, {signal: AbortSignal.timeout(12000)});
+            // Lossless 6-second prefixes cover a 4-second whole note and its longest tail, even when pitched up.
+            const url = new URL(`./assets/audio/natural/${NATURAL_SAMPLES.piano[root].file}-play.flac`, import.meta.url);
+            const response = await fetch(url, {signal: AbortSignal.timeout(SAMPLE_TIMEOUT_MS)});
             if (!response.ok) throw new Error(`Piano sample HTTP ${response.status}`);
             const buffer = await this.context.decodeAudioData(await response.arrayBuffer());
             let peak = 0;
@@ -178,21 +180,24 @@ export class Player {
     if (this.room) { this.room.buffer = null; this.room.buffer = this.roomImpulse; }
   }
 
-  async loadInstrument(id, pitches, generation) {
+  async loadInstrument(id, pitches, generation, durations) {
     const instrument = instrumentById(id);
     if (!instrument) throw new Error('악기를 다시 골라 주세요.');
     if (!instrument.samples || !pitches.length) return generation === this.generation;
-    const roots = [...new Set(pitches.map(pitch => instrumentRoot(instrument, pitch)))];
-    const done = this.showSampleLoading(roots.some(root => !this.instruments.has(id + ":" + root)), generation);
+    const takes=new Map();
+    pitches.forEach((pitch,i)=>{
+      const root=instrumentRoot(instrument,pitch);
+      const add=short=>takes.set(id+':'+root+(short?':short':''),short?instrument.recordings[root].short:instrument.recordings[root]);
+      if(instrument.shortNotes&&!durations){add(false);add(true);}
+      else add(instrument.shortNotes&&durations[i]<=.34);
+    });
+    const done=this.showSampleLoading([...takes.keys()].some(key=>!this.instruments.has(key)),generation);
     try {
-      const takes=roots.flatMap(root=>instrument.shortNotes?[{root,short:false},{root,short:true}]:[{root,short:false}]);
-      await Promise.all(takes.map(({root,short}) => {
-        const take=short?instrument.recordings[root].short:instrument.recordings[root];
-        const key = id + ':' + root + (short?':short':'');
+      await Promise.all(Array.from(takes, ([key,take]) => {
         if (this.instruments.has(key)) return;
         if (!this.sampleLoads.has(key)) {
           const loading = (async () => {
-            const response = await fetch(new URL(`./assets/audio/${instrument.folder}/${take.file}.${instrument.extension}`, import.meta.url), {signal: AbortSignal.timeout(12000)});
+            const response = await fetch(new URL(`./assets/audio/${instrument.folder}/${take.file}.${instrument.extension}`, import.meta.url), {signal: AbortSignal.timeout(SAMPLE_TIMEOUT_MS)});
             if (!response.ok) throw new Error('Instrument sample HTTP ' + response.status);
             const buffer = await this.context.decodeAudioData(await response.arrayBuffer());
             let peak = 0;
@@ -361,13 +366,15 @@ export class Player {
     if (!accompanimentOnly) pitches.push(...track.events.filter(event => event.pitch !== null && SAMPLE_INSTRUMENTS.has(event.instrument)).map(event => event.pitch));
     const eventsByBar=Array.from({length:end},()=>[]), instrumentPitches=new Map();
     for(const event of accompanimentOnly ? [] : track.events) eventsByBar[event.bar].push(event);
-    for(const event of [...backing,...(accompanimentOnly?[]:track.events)]){
+    const beatSeconds = 60 / song.bpm;
+    const instrumentEvents=[...backing.map(event=>({...event,duration:event.duration*beatSeconds})),...(accompanimentOnly?[]:track.events)];
+    for(const event of instrumentEvents){
       if(event.pitch==null||!instrumentById(event.instrument))continue;
       if(!instrumentPitches.has(event.instrument))instrumentPitches.set(event.instrument,[]);
-      instrumentPitches.get(event.instrument).push(event.pitch);
+      instrumentPitches.get(event.instrument).push(event);
     }
     const loaded=await Promise.all([this.loadPiano(pitches,generation),
-      ...Array.from(instrumentPitches,([id,notes])=>this.loadInstrument(id,notes,generation))]);
+      ...Array.from(instrumentPitches,([id,notes])=>this.loadInstrument(id,notes.map(e=>e.pitch),generation,notes.map(e=>e.duration)))]);
     if(generation!==this.generation||!loaded.every(Boolean))return false;
     if(!this.context.startRendering&&this.context.state!=='running')throw new Error('소리가 일시 중단되었어요. 듣기를 다시 눌러 주세요.');
     const origin = this.context.currentTime + (this.context.startRendering ? 0 : .06);
@@ -378,7 +385,6 @@ export class Player {
         this.at(origin + event.time, generation, () => {if(this.outputTime()<origin+event.time+event.duration)onTick({bar: event.bar, index: event.index, time: event.time, instrument: event.instrument, startTime: origin + event.time, duration: event.duration});});
       }
       const authored=new Set((accompanimentOnly?[]:track.events).filter(e=>e.pitch!==null).map(e=>`${e.bar}:${e.instrument}`));
-      const beatSeconds = 60 / song.bpm;
       for (let bar = start; bar < end; bar++) {
         for (let beat = 0; beat < 4; beat++) {
           const time = ((bar - start) * 4 + beat) * beatSeconds;
@@ -417,7 +423,7 @@ export class Player {
     const generation = this.generation;
     if (!await this.ready(generation)) return false;
     if (SAMPLE_INSTRUMENTS.has(instrument) && !await this.loadPiano([pitch], generation)) return false;
-    if (!await this.loadInstrument(instrument, [pitch], generation)) return false;
+    if (!await this.loadInstrument(instrument, [pitch], generation, [duration])) return false;
     const cue={start:this.context.currentTime+.02,duration};
     this.tone(pitch, cue.start, cue.duration, instrument, .18);
     return cue;

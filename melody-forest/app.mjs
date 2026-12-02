@@ -1,4 +1,4 @@
-import {renderWav} from './audio-export.mjs?v=20261129-louder';
+import {renderWav} from './audio-export.mjs?v=20261202-ensemble';
 import {carolGuide} from './carol-guide.mjs?v=20261120-opt48';
 import {playbackBeat} from './performance-motion.mjs';
 import {restGlyph,beamPairs} from './notation.mjs';
@@ -8,7 +8,7 @@ import {PITCHES,PROGRESSIONS,makeSong,emptyBars,used,validateSong,isChordTone,ch
 import {LENGTHS,register,allowedPitches,createHistory,historyBar,commit,undo,redo,addNote,setNoteTicks,setNotePitch,shiftNote,deleteNote,pasteBar,clearPart,toggleShaker,nextOpenBar,soloPart,completionTarget,repeatIntoEmpty,clearMeasure} from './editor.mjs?v=20261120-opt48';
 import {readLibrary,keepSong,openWork,isEmptySong,withLibraryLock,readDraft,createDraftSaver} from './library.mjs?v=20261120-opt48';
 import {INSTRUMENTS,instrumentById} from './instruments.mjs?v=20261120-opt48';
-import {DEFAULT_VOLUME,Player} from './audio.mjs?v=20261129-louder';
+import {DEFAULT_VOLUME,Player} from './audio.mjs?v=20261202-ensemble';
 import {createForestAmbience} from './forest-ambience.mjs?v=20261129-louder';
 import {forestReduce,forestView,webglAvailable,FOREST_MAPS,forestMapId,forestMapName,BLACK_KEY_STEPS} from './forest-state.mjs?v=20261124-carol';
 let forestQualityMode='auto';
@@ -44,7 +44,9 @@ function saveNotice(){const status=app.querySelector('.save-status');if(!status)
 async function save(){pendingSaves++;saveNotice();try{await writeDraft(song);saveFailed=false;savedOnce=true;}catch(error){saveFailed=error.code==='DRAFT_CONFLICT'?error.message:'자동 저장 실패 · 작품 파일로 보관해 주세요';toast(saveFailed);}finally{pendingSaves--;saveNotice();}}
 addEventListener('beforeunload',e=>{if(pendingSaves||saveFailed){e.preventDefault();e.returnValue='';}});
 function focusListenButton(){if(listening.startsWith('room-')){app.querySelector(`[data-room="${roomPlayAction}"]`)?.focus({preventScroll:true});return;}const action=listening.startsWith('preview-')||listening.startsWith('present-')?listening:'listen-'+listening;app.querySelector(`[data-action="${action}"]`)?.focus({preventScroll:true});}
-function stop(){if(editViewBeforeListening!==null){view=editViewBeforeListening;editViewBeforeListening=null;}listenWithScore=false;cancelAnimationFrame(playbackFrame);playbackFrame=0;playRequest++;player.stop();forest?.silence();playing=false;audible=false;performanceSong=null;performanceOnly=false;}
+const ensembleLoading='합주 소리 준비 중…';
+function clearEnsembleLoading(){const status=document.querySelector('#toast');if(status.textContent===ensembleLoading)status.classList.remove('show');}
+function stop(){clearEnsembleLoading();if(editViewBeforeListening!==null){view=editViewBeforeListening;editViewBeforeListening=null;}listenWithScore=false;cancelAnimationFrame(playbackFrame);playbackFrame=0;playRequest++;player.stop();forest?.silence();playing=false;audible=false;performanceSong=null;performanceOnly=false;}
 // Every successful edit records one undo step; rejected or cancelled edits never reach commit().
 function change(fn){stop();commit(history,{song,part:activePart});song=editableSong(song);fn();save();render();}
 function apply(result,after){if(result.error){toast(result.error);return false;}stop();commit(history,{song,part:activePart});song=editableSong(result.song);after?.();save();render();return true;}
@@ -86,7 +88,7 @@ function system(start,count=4,editable=true,score=song,instrument=activePart){if
  }return s+'<line class="score-playhead" x1="0" x2="0" y1="102" y2="215" visibility="hidden"/></svg>';}
 function noteIcon(t){return `<svg class="duration-icon" viewBox="0 0 38 48" aria-hidden="true"><ellipse cx="13" cy="35" rx="${t===8?10:8}" ry="${t===8?6:5.5}" transform="rotate(${t===8?0:-18} 13 35)" fill="${t>=4?'none':'currentColor'}" stroke="currentColor" stroke-width="2.5"/>${t<8?'<path d="M20 34V5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>':''}${t===1?'<path d="M20 5C20 13 34 13 31 24C30 27 28 29 26 30C30 22 23 20 20 17Z" fill="currentColor"/>':''}${t===3?'<circle cx="30" cy="33" r="3" fill="currentColor"/>':''}</svg>`;}
 const isListening=label=>playing&&listening===label&&(label!=='part'||firstPart(performanceSong||song)===activePart);
-const listenBtn=(label,text,cls='',attrs='')=>btn(isListening(label)?'■ 멈추기':text,'listen-'+label,cls,attrs);
+const listenBtn=(label,text,cls='',attrs='')=>btn(isListening(label)?(label==='all'&&!audible?'합주 소리 준비 중… · 취소':'■ 멈추기'):text,'listen-'+label,cls,attrs);
 function header(){return `<header><a href="#" class="brand" data-action="home"><span class="brand-mark"><img src="./assets/changyong-logo-original.jpg" alt="창용쌤 로고" width="44" height="44"></span><span>피아노의 숲<small>만든이: 창용쌤</small></span></a><div class="head-actions"><span class="save-status" role="status" aria-atomic="true"></span>${btn('작품 저장소','library',screen==='library'?'outlined':'quiet',screen==='library'?'aria-current="page"':'')}${btn('학급방 · 작품 제출','classroom','classroom-entry',screen==='classroom'?'aria-current="page"':'')}<details class="header-more"><summary>더 보기</summary><div>${btn('작품·음악 저장','export','quiet')}${btn('발표 모드','presentation','quiet')}${btn('새 곡','new','quiet')}${btn('불러오기','import','quiet')}</div></details>${playing?btn('■ 멈추기','stop','outlined'):''}</div></header>`;}
 const artTheme=()=>FOREST_MAPS.find(m=>m.id===songForestMap(song))?.art||songForestMap(song);
 function home(){const choice=PROGRESSIONS.find(p=>p.id===song.progression);return `${header()}<main class="home"><section class="intro" style="background-image:url(assets/art/${heroSelected?(songForestMap(song)==='christmas'?'christmas.png':artTheme()+'.webp'):'hero.webp'})"><div class="intro-copy"><span class="eyebrow">${heroSelected?'반주 선택 완료 · 이곳에서 노래를 만들어요':'창용쌤의 음악 시간'}</span><h1 class="realm-title">${heroSelected?esc(choice.name):'피아노의 숲'}<span>${heroSelected?'나만의 여덟 마디를 피워요':'동화 속 작곡 여행'}</span></h1><p class="realm-story">${heroSelected?esc(choice.subtitle)+'<br>그림 아래에서 다른 반주도 골라 볼 수 있어요.':'어떤 노래를 만들고 싶나요?<br>마음에 드는 반주부터 들어 보세요.'}</p><div class="hero-actions">${btn(!isEmptySong(song)?'이어서 작곡하기 →':(heroSelected?'이 반주로 작곡하기 →':'작곡 시작하기 →'),'start','primary')}${btn(forestMapName(songForestMap(song))+'에서 작곡','forest','forest-entry')}</div></div></section><div class="section-label"><h2>내 노래에 어울리는 반주</h2><span>먼저 듣고, 마음에 드는 하나를 골라요.</span></div><div class="mood-grid">${PROGRESSIONS.filter(p=>p.featured&&p.id!=='christmas').map((p,i)=>`<article class="mood ${song.progression===p.id?'chosen':''}"><img class="mood-art" src="assets/art/${p.style==='christmas'?'christmas.png':p.id+'.webp'}" alt="" width="1536" height="1024" loading="lazy" decoding="async"><span class="mood-number">0${i+1} / ${esc(FOREST_MAPS.find(m=>m.progression===p.id)?.name||p.name)}</span><h2>${esc(p.name)}</h2><p>${esc(p.subtitle)}</p><details class="chord-details"><summary>화음 진행 보기</summary><div class="chord-strip">${p.chords.map((c,j)=>`<span><small>${j+1}</small>${c}</span>`).join('')}</div></details><div class="mood-actions">${btn(playing&&listening==='preview-'+p.id?'■ 멈추기':'▶ 반주 듣기','preview-'+p.id,'outlined')}${btn('이 반주 선택','mood-'+p.id,'primary')}</div></article>`).join('')}</div><div class="home-tip"><strong>음악에는 답이 하나만 있는 게 아니에요.</strong><p>화음의 구성음을 길잡이로 삼고, 마음에 드는 가락을 찾아보세요. 기본 진행은 C–F–C–G / C–F–G–C예요.</p></div><footer>다장조·가단조·라단조 반주 · 4/4박자 · 8마디 · 이 브라우저에 자동 저장 · <a href="assets/audio/natural/CREDITS.txt" target="_blank" rel="noopener">피아노 음원 출처</a> · <a href="assets/audio/natural/CREDITS.txt" target="_blank" rel="noopener">플루트·기타 출처</a> · <a href="assets/audio/shaker/CREDITS.txt" target="_blank" rel="noopener">셰이커 음원 출처</a> · <a href="assets/audio/cello-solo/CREDITS.txt" target="_blank" rel="noopener">첼로 음원 출처</a></footer></main>`;}
@@ -214,10 +216,11 @@ async function play(target=song,start=0,end=8,only=false){
  if(screen==='presentation'||screen==='classroom'){presentedSong=clone(target);presentedPart=firstPart(target);presentedSource=listening;presentedBar=start;}
  if(screen==='edit'&&!forestPhase&&activePart!=='shaker'){editViewBeforeListening??=view;view='full';}
  render();
+ if(listening==='all'){toast(ensembleLoading);clearTimeout(timer);}
  try{
   const started=await player.play(target,{start,end,accompaniment:only||(target.accompaniment??true),accompanimentOnly:only,
    onBackingNote:(midi,start,duration)=>forest?.beat(midi,start,duration),
-   onBeat:c=>{const indicator=app.querySelector('.playing-harmony');if(indicator)indicator.textContent=`${listening==='part'?instrumentById(firstPart(target)).name+'만 · ':''}${c.bar+1}마디 · ${chordAt(target,c.bar)} 화음`;if(!audible){audible=true;app.querySelector('.quick-listen')?.setAttribute('aria-busy','false');forestSync();app.querySelector('.cinema-bar [data-action="stop"]')?.focus({preventScroll:true});}},
+   onBeat:c=>{const indicator=app.querySelector('.playing-harmony');if(indicator)indicator.textContent=`${listening==='part'?instrumentById(firstPart(target)).name+'만 · ':''}${c.bar+1}마디 · ${chordAt(target,c.bar)} 화음`;if(!audible){audible=true;clearEnsembleLoading();const all=app.querySelector('[data-action="listen-all"]');if(listening==='all'&&all)all.textContent='■ 멈추기';app.querySelector('.quick-listen')?.setAttribute('aria-busy','false');forestSync();app.querySelector('.cinema-bar [data-action="stop"]')?.focus({preventScroll:true});}},
    onTick:c=>forest?.note(c.instrument,partBars(target,c.instrument)[c.bar][c.index]?.pitch,c.startTime,c.duration),
    onEnd:()=>{stop();render();focusListenButton();}});
   if(request!==playRequest)return;
@@ -348,7 +351,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();ren
 document.addEventListener('keydown',e=>{if(document.querySelector('dialog[open]'))return;if(e.key==='Escape'&&playing){stop();render();focusListenButton();return;}if(e.key==='Escape'&&screen==='edit'&&forestPhase&&forestPhase!=='compose'){forestEvent('skip');return;}if(screen!=='edit'||!(e.ctrlKey||e.metaKey)||e.altKey||e.target.closest?.('input,select,textarea'))return;const k=e.key.toLowerCase();if(k==='z'||k==='y'){e.preventDefault();const key=e.target.dataset.key;action(k==='y'||e.shiftKey?'redo':'undo');if(key)app.querySelector(`.key[data-key="${key}"]`)?.focus({preventScroll:true});}});
 compactScore.addEventListener('change',()=>{if(screen==='edit')render();});
 player.onInterrupt=()=>{if(!playing)return;stop();render();toast('소리가 멈춰서 악보로 돌아왔어요. 다시 듣기를 눌러 주세요.');};
-player.onLoading=loading=>{if(loading){toast('악기 소리를 준비하고 있어요… 잠깐만 기다려 주세요.');clearTimeout(timer);}else if(document.querySelector('#toast').textContent.startsWith('악기 소리를 준비'))document.querySelector('#toast').classList.remove('show');};player.setVolume(volume);ambienceSync();
+player.onLoading=loading=>{if(playing&&!audible&&listening==='all')return;if(loading){toast('악기 소리를 준비하고 있어요… 잠깐만 기다려 주세요.');clearTimeout(timer);}else if(document.querySelector('#toast').textContent.startsWith('악기 소리를 준비'))document.querySelector('#toast').classList.remove('show');};player.setVolume(volume);ambienceSync();
 // Welcome scenery is separate from the saved composition; entering the editor restores its own map.
 if(webglAvailable())openForest();else render();
 if(warning)toast('저장된 작품을 읽지 못했어요. 작품 파일을 불러와 주세요.');
