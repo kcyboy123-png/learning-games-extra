@@ -9,7 +9,15 @@ const SAMPLE_TIMEOUT_MS = 60000;
 
 const PIANO_ROOTS = Array.from({length: 16}, (_, index) => 39 + index * 3);
 const SAMPLE_INSTRUMENTS = new Set(['piano', 'bass', 'pluck']);
+const SHORT_PIANO_SECONDS = 2.6;
 const sampleRoot = pitch => PIANO_ROOTS.reduce((best, root) => Math.abs(root - pitch) < Math.abs(best - pitch) ? root : best);
+
+const pianoTail = (pitch,instrument) => instrument==='pluck' ? .35 : pitch<60 ? 1.15 : .85;
+const pianoTake = ({pitch,instrument,duration}) => {
+  const root=sampleRoot(pitch);
+  const consumed=NATURAL_SAMPLES.piano[root].offset+(Math.max(.04,duration)+pianoTail(pitch,instrument)+.02)*2**((pitch-root)/12);
+  return {root,short:consumed<=SHORT_PIANO_SECONDS-.01};
+};
 
 // Align visuals with the output device, not the audio graph's ahead-of-speaker clock.
 export function audibleTime(context,now=performance.now()){
@@ -76,17 +84,22 @@ export class Player {
       this.limiter.connect(this.context.destination);
   }
 
-  async ready(generation) {
-    if(this.context?.startRendering){if(!this.master)this.connectGraph();return generation===this.generation;}
-    try{if(globalThis.navigator?.audioSession)navigator.audioSession.type='playback';}catch{/* Optional browser feature. */}
+  ensureContext() {
     if (!this.context || this.context.state==='closed') {
       if(this.context)this.context.onstatechange=null;
       const Audio = globalThis.AudioContext || globalThis.webkitAudioContext;
       if (!Audio) throw new Error('이 브라우저에서는 소리 재생을 지원하지 않아요.');
       this.context = new Audio();
-      this.connectGraph();
+      this.master = null;
       this.context.onstatechange = () => this.stateChanged();
     }
+  }
+
+  async ready(generation) {
+    if(this.context?.startRendering){if(!this.master)this.connectGraph();return generation===this.generation;}
+    try{if(globalThis.navigator?.audioSession)navigator.audioSession.type='playback';}catch{/* Optional browser feature. */}
+    this.ensureContext();
+    if(!this.master)this.connectGraph();
     if (this.context.state !== 'running') {
       let timeout;
       try{await Promise.race([this.context.resume(),new Promise((_,reject)=>{timeout=setTimeout(()=>reject(new Error('소리 재생이 대기 중이에요. 다른 소리 앱을 닫고 듣기를 다시 눌러 주세요.')),5000);})]);}
@@ -127,28 +140,34 @@ export class Player {
     };
   }
 
-  async loadPiano(pitches, generation) {
-    const done = this.showSampleLoading(pitches.some(pitch => !this.piano.has(sampleRoot(pitch))), generation);
+  async loadPiano(notes, generation, background=false) {
+    const takes=new Map();
+    for(const note of notes){
+      const take=pianoTake(note), key=take.short?'short:'+take.root:take.root;
+      if(this.piano.has(take.root)||this.piano.has(key))continue;
+      takes.set(key,take);
+    }
+    for(const key of takes.keys())if(typeof key==='number')takes.delete('short:'+key);
+    const done = this.showSampleLoading(!background && takes.size>0, generation);
     try {
-      await Promise.all([...new Set(pitches.map(sampleRoot))].map(root => {
-        if (this.piano.has(root)) return;
-        if (!this.sampleLoads.has(root)) {
-          const loading = (async () => {
-            // Lossless 6-second prefixes cover a 4-second whole note and its longest tail, even when pitched up.
-            const url = new URL(`./assets/audio/natural/${NATURAL_SAMPLES.piano[root].file}-play.flac`, import.meta.url);
-            const response = await fetch(url, {signal: AbortSignal.timeout(SAMPLE_TIMEOUT_MS)});
-            if (!response.ok) throw new Error(`Piano sample HTTP ${response.status}`);
-            const buffer = await this.context.decodeAudioData(await response.arrayBuffer());
-            let peak = 0;
-            for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
-              for (const sample of buffer.getChannelData(channel)) peak = Math.max(peak, Math.abs(sample));
-            }
-            if (peak === 0 || !Number.isFinite(peak)) throw new Error('Empty piano sample');
-            this.piano.set(root, {buffer, scale: NATURAL_SAMPLES.piano[root].gain, offset: NATURAL_SAMPLES.piano[root].offset});
-          })().finally(() => this.sampleLoads.delete(root));
-          this.sampleLoads.set(root, loading);
-        }
-        return this.sampleLoads.get(root);
+      await Promise.all(Array.from(takes,([key,{root,short}])=>{
+        const shared=this.sampleLoads.get(root)||this.sampleLoads.get(key);
+        if(shared)return shared;
+        const loading = (async () => {
+          const suffix=short?'brief':'play';
+          const url = new URL(`./assets/audio/natural/${NATURAL_SAMPLES.piano[root].file}-${suffix}.flac`, import.meta.url);
+          const response = await fetch(url, {signal: AbortSignal.timeout(SAMPLE_TIMEOUT_MS)});
+          if (!response.ok) throw new Error(`Piano sample HTTP ${response.status}`);
+          const buffer = await this.context.decodeAudioData(await response.arrayBuffer());
+          let peak = 0;
+          for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
+            for (const sample of buffer.getChannelData(channel)) peak = Math.max(peak, Math.abs(sample));
+          }
+          if (peak === 0 || !Number.isFinite(peak)) throw new Error('Empty piano sample');
+          this.piano.set(key, {buffer, scale: NATURAL_SAMPLES.piano[root].gain, offset: NATURAL_SAMPLES.piano[root].offset});
+        })().finally(() => this.sampleLoads.delete(key));
+        this.sampleLoads.set(key, loading);
+        return loading;
       }));
     } catch (cause) {
       if (generation !== this.generation) return false;
@@ -180,7 +199,7 @@ export class Player {
     if (this.room) { this.room.buffer = null; this.room.buffer = this.roomImpulse; }
   }
 
-  async loadInstrument(id, pitches, generation, durations) {
+  async loadInstrument(id, pitches, generation, durations, background=false) {
     const instrument = instrumentById(id);
     if (!instrument) throw new Error('악기를 다시 골라 주세요.');
     if (!instrument.samples || !pitches.length) return generation === this.generation;
@@ -191,7 +210,7 @@ export class Player {
       if(instrument.shortNotes&&!durations){add(false);add(true);}
       else add(instrument.shortNotes&&durations[i]<=.34);
     });
-    const done=this.showSampleLoading([...takes.keys()].some(key=>!this.instruments.has(key)),generation);
+    const done=this.showSampleLoading(!background && [...takes.keys()].some(key=>!this.instruments.has(key)),generation);
     try {
       await Promise.all(Array.from(takes, ([key,take]) => {
         if (this.instruments.has(key)) return;
@@ -245,13 +264,14 @@ export class Player {
       throw new Error('재생할 음표가 올바르지 않아요.');
     }
     if (SAMPLE_INSTRUMENTS.has(instrument)) {
-      const root = sampleRoot(pitch), sample = this.piano.get(root);
+      const {root,short}=pianoTake({pitch,instrument,duration});
+      const sample=this.piano.get(root)||(short?this.piano.get('short:'+root):null);
       if (!sample) throw new Error('피아노 소리가 아직 준비되지 않았어요.');
       const source = this.context.createBufferSource(), gain = this.context.createGain();
       source.buffer = sample.buffer;
       source.playbackRate.value = 2 ** ((pitch - root) / 12);
       const held = Math.max(.04, duration);
-      const release = instrument === 'pluck' ? .35 : pitch < 60 ? 1.15 : .85;
+      const release = pianoTail(pitch,instrument);
       const length = held + release;
       const volume = level * sample.scale;
       gain.gain.setValueAtTime(0, time);
@@ -352,29 +372,50 @@ export class Player {
     source.stop(time + duration);
   }
 
+  backingEvents(song,start,end,accompaniment) {
+    const events=[];
+    if(accompaniment)for(let bar=start;bar<end;bar++){
+      for(const event of accompanimentPattern(song.progression,chordAt(song,bar),bar))events.push({...event,bar});
+    }
+    return events;
+  }
+
+  loadPlaybackSamples(notes,backing,beatSeconds,generation,background=false) {
+    const piano=[], instruments=new Map();
+    const events=[...backing.map(event=>({...event,duration:event.duration*beatSeconds})),...notes];
+    for(const event of events){
+      if(event.pitch==null)continue;
+      if(SAMPLE_INSTRUMENTS.has(event.instrument))piano.push(event);
+      else if(instrumentById(event.instrument)){
+        if(!instruments.has(event.instrument))instruments.set(event.instrument,[]);
+        instruments.get(event.instrument).push(event);
+      }
+    }
+    return Promise.all([this.loadPiano(piano,generation,background),
+      ...Array.from(instruments,([id,takes])=>this.loadInstrument(id,takes.map(e=>e.pitch),generation,takes.map(e=>e.duration),background))]);
+  }
+
+  async warmSong(song) {
+    const notes=timing(song,0,8).events;
+    const backing=this.backingEvents(song,0,8,song.accompaniment ?? true);
+    if(!notes.length&&!backing.length)return;
+    // Decoding works while suspended. Only an explicit play or preview resumes audio.
+    this.ensureContext();
+    await this.loadPlaybackSamples(notes,backing,60/song.bpm,this.generation,true);
+  }
+
   async play(song, {start = 0, end = 8, accompaniment = song.accompaniment ?? true, accompanimentOnly = false, onTick = () => {}, onBeat = () => {}, onBackingNote = null, onEnd = () => {}} = {}) {
     this.stop();
     const generation = this.generation;
     song = structuredClone(song);
     const track = timing(song, start, end);
     if (!await this.ready(generation)) return false;
-    const backing = [];
-    if (accompaniment) for (let bar = start; bar < end; bar++) {
-      for (const event of accompanimentPattern(song.progression, chordAt(song, bar), bar)) backing.push({...event, bar});
-    }
-    const pitches = backing.filter(event => SAMPLE_INSTRUMENTS.has(event.instrument)).map(event => event.pitch);
-    if (!accompanimentOnly) pitches.push(...track.events.filter(event => event.pitch !== null && SAMPLE_INSTRUMENTS.has(event.instrument)).map(event => event.pitch));
-    const eventsByBar=Array.from({length:end},()=>[]), instrumentPitches=new Map();
-    for(const event of accompanimentOnly ? [] : track.events) eventsByBar[event.bar].push(event);
+    const backing = this.backingEvents(song,start,end,accompaniment);
+    const notes = accompanimentOnly ? [] : track.events;
+    const eventsByBar=Array.from({length:end},()=>[]);
+    for(const event of notes)eventsByBar[event.bar].push(event);
     const beatSeconds = 60 / song.bpm;
-    const instrumentEvents=[...backing.map(event=>({...event,duration:event.duration*beatSeconds})),...(accompanimentOnly?[]:track.events)];
-    for(const event of instrumentEvents){
-      if(event.pitch==null||!instrumentById(event.instrument))continue;
-      if(!instrumentPitches.has(event.instrument))instrumentPitches.set(event.instrument,[]);
-      instrumentPitches.get(event.instrument).push(event);
-    }
-    const loaded=await Promise.all([this.loadPiano(pitches,generation),
-      ...Array.from(instrumentPitches,([id,notes])=>this.loadInstrument(id,notes.map(e=>e.pitch),generation,notes.map(e=>e.duration)))]);
+    const loaded=await this.loadPlaybackSamples(notes,backing,beatSeconds,generation);
     if(generation!==this.generation||!loaded.every(Boolean))return false;
     if(!this.context.startRendering&&this.context.state!=='running')throw new Error('소리가 일시 중단되었어요. 듣기를 다시 눌러 주세요.');
     const origin = this.context.currentTime + (this.context.startRendering ? 0 : .06);
@@ -422,7 +463,7 @@ export class Player {
     }
     const generation = this.generation;
     if (!await this.ready(generation)) return false;
-    if (SAMPLE_INSTRUMENTS.has(instrument) && !await this.loadPiano([pitch], generation)) return false;
+    if (SAMPLE_INSTRUMENTS.has(instrument) && !await this.loadPiano([{pitch,instrument,duration}], generation)) return false;
     if (!await this.loadInstrument(instrument, [pitch], generation, [duration])) return false;
     const cue={start:this.context.currentTime+.02,duration};
     this.tone(pitch, cue.start, cue.duration, instrument, .18);
