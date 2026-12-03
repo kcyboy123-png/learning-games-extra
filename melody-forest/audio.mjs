@@ -9,6 +9,30 @@ const SAMPLE_TIMEOUT_MS = 60000;
 
 const PIANO_ROOTS = Array.from({length: 16}, (_, index) => 39 + index * 3);
 const SAMPLE_INSTRUMENTS = new Set(['piano', 'bass', 'pluck']);
+// iPadOS can report a desktop Mac user agent even though it uses the mobile audio stack.
+const appleMobile = /iPad|iPhone|iPod/.test(globalThis.navigator?.userAgent||'')
+  || (/Macintosh/.test(globalThis.navigator?.userAgent||'')&&(globalThis.navigator?.maxTouchPoints||0)>1);
+
+async function decodeSample(context, path) {
+  const preferred=appleMobile?'m4a':'flac', alternate=appleMobile?'flac':'m4a';
+  for(const extension of [preferred,alternate]){
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),SAMPLE_TIMEOUT_MS);
+    try {
+      const response=await fetch(new URL(path+'.'+extension,import.meta.url),{signal:controller.signal});
+      if(!response.ok)throw new Error('Audio sample HTTP '+response.status);
+      const bytes=await response.arrayBuffer();
+      const buffer=await context.decodeAudioData(bytes);
+      if(!buffer.length)throw new Error('Empty audio sample');
+      return buffer;
+    } catch (error) {
+      if(extension===alternate||controller.signal.aborted)throw error;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+}
+
 const SHORT_PIANO_SECONDS = 2.6;
 const sampleRoot = pitch => PIANO_ROOTS.reduce((best, root) => Math.abs(root - pitch) < Math.abs(best - pitch) ? root : best);
 
@@ -155,10 +179,7 @@ export class Player {
         if(shared)return shared;
         const loading = (async () => {
           const suffix=short?'brief':'play';
-          const url = new URL(`./assets/audio/natural/${NATURAL_SAMPLES.piano[root].file}-${suffix}.flac`, import.meta.url);
-          const response = await fetch(url, {signal: AbortSignal.timeout(SAMPLE_TIMEOUT_MS)});
-          if (!response.ok) throw new Error(`Piano sample HTTP ${response.status}`);
-          const buffer = await this.context.decodeAudioData(await response.arrayBuffer());
+          const buffer = await decodeSample(this.context,`./assets/audio/natural/${NATURAL_SAMPLES.piano[root].file}-${suffix}`);
           let peak = 0;
           for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
             for (const sample of buffer.getChannelData(channel)) peak = Math.max(peak, Math.abs(sample));
@@ -217,9 +238,7 @@ export class Player {
         if (this.instruments.has(key)) return;
         if (!this.sampleLoads.has(key)) {
           const loading = (async () => {
-            const response = await fetch(new URL(`./assets/audio/${instrument.folder}/${take.file}.${instrument.extension}`, import.meta.url), {signal: AbortSignal.timeout(SAMPLE_TIMEOUT_MS)});
-            if (!response.ok) throw new Error('Instrument sample HTTP ' + response.status);
-            const buffer = await this.context.decodeAudioData(await response.arrayBuffer());
+            const buffer=await decodeSample(this.context,`./assets/audio/${instrument.folder}/${take.file}`);
             let peak = 0;
             for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
               for (const sample of buffer.getChannelData(channel)) peak = Math.max(peak, Math.abs(sample));
@@ -419,7 +438,7 @@ export class Player {
     const beatSeconds = 60 / song.bpm;
     const loaded=await this.loadPlaybackSamples(notes,backing,beatSeconds,generation);
     if(generation!==this.generation||!loaded.every(Boolean))return false;
-    if(!this.context.startRendering&&this.context.state!=='running')throw new Error('소리가 일시 중단되었어요. 듣기를 다시 눌러 주세요.');
+    if(!this.context.startRendering&&this.context.state!=='running'&&!await this.ready(generation))return false;
     const origin = this.context.currentTime + (this.context.startRendering ? 0 : .06);
     this.timeline={origin,track,start,end,bpm:song.bpm,eventsByBar};
     try {

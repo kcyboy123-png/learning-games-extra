@@ -1,4 +1,4 @@
-import {renderWav} from './audio-export.mjs?v=20261202-prefetch2';
+import {renderWav} from './audio-export.mjs?v=20261203-tablet';
 import {carolGuide} from './carol-guide.mjs?v=20261120-opt48';
 import {playbackBeat} from './performance-motion.mjs';
 import {restGlyph,beamPairs} from './notation.mjs';
@@ -8,7 +8,7 @@ import {PITCHES,PROGRESSIONS,makeSong,emptyBars,used,validateSong,isChordTone,ch
 import {LENGTHS,register,allowedPitches,createHistory,historyBar,commit,undo,redo,addNote,setNoteTicks,setNotePitch,shiftNote,deleteNote,pasteBar,clearPart,toggleShaker,nextOpenBar,soloPart,completionTarget,repeatIntoEmpty,clearMeasure} from './editor.mjs?v=20261120-opt48';
 import {readLibrary,keepSong,openWork,isEmptySong,withLibraryLock,readDraft,createDraftSaver} from './library.mjs?v=20261120-opt48';
 import {INSTRUMENTS,instrumentById} from './instruments.mjs?v=20261120-opt48';
-import {DEFAULT_VOLUME,Player} from './audio.mjs?v=20261202-prefetch2';
+import {DEFAULT_VOLUME,Player} from './audio.mjs?v=20261203-tablet';
 import {createForestAmbience} from './forest-ambience.mjs?v=20261129-louder';
 import {forestReduce,forestView,webglAvailable,FOREST_MAPS,forestMapId,forestMapName,BLACK_KEY_STEPS} from './forest-state.mjs?v=20261124-carol';
 let forestQualityMode='auto';
