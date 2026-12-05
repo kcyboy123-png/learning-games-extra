@@ -12,6 +12,10 @@ const plots=[
  [8,9,'coastal',0],
 ];
 
+export function gardenBlocksGuest(x,y){
+ return plots.some(([gx,gy,type])=>gx===x&&gy===y&&type!=='coastal');
+}
+
 export function gardenPlotSignature(occupied,cleared){
  return plots.map(([x,y])=>allowed(x,y,occupied,cleared)?1:0).join('');
 }

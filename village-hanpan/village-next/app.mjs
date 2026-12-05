@@ -9,7 +9,7 @@ import {migrateDokdo,DOKDO_SITES,alignFacilities} from './dokdo-layout.mjs';
 import {ISLAND_OPEN,ISLAND_HOLD,islandName,totalPopulation,hasPassage,switchIsland,harborSites,ferryMouth,ferryPose} from './islands.mjs';
 import {createIslandScenery} from './dokdo-scenery.mjs';
 import {residentDialogue} from './resident-dialogue.mjs';
-import {createGuestWalk} from './guest-walk.mjs?v=lookout-camera-restore-20261205';
+import {createGuestWalk} from './guest-walk.mjs?v=eight-way-20261206';
 import {createTownLibrary,readVisitHash} from './town-library.mjs';
 let sharedVisit=null,shareError='';try{sharedVisit=await readVisitHash();}catch(e){shareError=e.message;}
 let viewing=!!sharedVisit||!!shareError,visitReturn=null,voyage=null;
