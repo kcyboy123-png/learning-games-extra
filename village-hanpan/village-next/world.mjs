@@ -22,6 +22,8 @@ import {seasonalSites,createSeasonDetails,disposeSeasonDetails} from './season-d
 import {surfaceOptions,surfaceTime,surfaceWinter} from './surfaces.mjs?v=perf1';
 import {createMeadow,meadowSeason,disposeMeadow,gardenSites} from './meadow.mjs?v=perf1';
 import {createSunlight} from './sunlight.mjs?v=perf1';
+import {plantWelcomeBorders,welcomePlotSignature} from './welcome-borders.mjs?v=garden-accent-layout';
+import {addGardenAccents,gardenPlotSignature} from './garden-accents.mjs?v=orchard-branches-20261205';
 import {paintedTree,treeArtSeason,treeArtReady} from './tree-art.mjs?v=perf1';
 import {addRabbitArt,updateRabbitArt} from './rabbit-art.mjs?v=perf1';
 import {addResidentArt,updateResidentArt} from './resident-art.mjs?v=motion1';
@@ -646,8 +648,10 @@ export class World{
     else pebble(bed,'#cdc6a6',-.48,.06,.25,.13,.08,.11);
    }batch(flowers);flowers.traverse(o=>{o.userData.keepArtHierarchy=true;});batch(yard);}
   for(let gx=2;gx<SIZE;gx++)for(let gy=0;gy<SIZE;gy++){const f=naturalFeature(gx,gy);if(f&&!cleared.has(`${gx},${gy}`)&&!occupied.has(`${gx},${gy}`))keys.push([gx,gy,f]);}
-  const ware=!at(s,14,7);const sig=keys.map(k=>k.join(':')).join('|')+(ware?'|W':'');if(sig===this.natureSig)return;this.natureSig=sig;if(this.nature)dispose(this.nature);const g=this.nature=new T.Group();this.scene.add(g);
+  const ware=!at(s,14,7);const sig=keys.map(k=>k.join(':')).join('|')+(ware?'|W':'')+welcomePlotSignature(occupied,cleared)+gardenPlotSignature(occupied,cleared);if(sig===this.natureSig)return;this.natureSig=sig;if(this.nature)dispose(this.nature);const g=this.nature=new T.Group();this.scene.add(g);
   this.natureBounds=[];for(const[gx,gy,f]of keys){const p=toWorld(gx,gy),h=hash(gx,gy);this.natureBounds.push({gx,gy,box:new T.Box3(new T.Vector3(p.x-.95,GROUND_Y,p.z-.95),new T.Vector3(p.x+.95,f==='tree'?3.5:.6,p.z+.95))});if(f==='tree'){tree(g,p.x+(h%5-2)*.12,p.z+(h%7-3)*.1,1.1+(h%3)*.1,(gx<9&&gy<11)||h%5===0);for(let j=0;j<3;j++){const t=j*2.1+.5,x=p.x+Math.sin(t)*.78,z=p.z+Math.cos(t)*.78;shrub(g,x,z,1.05);patch(g,x+.15,z+.1,j%2?'#fff2ce':'#e9adba');}pebble(g,'#b8bcad',p.x-.7,.15,p.z+.4,.22,.12,.19);}else{patch(g,p.x-.5,p.z-.3,'#e9adba');patch(g,p.x+.6,p.z+.4,'#f2d58c');patch(g,p.x+.1,p.z-.9,'#e59bb6');}}
+  plantWelcomeBorders(g,keys,occupied,cleared,bench);
+  addGardenAccents(g,occupied,cleared,{ball,box,taper,cylinder,patch,merge:mergeStaticParts});
   if(ware){const w=new T.Group(),p=toWorld(14,7);w.position.set(p.x,GROUND_Y-.01,p.z);w.rotation.y=Math.PI/2;g.add(w);const m=new T.Group();m.scale.setScalar(.6);w.add(m);workshopModel(m,0,true);}batch(g);}
  // 건물 한 채: 원점 바닥 중앙, 문은 인접한 길 쪽. stage 1·2 터 정비/골조, 3 외장(간판 없음), 4 완공.
  model(parent,b,s,stage){if(s.island==='mist'&&b.starter&&['road','bridge'].includes(b.type))return new T.Group();const dir=facing(s,b,this.roads),g=new T.Group(),p=origin(b.type,b.x,b.y),n=foot(b.type);g.position.set(p.x,this.dokdo?deckHeight(b.x,b.y):b.type==='bridge'?ROAD_Y-.03:GROUND_Y-.01,p.z);g.rotation.y=dir*Math.PI/2;parent.add(g);
@@ -684,7 +688,7 @@ export class World{
  clearPreview(){if(this.ghost){dispose(this.ghost);this.ghost=null;}}
  showSpots(list,type='house'){while(this.rings.children.length)dispose(this.rings.children[0]);if(this.dokdo){if(!list.length)return;const geo=new T.RingGeometry(.72,.87,16);geo.rotateX(-Math.PI/2);const material=new T.MeshBasicMaterial({color:'#ffe7a0',side:T.DoubleSide,depthWrite:false}),mesh=new T.InstancedMesh(geo,material,list.length),dummy=new T.Object3D();list.forEach(({gx,gy},i)=>{const p=origin(type,gx,gy);dummy.position.set(p.x,deckHeight(gx,gy)+.05,p.z);dummy.scale.setScalar(foot(type));dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});geo.userData.owned=true;material.userData.owned=true;mesh.name='dokdo-available-plots';this.rings.add(mesh);return;}if(!list.length)return;const geo=geometry('spot',()=>{const g=new T.RingGeometry(.75,.95,32);g.rotateX(-Math.PI/2);return g;}),material=mat('#fff1a8',{emissive:'#ffe27a',emissiveIntensity:.8,side:T.DoubleSide}),mesh=new T.InstancedMesh(geo,material,list.length),dummy=new T.Object3D();list.forEach(({gx,gy},i)=>{const p=origin(type,gx,gy);dummy.position.set(p.x,(type==='bridge'?ROAD_Y:GROUND_Y)+.03,p.z);dummy.scale.setScalar(foot(type));dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});mesh.name='mainland-available-plots';this.rings.add(mesh);}
  // 계절: 조명·하늘·잔디 색만 바꾼다(모델 재사용). 0 겨울 1 봄 2 여름 3 가을
- season(se,force=false){if(this.se===se&&!force)return;this.se=se;surfaceWinter.value=se===0?1:0;const detailSig=se+JSON.stringify(this.seasonDetailSites||[]);if(detailSig!==this.seasonDetailSig){disposeSeasonDetails(this.seasonGround);this.seasonGround=createSeasonDetails(this.dokdo?[]:this.seasonDetailSites||[],se);this.scene.add(this.seasonGround);this.seasonDetailSig=detailSig;}for(const p of this.people||[])if(p.scarf)p.scarf.visible=se===0;meadowSeason(this.meadow,se);treeArtSeason(this.scene,se);this.sunlight?.season(se);this.gardenDecor?.traverse(o=>{if(o.userData.gardenFlowers)o.visible=se!==0;});this.townscape?.traverse(o=>{if(o.userData.gardenFlowers)o.visible=se!==0;});
+ season(se,force=false){if(this.se===se&&!force)return;this.se=se;surfaceWinter.value=se===0?1:0;const detailSig=se+JSON.stringify(this.seasonDetailSites||[]);if(detailSig!==this.seasonDetailSig){disposeSeasonDetails(this.seasonGround);this.seasonGround=createSeasonDetails(this.dokdo?[]:this.seasonDetailSites||[],se);this.scene.add(this.seasonGround);this.seasonDetailSig=detailSig;}for(const p of this.people||[])if(p.scarf)p.scarf.visible=se===0;meadowSeason(this.meadow,se);treeArtSeason(this.scene,se);if(this.nature?.userData.welcomeBorders)this.nature.userData.welcomeBorders.visible=se===1||se===2;this.sunlight?.season(se);this.gardenDecor?.traverse(o=>{if(o.userData.gardenFlowers)o.visible=se!==0;});this.townscape?.traverse(o=>{if(o.userData.gardenFlowers)o.visible=se!==0;});
   const palettes={
    '#efb5c7':['#dce4df','#efb5c7','#63a361','#d98c51'],'#f9d6df':['#f5f6ec','#f9d6df','#92bc62','#edbb65'],'#dd9fb5':['#b7c9bf','#dd9fb5','#478457','#b96643'],
    '#81b56c':['#cedbd2','#81b56c','#65a564','#cc914e'],'#a3c77a':['#e4eade','#a3c77a','#9ac873','#e4b966'],'#679f63':['#9db8ab','#679f63','#458458','#ae734c'],
@@ -725,7 +729,15 @@ export class World{
  updateEntrance(dt){
   const e=this.entrance;if(!e)return;
   e.t=Math.min(1,e.t+dt/(this.dokdo?4.2:3.6));
-  applyEntrancePose(this,entrancePose(e.t,this.dokdo?'mist':'main',this.player.g.position,this.aspect));
+  // Give the rabbit a beat before the village opens around it.
+  const progress=this.dokdo?e.t:Math.max(0,(e.t-.045)/.955);
+  const pose=entrancePose(progress,this.dokdo?'mist':'main',this.player.g.position,this.aspect);
+  if(!this.dokdo){
+   const sweep=Math.sin(Math.PI*progress)**2;
+   pose.angle-=.035*sweep;
+   pose.height-=3*sweep;
+  }
+  applyEntrancePose(this,pose);
   if(e.t===1){this.entrance=null;this.welcomeView=null;}
  }
  // 화면 픽셀 → 지면 이동. 세로는 카메라 앙각(약 41°) 때문에 1.5배.

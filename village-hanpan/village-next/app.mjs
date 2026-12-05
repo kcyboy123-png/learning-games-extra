@@ -9,6 +9,7 @@ import {migrateDokdo,DOKDO_SITES,alignFacilities} from './dokdo-layout.mjs';
 import {ISLAND_OPEN,ISLAND_HOLD,islandName,totalPopulation,hasPassage,switchIsland,harborSites,ferryMouth,ferryPose} from './islands.mjs';
 import {createIslandScenery} from './dokdo-scenery.mjs';
 import {residentDialogue} from './resident-dialogue.mjs';
+import {createGuestWalk} from './guest-walk.mjs?v=lookout-camera-restore-20261205';
 import {createTownLibrary,readVisitHash} from './town-library.mjs';
 let sharedVisit=null,shareError='';try{sharedVisit=await readVisitHash();}catch(e){shareError=e.message;}
 let viewing=!!sharedVisit||!!shareError,visitReturn=null,voyage=null;
@@ -306,6 +307,7 @@ canvas.addEventListener('pointerdown',e=>{if(voyage)return;document.activeElemen
 canvas.addEventListener('pointermove',e=>{if(touches.has(e.pointerId))touches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pinch&&touches.size===2){const[a,b]=[...touches.values()];world.targetZoom=Math.max(.45,Math.min(1.8,pinch.z*Math.hypot(a.x-b.x,a.y-b.y)/Math.max(1,pinch.d)));return;}if(!drag||e.pointerId!==drag.id)return;if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>8)drag.moved=true;if(drag.moved)world.pan(e.clientX-drag.lx,e.clientY-drag.ly);drag.lx=e.clientX;drag.ly=e.clientY;});
 canvas.addEventListener('pointerup',e=>{touches.delete(e.pointerId);pinch=null;if(!drag||drag.id!==e.pointerId)return;const tap=!drag.moved;drag=null;if(!tap)return;const selectedHit=state.island==='mist'&&!mode?world.pickObject(e.clientX,e.clientY):null;const selectedBuilding=selectedHit?.id?state.buildings.find(b=>b.id===selectedHit.id):null;const p=selectedBuilding?toWorld(selectedBuilding.x,selectedBuilding.y):world.point(e.clientX,e.clientY,!mode&&!removing);if(!p)return;const{gx,gy}=toCell(p.x,p.z);if(!inside(gx,gy))return;if(!mode&&!removing&&!viewing&&state.island!=='mist'&&gx===1&&gy===10){doHarvest();return;}
  if(mode){pick(gx,gy);return;}
+ if(!removing&&guestWalk.pick(e.clientX,e.clientY))return;
  const hit=selectedHit||world.pickObject(e.clientX,e.clientY),b=hit?.id?state.buildings.find(b=>b.id===hit.id):hit?null:at(state,gx,gy);
  if(removing){askRemove(b?{id:b.id}:hit||{gx,gy});return;}
  const neighbor=npcs.find(n=>{if(!n.p.g.visible)return false;const pos=(neighborPoint??=n.p.g.position.clone()).copy(n.p.g.position);pos.y+=.7;const q=world.screen(pos);return Math.hypot(q.x-e.clientX,q.y-e.clientY)<32;});
@@ -416,8 +418,28 @@ function showOpeningFilm() {
  const start = () => {
   clearTimeout(timeout);
   card.append(video);
-  video.src = './assets/celebrations/' + type + (portrait || type === 'snack' ? '.mp4?v=film-20261126' : '.mp4?v=keyframes-20261125');
-  video.play().catch(dismiss);
+  if(type==='snack'){
+   const caption=document.createElement('p');
+   caption.className='film-spoken-caption';
+   caption.textContent='어서 와! 떡볶이 나왔어!';
+   card.append(caption);
+   video.src='./assets/celebrations/snack-voice.mp4?v=welcome-dialogue';
+   video.muted=!sound.enabled||!sound.levels.effects||sound.blocked;
+   video.volume=sound.levels.effects;
+   video.onerror=()=>{
+    video.onerror=dismiss;
+    video.muted=true;
+    video.src='./assets/celebrations/snack.mp4?v=film-20261126';
+    video.play().catch(dismiss);
+   };
+  }else{
+   video.src='./assets/celebrations/'+type+(portrait?'.mp4?v=film-20261126':'.mp4?v=keyframes-20261125');
+  }
+  video.play().catch(error=>{
+   if(!card.isConnected)return;
+   if(!video.muted&&error.name==='NotAllowedError'){video.muted=true;video.play().catch(dismiss);}
+   else if(error.name!=='NotSupportedError'||type!=='snack')dismiss();
+  });
   timeout = setTimeout(dismiss, 15000);
  };
  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -438,8 +460,8 @@ function loop(now){if(photo.active){last=now;requestAnimationFrame(loop);return;
  if(owned&&state.cozyReview){const years=Math.floor(state.cozyReview.months.length/12);if(years>state.cozyReview.seen&&!document.querySelector('dialog[open]')){state.cozyReview.seen=years;save('연차 평가');showGrowthReview();}}
 
  if(islandReveal){islandReveal.t=Math.min(1,islandReveal.t+dt/1.2);const u=islandReveal.t*islandReveal.t*(3-2*islandReveal.t);world.center.set(islandReveal.from.x+(islandScenery.farIsland.position.x-4-islandReveal.from.x)*u,0,islandReveal.from.z+(islandScenery.farIsland.position.z+4-islandReveal.from.z)*u);if(u===1)islandReveal=null;}if(!voyage){manualMove(dt);npcTick(dt);}updateVoyage(dt);if(bubble&&bubble.p.g.visible&&time<bubble.end){const p=(bubblePoint??=bubble.p.g.position.clone()).copy(bubble.p.g.position);p.y+=1.5;const s=world.screen(p);if($('bubble').textContent!==bubble.text)$('bubble').textContent=bubble.text;const style=$('bubble').style,left=s.x+'px',top=s.y+'px';if(style.display!=='block')style.display='block';if(style.left!==left)style.left=left;if(style.top!==top)style.top=top;}else if($('bubble').style.display!=='none')$('bubble').style.display='none';
- if(toastEnd&&time>toastEnd){$('toast').classList.remove('show');toastEnd=0;}if(!world.player.route.length)world.marker.visible=false;world.paused=state.paused;if(!$('arrivalFilm').classList.contains('playing')&&!$('travelDialog').open){islandScenery.tick(time,reduced);world.frame(dt,time,reduced);positionHarvest();}
- uiTick+=dt;if(uiTick>.25){let growth='';for(const b of state.buildings)if(b.progress>=1&&isGarden(b)){if(growth)growth+='|';growth+=`${b.id}:${growthStage(state,b)}`;}if(growth!==gardenSignature){gardenSignature=growth;world.sync(state,false);}ui();uiTick=0;}if(!reported&&time>3){console.info('village-next render',JSON.stringify(world.renderer.info.render),'memory',JSON.stringify(world.renderer.info.memory));reported=true;}requestAnimationFrame(loop);}
+ if(toastEnd&&time>toastEnd){$('toast').classList.remove('show');toastEnd=0;}if(!world.player.route.length)world.marker.visible=false;world.paused=state.paused;if(!$('arrivalFilm').classList.contains('playing')&&!$('travelDialog').open){islandScenery.tick(time,reduced);world.frame(dt,time,reduced);guestWalk.tick(time,reduced,dt);positionHarvest();}
+ uiTick+=dt;if(uiTick>.25){let growth='';for(const b of state.buildings)if(b.progress>=1&&isGarden(b)){if(growth)growth+='|';growth+=`${b.id}:${growthStage(state,b)}`;}if(growth!==gardenSignature){gardenSignature=growth;world.sync(state,false);}ui();guestWalk.sync();uiTick=0;}if(!reported&&time>3){console.info('village-next render',JSON.stringify(world.renderer.info.render),'memory',JSON.stringify(world.renderer.info.memory));reported=true;}requestAnimationFrame(loop);}
 addEventListener('storage',e=>{if(viewing)return;if(e.key===OWNER){if(otherOwnerAlive()&&owned){owned=false;if(!state.ended)state.paused=true;endPlace();showPause();toast('다른 탭이 마을을 이어받아 이 탭은 멈췄어요.');ui();}return;}
  if(e.key!==KEY||!e.newValue||owned)return;try{const next=parseSave(e.newValue);state=next;state.paused=true;corrupt=null;resetSession();if($('entranceDialog').open)prepareEntrance();showPause();ui();}catch{}});
 function prepareEntrance(){
@@ -485,7 +507,7 @@ $('townSave').onclick=()=>{if(viewing||otherOwnerAlive())return;try{if(save('직
 $('townShare').onclick=()=>{if(voyage)return;closePanels();townLibrary.open('share');};
 $('entranceNew').onclick=()=>{if(viewing)return;$('entranceDialog').close();document.body.classList.remove('entering');modal($('newDialog'));};
 // Capture prevents hidden controls from editing a borrowed snapshot.
-document.addEventListener('click',e=>{if(!viewing)return;const button=e.target.closest('button');if(button?.closest('.photo-mode'))return;if(button&&!['returnVisit','visitIsland','zoomIn','zoomOut','rotate','followPlayer','homeView','overview','pause','resume','enterVillage','skipEntrance','toggleSound','photoQuick','photoOpen'].includes(button.id)){e.preventDefault();e.stopImmediatePropagation();}},true);
+document.addEventListener('click',e=>{if(!viewing)return;const button=e.target.closest('button');if(button?.closest('.photo-mode,#guestStory'))return;if(button&&!['guestTalk','returnVisit','visitIsland','zoomIn','zoomOut','rotate','followPlayer','homeView','overview','pause','resume','enterVillage','skipEntrance','toggleSound','photoQuick','photoOpen'].includes(button.id)){e.preventDefault();e.stopImmediatePropagation();}},true);
 function updateTravelUI(){if(islandScenery.setHarborReady(ISLAND_OPEN&&hasPassage(state),reduced)&&state.island!=='mist'){islandReveal={t:0,from:world.center.clone()};world.followPlayer=false;world.angle=.65;world.cameraHeight=36;world.targetZoom=Math.min(.42,world.aspect*.42);toast('안개가 걷히고 독도가 나타났어요! 항구에서 배를 타 보세요.');}if(!$('travelOpen'))return;$('travelOpen').textContent=!ISLAND_OPEN?'독도 준비 중':state.island==='mist'?'⛵ 우리 마을로':'⛵ 독도 꾸미기';$('regionName').textContent=islandName(state);$('gangchiTalk').hidden=state.island!=='mist';$('dokdoLook').hidden=state.island!=='mist';$('travelOpen').hidden=viewing;$('travelOpen').disabled=!!voyage;}
 function openTravel(){if(viewing||voyage)return;$('travelArtwork').src='assets/travel/'+(state.island==='mist'?'home':'dokdo')+'.webp';$('travelClose').textContent=state.island==='mist'?'독도에 남기':'마을에 남기';if(!ISLAND_OPEN){toast(ISLAND_HOLD);return;}islandScenery.loadFerry?.();closePanels();$('travelTitle').textContent=state.island==='mist'?'우리 마을로 돌아갈까요?':'안개 너머, 독도를 꾸며요';$('travelDescription').textContent=hasPassage(state)?(state.island==='mist'?'꾸민 독도는 그대로 보관돼요. 배를 타고 우리 마을로 돌아가요.':'강치가 기다리는 독도로 떠나요. 실제 시설은 정해진 곳에, 상상 건물과 정원은 자유롭게 꾸며요.'):`항구를 완공하면 배를 타고 독도로 갈 수 있어요. 항구 ${TYPES.harbor.cost.toLocaleString()}코인 · 인구 제한 없이 지을 수 있어요. 기금은 ${Math.max(0,Math.ceil(TYPES.harbor.cost-state.money)).toLocaleString()}코인 더 필요해요. 서로 다른 가게의 예상 수입을 비교하며 모아 봐요.`;$('travelDepart').hidden=!hasPassage(state);$('travelBuild').hidden=hasPassage(state);modal($('travelDialog'));}
 $('travelOpen').onclick=openTravel;$('travelClose').onclick=()=>$('travelDialog').close();
@@ -517,8 +539,9 @@ $('gangchiNext').onclick=()=>{gangchiPage=Math.min(gangchiStories.length-1,gangc
 $('dokdoBackup').onclick=()=>{try{const key=Object.keys(localStorage).filter(k=>k.startsWith(BACKUP+'-before-dokdo-')).sort().at(-1);if(!key){toast('이 기기에는 독도 전환 전 백업이 없어요.');return;}const raw=localStorage.getItem(key),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([raw],{type:'application/json'}));a.download='도토리마을-독도전환전-백업.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}catch{toast('백업을 읽지 못했어요.');}};
 $('dokdoLook').onclick=()=>{if(voyage||state.island!=='mist')return;const scenic=world.cameraHeight>25,p=world.player.g.position;world.followPlayer=false;world.center.set(scenic?p.x:0,0,scenic?p.z:-2);world.angle=.65;world.cameraHeight=scenic?24:36;world.lookHeight=scenic?p.y+1:2.5;world.targetZoom=scenic?(world.aspect<1?2.1:1.65):Math.min(.29,world.aspect*.42);$('dokdoLook').textContent=scenic?'바다 풍경 보기':'토끼에게 돌아가기';};
 $('gangchiTalk').onclick=()=>showGangchi();$('gangchiClose').onclick=()=>$('gangchiDialog').close();
+const guestWalk=createGuestWalk(world,{getState:()=>state,sound,busy:()=>!!voyage||!!world.entrance||world.welcoming||photo.active,openDialog:modal,notify:toast});
 // ---- 시작 ----
-state.paused=true;resetSession();showPause();ui();
+state.paused=true;resetSession();guestWalk.sync();showPause();ui();
 if(!storageOK)toast('저장소를 쓸 수 없어 이번 플레이는 저장되지 않아요.');
 if(shareError){setVisitUI('공유 링크 확인 필요');$('error').hidden=false;$('error').textContent=shareError+' 링크 전체를 다시 복사하거나 친구에게 작품 파일을 받아 주세요. 내 마을로 돌아가기 버튼은 기존 저장을 먼저 확인해요.';}else if(viewing){state.paused=false;setVisitUI(sharedVisit.name);showPause();}else if(corrupt){$('corruptDialog').showModal();}else prepareEntrance();
 $('corruptExport').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([corrupt],{type:'application/json'}));a.download=`지어봐요-동물의숲-손상기록-${Date.now()}.json`;a.click();toast('손상된 기록을 파일로 내보냈어요.');};

@@ -1,8 +1,8 @@
 .region-tools{position:fixed;right:16px;top:110px;display:flex;gap:8px;align-items:center;z-index:15;background:#fff9e9e8;border:1px solid #d8d7bb;border-radius:18px;padding:5px 9px;color:#35594c;font-size:12px}.region-tools button{min-height:44px;padding:6px 12px}#entranceNew{font-weight:800;background:#fff7da;border:2px solid #749582;color:#35594c}#visitBanner{position:fixed;z-index:70;top:92px;left:50%;transform:translateX(-50%);width:max-content;max-width:94vw;background:#fff9e9;padding:10px;border-radius:15px;box-shadow:0 3px 16px #263f4330;display:flex;gap:12px;align-items:center}#visitBanner[hidden]{display:none}.visiting #navBuild,.visiting #navRemove,.visiting #navNeed,.visiting #navStatus,.visiting #navHarvest,.visiting #phoneMenuOpen,.visiting #phoneGoal,.visiting .view,.visiting .region-tools{display:none!important}#voyageMist{position:fixed;inset:0;z-index:90;background:#e8e7de;opacity:0;pointer-events:none}#voyageHUD{display:none;position:fixed;z-index:95;bottom:35px;left:50%;transform:translateX(-50%);width:min(560px,92vw);background:#fff9e9ed;border-radius:20px;padding:16px;color:#35594c;align-items:center;justify-content:space-between;gap:12px}.sailing #voyageHUD{display:flex}.sailing header,.sailing footer,.sailing #dpad,.sailing .region-tools,.sailing .view,.sailing #phoneGoal{visibility:hidden}.sailing #world{pointer-events:none}#travelDialog{max-width:min(480px,90vw)}#travelDialog .row{flex-wrap:wrap}
-@media(max-width:600px){.region-tools{top:148px;right:8px;padding:2px 6px;gap:4px}.region-tools span{display:none}.region-tools button{font-size:12px;padding:3px 10px;min-height:44px}#visitBanner{top:148px;flex-wrap:wrap;font-size:12px;gap:6px}#voyageHUD{bottom:22px;font-size:13px}body:has(#buildPanel.open,#placePanel.open) .region-tools{display:none}}
+@media(max-width:600px){.region-tools{top:148px;right:8px;padding:2px 6px;gap:4px}.region-tools span{display:none}.region-tools button{font-size:12px;padding:3px 10px;min-height:44px}#visitBanner{top:148px;flex-wrap:wrap;font-size:12px;gap:6px}#voyageHUD{bottom:22px;font-size:13px}body:has(#buildPanel.open,#placePanel.open,#phoneMenu.open) .region-tools,body.phone-need .region-tools{display:none}}
 
 
-body:has(#buildPanel.open,#placePanel.open) .region-tools{display:none}#visitBanner b{overflow-wrap:anywhere;min-width:0}#visitBanner button{min-height:44px}
+body:has(#buildPanel.open,#placePanel.open,#phoneMenu.open) .region-tools{display:none}#visitBanner b{overflow-wrap:anywhere;min-width:0}#visitBanner button{min-height:44px}
 
 /* Continue is the main action; starting over stays away from its touch target. */
 #entranceWelcome{display:block;padding:0;background:linear-gradient(135deg,#fff5df88,transparent 48%)}
@@ -62,3 +62,26 @@ body.sailing #arrivalFilm.playing{display:block}
 
 /* One existing fog layer opens from the destination outward, without blur or particles. */
 #voyageMist{mask-image:radial-gradient(ellipse at 46% 37%,transparent calc(var(--opening,0)*100% - 75%),#000 calc(var(--opening,0)*100%));}
+
+/* Let players see the rabbit before asking them to enter. */
+.entrance-welcome #enterVillage{top:66%;border-color:#a48757;background:#fff4d9;color:#274d3d}
+.entrance-welcome #enterVillage:focus-visible{outline-width:3px;outline-offset:4px}
+.entrance-title h1{text-shadow:0 2px #f8efda,0 5px 22px #f8efda99}
+@media(max-width:600px){
+ .entrance-welcome #enterVillage{top:64%}
+ .entrance-welcome .entrance-title{top:max(26px,7vh)}
+}
+@media(max-height:500px){
+ .entrance-welcome #enterVillage{top:68%;min-height:48px}
+}
+.guest-talk{position:fixed;right:177px;bottom:134px;z-index:12;min-height:44px;border-radius:24px;border:1px solid #a9946f;background:#f9f0db;color:#315247;padding:8px 15px;font-weight:700}
+.sailing .guest-talk,.entering .guest-talk,body:has(.sheet.open) .guest-talk{display:none}
+#guestStory{padding:20px;width:min(406px,calc(100vw - 36px));text-align:center;background:#fff8e8;color:#2e5145}
+#guestStory .row{justify-content:center;gap:7px;flex-wrap:wrap}#guestStory button{min-height:44px}#guestStory p{line-height:1.65}
+.guest-portrait{width:100px;height:100px;margin:auto;border-radius:100%;background-color:#e8efd8;background-repeat:no-repeat;background-size:200%}
+@media(max-width:700px){.guest-talk{right:12px;bottom:207px}}
+@media(min-width:701px) and (min-height:481px){
+ body:has(#dokdoLook:not([hidden])):has(#guestTalk:not([hidden])) #toast{bottom:190px}
+}
+
+@media(max-width:820px) and (max-height:480px){body.phone-need #need{z-index:16}}
