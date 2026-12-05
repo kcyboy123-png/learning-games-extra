@@ -483,7 +483,7 @@ $('skipEntrance').onclick=finishEntrance;
 $('entranceDialog').addEventListener('cancel',e=>{e.preventDefault();if(world.entrance)finishEntrance();});
 let islandReveal=null;const islandScenery=createIslandScenery(world);islandScenery.boat.scale.setScalar(.72);
 const townLibrary=createTownLibrary({getState:()=>state,notify:toast,onNew:beginNewTown,
- captureThumbnail:()=>{const c=document.createElement('canvas');c.width=240;c.height=150;c.getContext('2d').drawImage(world.canvas,0,0,240,150);return c.toDataURL('image/jpeg',.65);},
+ captureThumbnail:()=>{world.renderScene();const c=document.createElement('canvas');c.width=240;c.height=150;c.getContext('2d').drawImage(world.canvas,0,0,240,150);return c.toDataURL('image/jpeg',.65);},
  onVisit:entry=>{if(voyage)return;if(!viewing){if(!save('감상 전'))throw Error('내 마을을 저장하지 못해 감상을 열지 않았어요.');visitReturn=state;if(owned&&!otherOwnerAlive())localStorage.removeItem(OWNER);}$('entranceDialog').close();document.body.classList.remove('entering');owned=false;viewing=true;state=entry.state;closePanels();resetSession();state.paused=false;setVisitUI(entry.name);ui();},
  onRestore:entry=>{if(viewing||otherOwnerAlive())throw Error('내 마을로 돌아온 뒤 이어해 주세요.');const previous=state;state=entry.state;state.paused=true;if(!save('작품 이어하기')){state=previous;throw Error('저장하지 못했어요. 원래 마을을 유지해요.');}resetSession();ui();showPause();}
 });

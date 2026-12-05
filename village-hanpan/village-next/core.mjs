@@ -20,7 +20,13 @@ export const month=s=>s.mode==='free'?Math.floor(s.t/MONTH):Math.min((s.runMonth
 export const calendarMonth=(s,index=month(s))=>(index+(s.startMonth??0))%12;
 export const monthLabel=(s,index=month(s))=>`${calendarMonth(s,index)+1}월`;
 export function cells(b){const n=TYPES[b.type].foot||1;return Array.from({length:n*n},(_,i)=>[b.x+i%n,b.y+Math.floor(i/n)]);}
-export const at=(s,x,y)=>s.buildings.find(b=>cells(b).some(c=>c[0]===x&&c[1]===y));
+export function at(s,x,y){
+ if(!Number.isInteger(x)||!Number.isInteger(y))return undefined;
+ for(const b of s.buildings){
+  const size=TYPES[b.type].foot||1;
+  if(b.x<=x&&x<b.x+size&&b.y<=y&&y<b.y+size)return b;
+ }
+}
 export const terrain=(x,y)=>x===RIVER?'water':x===14&&y===7?'warehouse':x<2?'woods':'grass';
 export function createState(mode='run'){
  const s={v:VERSION,rule:RULE,economyV:4,cityV:1,scoringV:2,cashStress:0,mode,runMonths:36,startMonth:2,t:0,carry:0,money:240,pop:8,sat:78,buildings:[],nextId:1,hist:[],paused:false,ended:false,result:null,stage:0,events:[],savedAt:0,landscape:{version:1,cleared:[]},harvested:[],harvestAt:null};
