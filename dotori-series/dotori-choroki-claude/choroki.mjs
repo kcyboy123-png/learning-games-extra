@@ -171,7 +171,8 @@ export function start(ep){
    img.src=src; img.alt=name;
    return img;
   };
-  stage.append(portrait('assets/presentation-cat.webp','초록이'),resultImage('gift-work'),portrait('assets/gift-'+ep.home+'.webp',ep.resident));
+  const giftPortrait = {r0:'assets/gift-r0.webp', r2:'assets/gift-r2.webp'}[ep.home] || ep.portrait;
+  stage.append(portrait('assets/presentation-cat.webp','초록이'),resultImage('gift-work'),portrait(giftPortrait,ep.resident));
   const speech=make('div','gift-speech');
   for(const [who,text] of [[ep.resident,ep.reply],['초록이',ep.chorokiReply]]){
    const row=make('p');row.append(make('strong','',who),document.createTextNode(text));speech.append(row);
