@@ -1,0 +1,2737 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>도토리마을 독도우체국 · 솔이의 사각 표지판 배달</title>
+  <!--
+    [로컬 엔진 연결 메타 안내]
+    - 파일명: soli-quadrilateral.html
+    - 독립 저장 키: dotori_dokdo_quad_soli_v1 (백업: dotori_dokdo_quad_soli_v1_backup)
+    - 전역 브리지: window.SoliQuadBridge
+      * getState(), reset(), restoreBackup(), mountEvents(handler), getEventLog(), storageKey
+    - 발송 이벤트 (CustomEvent + window.parent.postMessage):
+      * dokdo-post:quest-accepted
+      * dokdo-post:workbench-progress
+      * dokdo-post:quest-completed
+      * dokdo-post:exit-workbench
+  -->
+  <style>
+    :root {
+      --bg-wood-1: #e8c89c;
+      --bg-wood-2: #d2a673;
+      --bg-paper: #fcf8ee;
+      --bg-paper-2: #f4ebd8;
+      --bg-mat: #e9f2e1;
+      --border-mat: #86a87d;
+      --border-soft: #dcd0b8;
+      --text-main: #293329;
+      --text-sub: #576356;
+      --primary: #2f5d46;
+      --primary-mid: #4b7b57;
+      --primary-dark: #224534;
+      --primary-light: #e2f0e4;
+      --accent-honey: #f2c66d;
+      --accent-honey-dark: #b9821f;
+      --accent-coral: #d45b4e;
+      --accent-coral-bg: #fdeceb;
+      --accent-sky: #4a86c5;
+      --shadow-sm: 0 3px 8px rgba(74, 48, 22, 0.11);
+      --shadow-md: 0 8px 20px rgba(74, 48, 22, 0.15);
+      --radius-lg: 20px;
+      --radius-md: 15px;
+      --radius-sm: 11px;
+      --font-sans: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', '맑은 고딕', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      font-family: var(--font-sans);
+      color: var(--text-main);
+      background:
+        repeating-linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0.06) 0px,
+          rgba(255, 255, 255, 0.06) 22px,
+          rgba(110, 66, 26, 0.045) 22px,
+          rgba(110, 66, 26, 0.045) 44px
+        ),
+        linear-gradient(180deg, var(--bg-wood-1) 0%, var(--bg-wood-2) 100%);
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      max-width: 980px;
+      margin: 0 auto;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 10px 12px 14px;
+      gap: 10px;
+    }
+
+    /* 1. 송장 헤더 */
+    .invoice-header {
+      background: var(--bg-paper);
+      border: 2px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      padding: 9px 14px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .invoice-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .invoice-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .gift-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      background: var(--bg-mat);
+      border: 2px dashed var(--border-mat);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .invoice-title {
+      font-size: 1.03rem;
+      font-weight: 800;
+      color: var(--primary);
+      line-height: 1.2;
+    }
+
+    .invoice-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 2px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 800;
+    }
+
+    .pill-stage { background: var(--primary-light); color: var(--primary); }
+    .pill-score { background: #fff4d6; color: #87590a; }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .icon-btn {
+      min-height: 44px;
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      border: 2px solid var(--border-soft);
+      background: #fffdf8;
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+    .icon-btn:hover { background: var(--bg-paper-2); }
+    .icon-btn:active { transform: scale(0.97); }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: #ebe1cc;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary-mid) 0%, var(--primary) 100%);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+      width: 0%;
+    }
+
+    /* 2. 중앙 작업대 카드 */
+    .workbench-card {
+      flex: 1;
+      background: var(--bg-paper);
+      border: 2px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .prompt-header {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .prompt-title {
+      margin: 0;
+      font-size: 1.18rem;
+      font-weight: 800;
+      color: var(--primary);
+      line-height: 1.32;
+      word-break: keep-all;
+    }
+
+    .prompt-sub {
+      margin: 0;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--text-sub);
+      line-height: 1.38;
+      word-break: keep-all;
+    }
+
+    .workbench-mat {
+      flex: 1;
+      background: var(--bg-mat);
+      border: 2.5px dashed var(--border-mat);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      position: relative;
+      min-height: 320px;
+    }
+
+    /* 피드백 배너 */
+    .feedback-box {
+      width: 100%;
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      line-height: 1.42;
+      display: none;
+      word-break: keep-all;
+    }
+    .feedback-box.show { display: block; animation: popIn 0.18s ease; }
+    .feedback-box.ok { background: #e1f3e6; border: 2px solid #5fa274; color: #1b4a2b; }
+    .feedback-box.err { background: var(--accent-coral-bg); border: 2px solid var(--accent-coral); color: #8c281e; }
+    .feedback-box.info { background: #fff8e1; border: 2px solid var(--accent-honey); color: #69490b; }
+
+    /* 3. 하단 액션 바 */
+    .action-bar {
+      background: var(--bg-paper);
+      border: 2px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      padding: 10px 14px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .action-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      min-height: 48px;
+      padding: 9px 22px;
+      border-radius: 13px;
+      border: none;
+      background: var(--primary);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      box-shadow: 0 4px 0 var(--primary-dark);
+      transition: transform 0.1s ease, background 0.15s ease;
+      min-width: 185px;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
+    .btn-primary:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 2px 0 var(--primary-dark); }
+    .btn-primary:disabled {
+      background: #dfe5d9;
+      color: #3c4a3c;
+      box-shadow: none;
+      border: 2px solid #b9c6b3;
+      cursor: not-allowed;
+    }
+
+    .btn-honey {
+      min-height: 46px;
+      padding: 8px 18px;
+      border-radius: 13px;
+      border: 2px solid #d49f37;
+      background: var(--accent-honey);
+      color: #3d2804;
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 3px 0 #b88424;
+    }
+    .btn-honey:active { transform: translateY(2px); box-shadow: 0 1px 0 #b88424; }
+
+    .btn-ghost {
+      min-height: 44px;
+      padding: 7px 12px;
+      border-radius: 11px;
+      border: 2px solid var(--border-soft);
+      background: #fffdf8;
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .btn-ghost:hover:not(:disabled) { background: var(--bg-paper-2); }
+    .btn-ghost:disabled { opacity: 0.48; cursor: not-allowed; }
+    .btn-ghost.active { background: #fff4d6; border-color: var(--accent-honey-dark); color: #6b4704; }
+
+    /* 도구 툴바 */
+    .tool-strip {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .svg-stage-wrap {
+      width: 100%;
+      max-width: 580px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .svg-stage {
+      width: 100%;
+      height: auto;
+      display: block;
+      user-select: none;
+      touch-action: none;
+      border-radius: 14px;
+      background: #ffffff;
+      border: 2px solid var(--border-soft);
+    }
+
+    /* 선택 카드 & 숫자 패드 */
+    .choice-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+      gap: 8px;
+    }
+
+    .choice-card {
+      min-height: 48px;
+      padding: 9px 10px;
+      border-radius: 13px;
+      border: 2.5px solid #d7cbb4;
+      background: #ffffff;
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 0.93rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      position: relative;
+      transition: border-color 0.14s ease, background 0.14s ease, transform 0.1s ease;
+      word-break: keep-all;
+    }
+    .choice-card:hover { border-color: var(--primary-mid); background: #f8fbf6; }
+    .choice-card.selected {
+      border-color: var(--primary);
+      background: var(--primary-light);
+      color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(47, 93, 70, 0.16);
+    }
+    .choice-card.wrong-mark {
+      border-color: var(--accent-coral);
+      background: var(--accent-coral-bg);
+    }
+
+    .zoom-mini-btn {
+      min-height: 32px;
+      padding: 3px 8px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border-soft);
+      background: #fffdf8;
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--text-sub);
+      cursor: pointer;
+    }
+    .zoom-mini-btn:hover { background: var(--bg-paper-2); color: var(--primary); }
+
+    .num-pad-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+
+    .num-input {
+      width: 96px;
+      height: 48px;
+      border-radius: 12px;
+      border: 2.5px solid var(--primary);
+      background: #ffffff;
+      text-align: center;
+      font-family: inherit;
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .pad-btn {
+      min-width: 46px;
+      min-height: 46px;
+      border-radius: 11px;
+      border: 2px solid var(--border-soft);
+      background: #ffffff;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+    .pad-btn:active { transform: scale(0.95); background: var(--primary-light); }
+
+    .intro-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      text-align: center;
+      max-width: 560px;
+      width: 100%;
+    }
+
+    .speech-bubble {
+      background: #ffffff;
+      border: 2.5px solid var(--border-soft);
+      border-radius: 18px;
+      padding: 14px 18px;
+      font-size: 1.02rem;
+      font-weight: 700;
+      line-height: 1.52;
+      box-shadow: var(--shadow-sm);
+      word-break: keep-all;
+    }
+
+    .deco-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
+    }
+
+    .deco-group {
+      background: #ffffff;
+      border: 2px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .deco-label { font-size: 0.88rem; font-weight: 800; color: var(--primary); }
+    .deco-options { display: flex; gap: 6px; flex-wrap: wrap; }
+    .deco-pill {
+      flex: 1;
+      min-height: 44px;
+      min-width: 72px;
+      padding: 6px 8px;
+      border-radius: 10px;
+      border: 2px solid var(--border-soft);
+      background: #fffdf8;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .deco-pill.selected { border-color: var(--primary); background: var(--primary-light); color: var(--primary); }
+
+    .color-dot {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      border: 1px solid rgba(0, 0, 0, 0.16);
+      display: inline-block;
+    }
+
+    .pulse-pop { animation: popIn 0.24s ease; }
+
+    @keyframes popIn {
+      0% { opacity: 0.4; transform: scale(0.95); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    /* 모달 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(34, 28, 18, 0.54);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
+      background: var(--bg-paper);
+      border: 2.5px solid var(--border-soft);
+      border-radius: 20px;
+      max-width: 460px;
+      width: 100%;
+      max-height: 86vh;
+      overflow-y: auto;
+      padding: 16px;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.24);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .modal-title { margin: 0; font-size: 1.08rem; font-weight: 800; color: var(--primary); }
+
+    .log-box {
+      background: #1f2922;
+      color: #d8f3dc;
+      border-radius: 11px;
+      padding: 10px 12px;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 0.76rem;
+      max-height: 175px;
+      overflow-y: auto;
+      line-height: 1.45;
+      display: none;
+    }
+    .log-box.open { display: block; }
+
+    .creator-mark {
+      text-align: right;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: rgba(58, 37, 16, 0.76);
+      padding-right: 4px;
+    }
+
+    @media (max-width: 680px) {
+      .app-shell { padding: 8px 9px 12px; }
+      .action-bar { flex-direction: column; align-items: stretch; }
+      .btn-primary { width: 100%; }
+      .action-left { justify-content: center; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 상단 송장 -->
+    <header class="invoice-header" aria-label="솔이의 소포 송장">
+      <div class="invoice-row">
+        <div class="invoice-brand">
+          <div class="gift-badge" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 32 32">
+              <rect x="14" y="18" width="4" height="11" rx="1.5" fill="#8f5d32"/>
+              <rect x="5" y="5" width="22" height="14" rx="3" fill="#f2c66d" stroke="#2f5d46" stroke-width="2"/>
+              <line x1="9" y1="10" x2="23" y2="10" stroke="#2f5d46" stroke-width="2" stroke-linecap="round"/>
+              <line x1="9" y1="14" x2="18" y2="14" stroke="#4b7b57" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div>
+            <div class="invoice-title">사각 표지판 · 솔이의 소포</div>
+            <div class="invoice-meta">
+              <span id="stageBadge" class="pill pill-stage">부탁 수락</span>
+              <span id="scoreBadge" class="pill pill-score">100점</span>
+            </div>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button id="saveRestBtn" class="icon-btn" type="button">💾 저장하고 쉬기</button>
+          <button id="menuOpenBtn" class="icon-btn" type="button">☰ 메뉴</button>
+        </div>
+      </div>
+      <div class="progress-track" aria-label="진행률">
+        <div id="progressFill" class="progress-fill"></div>
+      </div>
+    </header>
+
+    <!-- 중앙 작업대 -->
+    <main class="workbench-card" aria-live="polite">
+      <div class="prompt-header">
+        <h1 id="promptTitle" class="prompt-title">솔이의 부탁이 도착했어요</h1>
+        <p id="promptSub" class="prompt-sub">서도 쉼터 친구에게 보낼 튼튼한 사각 표지판을 만들어요.</p>
+      </div>
+      <section id="workbenchMat" class="workbench-mat"></section>
+      <div id="feedbackBox" class="feedback-box" role="status"></div>
+    </main>
+
+    <!-- 하단 액션 바 -->
+    <footer class="action-bar" id="actionBar">
+      <div class="action-left">
+        <button id="undoBtn" class="btn-ghost" type="button">↩ 되돌리기</button>
+        <button id="guideBtn" class="btn-ghost" type="button">✋ 조작 안내</button>
+      </div>
+      <button id="confirmBtn" class="btn-primary" type="button">확인하기</button>
+    </footer>
+
+    <div class="creator-mark">도토리마을 독도우체국 · 4-2 사각형 · 만든이: 창용쌤</div>
+  </div>
+
+  <!-- 우체국 메뉴 모달 -->
+  <div id="menuModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="menuTitle" class="modal-title">우체국 메뉴</h2>
+        <button id="menuCloseBtn" class="icon-btn" type="button">✕ 닫기</button>
+      </div>
+      <button id="menuContinueBtn" class="btn-primary" type="button" style="width:100%;">계속하기</button>
+      <button id="soundToggleBtn" class="btn-ghost" type="button">🔊 효과음 켜짐</button>
+      <button id="restartBtn" class="btn-honey" type="button">🔄 새로 시작하기 (기존 기록 자동 백업)</button>
+      <button id="restoreBackupBtn" class="btn-ghost" type="button">📂 이전 기록 불러오기</button>
+      <button id="toggleLogBtn" class="btn-ghost" type="button">🔌 로컬 엔진 연결 로그 보기</button>
+      <button id="exitWorkbenchBtn" class="btn-ghost" type="button">🏡 작업대 나가기</button>
+      <div id="bridgeLogBox" class="log-box" aria-label="로컬 엔진 이벤트 로그"></div>
+    </div>
+  </div>
+
+  <!-- 새로 시작 확인 모달 -->
+  <div id="resetModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="resetTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="resetTitle" class="modal-title">처음부터 다시 시작할까요?</h2>
+      </div>
+      <p style="margin:0; font-size:0.93rem; line-height:1.5; color:var(--text-sub);">
+        지금까지의 진행 기록은 <strong>이전 기록</strong>으로 자동 백업돼요. 메뉴에서 언제든 복원할 수 있어요.
+      </p>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button id="resetCancelBtn" class="btn-ghost" type="button">취소</button>
+        <button id="resetConfirmBtn" class="btn-honey" type="button">네, 새로 시작해요</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 도형 돋보기 모달 (3-2 전용) -->
+  <div id="zoomModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="zoomTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="zoomTitle" class="modal-title">도형 자세히 보기</h2>
+        <button id="zoomCloseBtn" class="icon-btn" type="button">✕ 닫기</button>
+      </div>
+      <div id="zoomBody" style="display:flex; flex-direction:column; align-items:center; gap:10px;"></div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* ========================================================================
+         1. STORAGE, SCHEMA VALIDATION & LOCAL ENGINE BRIDGE
+         ======================================================================== */
+      const STORAGE_KEY = 'dotori_dokdo_quad_soli_v1';
+      const BACKUP_KEY = 'dotori_dokdo_quad_soli_v1_backup';
+      const TOTAL_STEPS = 15; // 1(1) + 2(2) + 3-1(4) + 3-2(4) + 3-3(4)
+      const bridgeListeners = new Set();
+      const eventLog = [];
+
+      function createDefaultState() {
+        return {
+          version: 1,
+          stage: 0,       // 0: intro, 1: perp, 2: parallel+dist, 3: quad lab, 4: deco+delivery
+          subStep: 0,     // stage 2: 0..1, stage 3: 0..11 (0..3 board, 4..7 classify, 8..11 blueprint), stage 4: 0..1
+          score: 100,
+          soundOn: true,
+          completed: false,
+          delivered: false,
+          deco: { shape: 'square', ribbon: 'green', stamp: 'seodo' },
+          drafts: {},
+          lastWrongSig: {},
+          cleared: {}
+        };
+      }
+
+      function validateAndLoad(key) {
+        try {
+          const raw = localStorage.getItem(key);
+          if (!raw) return null;
+          const obj = JSON.parse(raw);
+          if (!obj || typeof obj !== 'object') return null;
+          if (typeof obj.stage !== 'number' || obj.stage < 0 || obj.stage > 4) return null;
+          if (typeof obj.subStep !== 'number' || obj.subStep < 0 || obj.subStep > 12) return null;
+          const base = createDefaultState();
+          return {
+            ...base,
+            ...obj,
+            deco: { ...base.deco, ...(obj.deco && typeof obj.deco === 'object' ? obj.deco : {}) },
+            drafts: obj.drafts && typeof obj.drafts === 'object' ? obj.drafts : {},
+            lastWrongSig: obj.lastWrongSig && typeof obj.lastWrongSig === 'object' ? obj.lastWrongSig : {},
+            cleared: obj.cleared && typeof obj.cleared === 'object' ? obj.cleared : {}
+          };
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function safeSave(key, data) {
+        try {
+          localStorage.setItem(key, JSON.stringify(data));
+          return true;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      let state = validateAndLoad(STORAGE_KEY) || createDefaultState();
+
+      function emitBridge(type, detail = {}) {
+        const entry = {
+          source: 'soli-quadrilateral',
+          type,
+          timestamp: new Date().toISOString(),
+          detail: {
+            stage: state.stage,
+            subStep: state.subStep,
+            score: state.score,
+            completed: state.completed,
+            ...detail
+          }
+        };
+        eventLog.unshift(entry);
+        if (eventLog.length > 40) eventLog.pop();
+        renderEventLog();
+
+        try { window.dispatchEvent(new CustomEvent(type, { detail: entry.detail })); } catch (_) {}
+        try {
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({ source: 'soli-quadrilateral', type, detail: entry.detail }, '*');
+          }
+        } catch (_) {}
+        bridgeListeners.forEach((fn) => {
+          try { fn(type, entry.detail); } catch (_) {}
+        });
+      }
+
+      function openVillage(mode) {
+        state.villageMode = mode;
+        save();
+        if (document.getElementById('soliVillage')) return;
+        const map = document.createElement('iframe');
+        map.id = 'soliVillage';
+        map.title = '솔이의 사각 표지판 마을';
+        map.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2000;background:#ecf1d9';
+        map.src = 'soli-village.html';
+        document.body.append(map);
+        map.focus();
+      }
+      function closeVillage() {
+        delete state.villageMode;
+        save();
+        document.getElementById('soliVillage')?.remove();
+        renderAll();
+      }
+      function resumeVillage() {
+        document.getElementById('soliVillage')?.remove();
+        if (state.stage === 0) openVillage('ask');
+        else if (state.villageMode) openVillage(state.villageMode);
+      }
+      function installSign() {
+        if (state.stage !== 4 || state.villageMode !== 'install') return false;
+        const next = {...state, installedSign:{...state.deco}, villageMode:'exhibit', subStep:1, completed:true, delivered:true};
+        if (!safeSave(STORAGE_KEY,next)) return false;
+        state = next;
+        SFX.fanfare();
+        emitBridge('dokdo-post:quest-completed',{questId:'soli-quadrilateral-signboard',score:state.score,deco:{...state.deco}});
+        renderAll();
+        return true;
+      }
+      window.SoliQuadBridge = {
+        closeVillage, installSign,
+        signArtwork: () => state.installedSign ? signSvg(state.installedSign) : null,
+        acceptInVillage() {
+          if (state.stage !== 0) return;
+          closeVillage();
+          document.getElementById('acceptBtn').click();
+        },
+        storageKey: STORAGE_KEY,
+        getState() { return JSON.parse(JSON.stringify(state)); },
+        reset(withBackup = true) {
+          if (withBackup) safeSave(BACKUP_KEY, state);
+          state = createDefaultState();
+          safeSave(STORAGE_KEY, state);
+          renderAll();
+          resumeVillage();
+          emitBridge('dokdo-post:workbench-progress', { action: 'reset', withBackup });
+        },
+        restoreBackup() {
+          const bk = validateAndLoad(BACKUP_KEY);
+          if (!bk) return false;
+          state = bk;
+          safeSave(STORAGE_KEY, state);
+          renderAll();
+          resumeVillage();
+          emitBridge('dokdo-post:workbench-progress', { action: 'restore-backup' });
+          return true;
+        },
+        mountEvents(handler) {
+          if (typeof handler !== 'function') return () => {};
+          bridgeListeners.add(handler);
+          return () => bridgeListeners.delete(handler);
+        },
+        getEventLog() {
+          return eventLog.slice();
+        }
+      };
+
+      /* ========================================================================
+         2. GENTLE WEB AUDIO SFX
+         ======================================================================== */
+      let audioCtx = null;
+      function tone(freq, dur = 0.11, type = 'sine', vol = 0.13, delay = 0) {
+        if (!state.soundOn) return;
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (Ctx) audioCtx = new Ctx();
+          }
+          if (!audioCtx) return;
+          if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+          const now = audioCtx.currentTime + delay;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(vol, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + dur + 0.02);
+        } catch (_) {}
+      }
+
+      const SFX = {
+        tap: () => tone(520, 0.07, 'triangle', 0.09),
+        select: () => tone(640, 0.09, 'sine', 0.11),
+        ok: () => { tone(523.25, 0.11, 'sine', 0.13, 0); tone(659.25, 0.11, 'sine', 0.13, 0.09); tone(783.99, 0.2, 'sine', 0.15, 0.18); },
+        err: () => { tone(250, 0.13, 'triangle', 0.12, 0); tone(210, 0.17, 'triangle', 0.10, 0.10); },
+        fanfare: () => { tone(523.25, 0.12, 'sine', 0.14, 0); tone(659.25, 0.12, 'sine', 0.14, 0.1); tone(783.99, 0.12, 'sine', 0.14, 0.2); tone(1046.5, 0.3, 'sine', 0.16, 0.3); }
+      };
+
+      /* ========================================================================
+         3. DOM & COMMON STATE HELPERS
+         ======================================================================== */
+      const $ = (id) => document.getElementById(id);
+      const els = {
+        stageBadge: $('stageBadge'),
+        scoreBadge: $('scoreBadge'),
+        progressFill: $('progressFill'),
+        saveRestBtn: $('saveRestBtn'),
+        menuOpenBtn: $('menuOpenBtn'),
+        promptTitle: $('promptTitle'),
+        promptSub: $('promptSub'),
+        mat: $('workbenchMat'),
+        feedbackBox: $('feedbackBox'),
+        actionBar: $('actionBar'),
+        undoBtn: $('undoBtn'),
+        guideBtn: $('guideBtn'),
+        confirmBtn: $('confirmBtn'),
+        menuModal: $('menuModal'),
+        menuCloseBtn: $('menuCloseBtn'),
+        menuContinueBtn: $('menuContinueBtn'),
+        soundToggleBtn: $('soundToggleBtn'),
+        restartBtn: $('restartBtn'),
+        restoreBackupBtn: $('restoreBackupBtn'),
+        toggleLogBtn: $('toggleLogBtn'),
+        exitWorkbenchBtn: $('exitWorkbenchBtn'),
+        bridgeLogBox: $('bridgeLogBox'),
+        resetModal: $('resetModal'),
+        resetCancelBtn: $('resetCancelBtn'),
+        resetConfirmBtn: $('resetConfirmBtn'),
+        zoomModal: $('zoomModal'),
+        zoomTitle: $('zoomTitle'),
+        zoomCloseBtn: $('zoomCloseBtn'),
+        zoomBody: $('zoomBody')
+      };
+
+      let currentUndoFn = null;
+
+      function sKey() { return `s${state.stage}_${state.subStep}`; }
+
+      function getDraft(fallback) {
+        const k = sKey();
+        if (!(k in state.drafts)) {
+          state.drafts[k] = JSON.parse(JSON.stringify(fallback));
+        }
+        return state.drafts[k];
+      }
+
+      function save() { safeSave(STORAGE_KEY, state); }
+
+      function showFeedback(type, html) {
+        els.feedbackBox.className = `feedback-box show ${type}`;
+        els.feedbackBox.innerHTML = html;
+      }
+
+      function clearFeedback() {
+        els.feedbackBox.className = 'feedback-box';
+        els.feedbackBox.innerHTML = '';
+      }
+
+      function handleWrong(sig, msg) {
+        SFX.err();
+        const k = sKey();
+        if (state.lastWrongSig[k] === sig) {
+          showFeedback('err', `${msg} <strong>(같은 답이라 추가 감점이 없어요. 표시된 곳을 고쳐 다시 확인해요.)</strong>`);
+        } else {
+          state.lastWrongSig[k] = sig;
+          state.score = Math.max(0, state.score - 5);
+          save();
+          updateHeader();
+          showFeedback('err', `${msg} (-5점)`);
+        }
+      }
+
+      function markCleared(msg, nextLabel = '다음으로 →') {
+        SFX.ok();
+        state.cleared[sKey()] = true;
+        save();
+        updateHeader();
+        showFeedback('ok', msg);
+        els.confirmBtn.disabled = false;
+        els.confirmBtn.textContent = nextLabel;
+        emitBridge('dokdo-post:workbench-progress', {
+          clearedStep: sKey(),
+          clearedCount: Object.keys(state.cleared).length
+        });
+      }
+
+      function setUndo(fn, enabled = true) {
+        currentUndoFn = fn;
+        els.undoBtn.disabled = !fn || !enabled;
+      }
+
+      function updateHeader() {
+        const doneCount = Object.keys(state.cleared).length;
+        const pct = state.delivered ? 100 : Math.min(96, Math.round((doneCount / TOTAL_STEPS) * 100));
+        els.progressFill.style.width = `${pct}%`;
+
+        let label = '부탁 수락';
+        if (state.stage === 1) label = '1단계 · 수선 긋기';
+        else if (state.stage === 2) label = `2단계 · ${state.subStep === 0 ? '평행선 긋기' : '수직 거리 재기'}`;
+        else if (state.stage === 3) {
+          if (state.subStep < 4) label = `3-1 · 도형판 (${state.subStep + 1}/4)`;
+          else if (state.subStep < 8) label = `3-2 · 성질 비교 (${state.subStep - 3}/4)`;
+          else label = `3-3 · 도면 확인 (${state.subStep - 7}/4)`;
+        } else if (state.stage === 4) label = '4단계 · 꾸미기·배송';
+
+        els.stageBadge.textContent = label;
+        els.scoreBadge.textContent = `${state.score}점`;
+        els.soundToggleBtn.textContent = state.soundOn ? '🔊 효과음 켜짐' : '🔇 효과음 꺼짐';
+      }
+
+      function renderEventLog() {
+        els.bridgeLogBox.textContent = eventLog.length
+          ? eventLog.map((e) => `[${new Date(e.timestamp).toLocaleTimeString('ko-KR')}] ${e.type} ${JSON.stringify(e.detail)}`).join('\n')
+          : '아직 발송된 이벤트가 없습니다.';
+      }
+
+      function svgPointFromEvent(svg, evt) {
+        const pt = svg.createSVGPoint();
+        const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+        const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+        pt.x = clientX;
+        pt.y = clientY;
+        return pt.matrixTransform(svg.getScreenCTM().inverse());
+      }
+
+      function normDeg(d) {
+        let a = ((d % 360) + 360) % 360;
+        if (a > 180) a -= 360;
+        return a;
+      }
+
+      /* ========================================================================
+         4. STAGE ROUTER
+         ======================================================================== */
+      function renderAll() {
+        updateHeader();
+        clearFeedback();
+        els.guideBtn.classList.remove('active');
+        setUndo(null, false);
+
+        if (state.stage === 0) {
+          els.actionBar.style.display = 'none';
+          renderStage0();
+        } else if (state.stage === 1) {
+          els.actionBar.style.display = 'flex';
+          renderStage1();
+        } else if (state.stage === 2) {
+          els.actionBar.style.display = 'flex';
+          if (state.subStep === 0) renderStage2_1();
+          else renderStage2_2();
+        } else if (state.stage === 3) {
+          els.actionBar.style.display = 'flex';
+          if (state.subStep < 4) renderStage3_1();
+          else if (state.subStep < 8) renderStage3_2();
+          else renderStage3_3();
+        } else {
+          els.actionBar.style.display = 'none';
+          renderStage4();
+        }
+      }
+
+      /* ========================================================================
+         STAGE 0: 솔이의 부탁
+         ======================================================================== */
+      function renderStage0() {
+        els.promptTitle.textContent = '여우 솔이의 부탁이 도착했어요!';
+        els.promptSub.textContent = '부탁을 수락하고 사각 표지판 작업대를 열어 보세요.';
+        const hasProgress = Object.keys(state.cleared).length > 0 || Object.keys(state.drafts).length > 0;
+
+        els.mat.innerHTML = `
+          <div class="intro-wrap">
+            <svg width="240" height="150" viewBox="0 0 240 150" aria-label="사각 표지판을 들고 있는 여우 솔이">
+              <rect x="6" y="6" width="228" height="138" rx="18" fill="#fcf8ee" stroke="#dcd0b8" stroke-width="2"/>
+              <ellipse cx="120" cy="130" rx="70" ry="13" fill="#4b7b57" opacity="0.2"/>
+              <!-- Fox Soli -->
+              <polygon points="62,62 52,32 82,48" fill="#d97236" stroke="#7a3a14" stroke-width="2" stroke-linejoin="round"/>
+              <polygon points="63,56 58,40 74,49" fill="#fdf2df"/>
+              <polygon points="118,62 128,32 98,48" fill="#d97236" stroke="#7a3a14" stroke-width="2" stroke-linejoin="round"/>
+              <polygon points="117,56 122,40 106,49" fill="#fdf2df"/>
+              <!-- Tail -->
+              <path d="M62,116 Q32,114 36,90 Q46,84 62,100" fill="#d97236" stroke="#7a3a14" stroke-width="2"/>
+              <path d="M36,96 Q38,88 46,88 Q44,96 36,96" fill="#fcf8ee"/>
+              <!-- Body -->
+              <ellipse cx="90" cy="110" rx="24" ry="22" fill="#4b7b57" stroke="#224534" stroke-width="2"/>
+              <rect x="78" y="98" width="24" height="24" rx="7" fill="#fcf8ee"/>
+              <!-- Head -->
+              <ellipse cx="90" cy="72" rx="29" ry="23" fill="#e58344" stroke="#7a3a14" stroke-width="2"/>
+              <path d="M62,76 Q90,98 118,76 Q104,95 90,95 Q76,95 62,76 Z" fill="#fcf8ee"/>
+              <circle cx="79" cy="70" r="3.4" fill="#2b1e16"/>
+              <circle cx="101" cy="70" r="3.4" fill="#2b1e16"/>
+              <circle cx="71" cy="77" r="4.2" fill="#f09b90" opacity="0.72"/>
+              <circle cx="109" cy="77" r="4.2" fill="#f09b90" opacity="0.72"/>
+              <ellipse cx="90" cy="77" rx="3.8" ry="2.6" fill="#3a2010"/>
+              <path d="M86,82 Q90,86 94,82" fill="none" stroke="#3a2010" stroke-width="1.8" stroke-linecap="round"/>
+              <!-- Wooden Signboard -->
+              <g transform="translate(136, 42)">
+                <rect x="30" y="56" width="12" height="34" rx="3" fill="#9c6838" stroke="#5b391a" stroke-width="2"/>
+                <rect x="2" y="8" width="68" height="50" rx="8" fill="#f2c66d" stroke="#2f5d46" stroke-width="2.5"/>
+                <rect x="10" y="16" width="52" height="34" rx="4" fill="#fcf8ee" stroke="#c8a86b" stroke-width="1.5"/>
+                <text x="36" y="38" text-anchor="middle" font-size="12" font-weight="800" fill="#2f5d46">서도 쉼터</text>
+              </g>
+            </svg>
+            <div class="speech-bubble">
+              “서도 쉼터 친구에게 보낼 <strong>튼튼한 사각 표지판</strong>을 만들어 줄래?”
+            </div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
+              <button id="acceptBtn" class="btn-primary" type="button">
+                ${hasProgress ? '▶ 이어하기' : '🪧 부탁 수락하고 작업대 열기'}
+              </button>
+              ${hasProgress ? `<button id="startFreshBtn" class="btn-honey" type="button">🔄 새로 시작하기</button>` : ''}
+            </div>
+          </div>
+        `;
+
+        $('acceptBtn').addEventListener('click', () => {
+          SFX.ok();
+          state.stage = 1;
+          state.subStep = 0;
+          save();
+          emitBridge('dokdo-post:quest-accepted', { questId: 'soli-quadrilateral-signboard' });
+          renderAll();
+        });
+
+        const freshBtn = $('startFreshBtn');
+        if (freshBtn) {
+          freshBtn.addEventListener('click', () => {
+            SFX.tap();
+            els.resetModal.classList.add('open');
+          });
+        }
+      }
+
+      /* ========================================================================
+         STAGE 1: 기울어진 기준선(-24°)에 삼각자로 수선 긋기 (교과서 84~85쪽)
+         ======================================================================== */
+      function renderStage1() {
+        const BASE_DEG = -24;
+        const BASE_RAD = (BASE_DEG * Math.PI) / 180;
+        const P = { x: 270, y: 185 }; // 점 ㄱ
+        const LEG_X = 145;
+        const LEG_Y = 125;
+
+        const draft = getDraft({
+          tx: 365,
+          ty: 255,
+          rot: 10, // degrees
+          drawn: null, // { x, y, rot }
+          wrongInfo: null
+        });
+
+        els.promptTitle.textContent = '삼각자를 맞춰 점 ㄱ을 지나는 수선을 그어요';
+        els.promptSub.textContent = '삼각자를 끌어 옮기고 돌린 뒤 ‘수선 긋기’를 눌러요.';
+
+        function isAligned(tx, ty, rot) {
+          const dist = Math.hypot(tx - P.x, ty - P.y);
+          // Triangle legs in local coords: +X (along base line L) and -Y (perpendicular).
+          return dist <= 14 && Math.abs(90 - calcActualAngle(rot)) <= 3;
+        }
+
+        function calcActualAngle(rot) {
+          // Drawn line is along local -Y axis -> direction angle = rot - 90
+          const drawnDir = rot - 90;
+          let diff = Math.abs(normDeg(drawnDir - BASE_DEG));
+          if (diff > 90) diff = 180 - diff;
+          return Math.round(diff);
+        }
+
+        const mount = () => {
+          const cleared = !!state.cleared[sKey()];
+          const aligned = isAligned(draft.tx, draft.ty, draft.rot);
+
+          // Base line endpoints
+          const dx = Math.cos(BASE_RAD) * 260;
+          const dy = Math.sin(BASE_RAD) * 260;
+
+          // Drawn line if exists
+          let drawnSvg = '';
+          if (draft.drawn) {
+            const dRad = ((draft.drawn.rot - 90) * Math.PI) / 180;
+            const ddx = Math.cos(dRad) * 165;
+            const ddy = Math.sin(dRad) * 165;
+            drawnSvg = `
+              <line x1="${draft.drawn.x - ddx}" y1="${draft.drawn.y - ddy}"
+                    x2="${draft.drawn.x + ddx}" y2="${draft.drawn.y + ddy}"
+                    stroke="${cleared ? '#2f5d46' : draft.wrongInfo ? '#d45b4e' : '#356859'}"
+                    stroke-width="4" stroke-linecap="round"/>
+            `;
+          }
+
+          // Right angle sparkle when cleared
+          let rightMarkSvg = '';
+          if (cleared) {
+            rightMarkSvg = `
+              <g transform="translate(${P.x},${P.y}) rotate(${BASE_DEG})">
+                <rect x="0" y="-18" width="18" height="18" fill="rgba(47,93,70,0.18)" stroke="#d45b4e" stroke-width="2.8" class="pulse-pop"/>
+              </g>
+            `;
+          }
+
+          // Wrong angle arc visualization
+          let wrongArcSvg = '';
+          if (draft.wrongInfo && !cleared) {
+            wrongArcSvg = `
+              <g>
+                <circle cx="${draft.wrongInfo.x}" cy="${draft.wrongInfo.y}" r="22" fill="none" stroke="#d45b4e" stroke-width="2.5" stroke-dasharray="5,3"/>
+                <rect x="${draft.wrongInfo.x + 16}" y="${draft.wrongInfo.y - 38}" width="54" height="24" rx="7" fill="#fdeceb" stroke="#d45b4e" stroke-width="1.8"/>
+                <text x="${draft.wrongInfo.x + 43}" y="${draft.wrongInfo.y - 21}" text-anchor="middle" font-size="13" font-weight="800" fill="#8c281e">${draft.wrongInfo.deg}°</text>
+              </g>
+            `;
+          }
+
+          els.mat.innerHTML = `
+            <div class="tool-strip">
+              <button type="button" class="btn-ghost" data-rot="-5">↺ 5°</button>
+              <button type="button" class="btn-ghost" data-rot="-1">↺ 1°</button>
+              <button type="button" class="btn-ghost" data-rot="1">↻ 1°</button>
+              <button type="button" class="btn-ghost" data-rot="5">↻ 5°</button>
+              <button type="button" id="drawPerpBtn" class="btn-honey">✏️ 수선 긋기</button>
+            </div>
+            ${draft.wrongInfo && !cleared ? '<p id="perpToolCue" style="margin:4px 0;text-align:center;font-weight:700">자 몸통은 이동 · 노란 손잡이는 회전 · 그릴 때는 ‘수선 긋기’</p>' : ''}
+            <div class="svg-stage-wrap">
+              <svg id="perpSvg" class="svg-stage" viewBox="0 0 560 340" aria-label="기울어진 기준선에 삼각자로 수선 긋기">
+                <!-- Base line L -->
+                <line x1="${P.x - dx}" y1="${P.y - dy}" x2="${P.x + dx}" y2="${P.y + dy}" stroke="#4e3d2c" stroke-width="3.5"/>
+                <text x="${P.x + dx - 28}" y="${P.y + dy - 12}" font-size="14" font-weight="800" fill="#4e3d2c">기준선 L</text>
+                <!-- Point ㄱ -->
+                <circle cx="${P.x}" cy="${P.y}" r="6.5" fill="#2f5d46" stroke="#ffffff" stroke-width="2"/>
+                <text x="${P.x - 16}" y="${P.y + 22}" font-size="15" font-weight="800" fill="#2f5d46">ㄱ</text>
+
+                ${drawnSvg}
+                ${rightMarkSvg}
+                ${wrongArcSvg}
+
+                <!-- Draggable & Rotatable Set Square -->
+                <g id="setSquare" transform="translate(${draft.tx},${draft.ty}) rotate(${draft.rot})" style="cursor:grab;">
+                  <polygon points="0,0 ${LEG_X},0 0,${-LEG_Y}"
+                           fill="rgba(125, 185, 224, 0.36)"
+                           stroke="${aligned ? '#2f5d46' : '#3b73a5'}"
+                           stroke-width="${aligned ? 3.5 : 2.2}"
+                           stroke-linejoin="round"/>
+                  <!-- Inner cutout -->
+                  <polygon points="22,-18 86,-18 22,-74" fill="rgba(255,255,255,0.55)" stroke="#7aa7cf" stroke-width="1.2"/>
+                  <!-- Red right-angle mark at (0,0) -->
+                  <polyline points="0,-16 16,-16 16,0" fill="none" stroke="#d45b4e" stroke-width="2.8"/>
+                  <!-- Rotate handle -->
+                  <g id="rotHandle" transform="translate(${LEG_X}, 0)" style="cursor:pointer;">
+                    <circle cx="0" cy="0" r="18" fill="transparent"/>
+                    <circle cx="0" cy="0" r="10" fill="#f2c66d" stroke="#8a5c0d" stroke-width="2"/>
+                    <text x="0" y="4" text-anchor="middle" font-size="11" font-weight="800" fill="#3d2804">↻</text>
+                  </g>
+                </g>
+              </svg>
+            </div>
+          `;
+
+          const svg = $('perpSvg');
+          const sq = $('setSquare');
+          let dragMode = null;
+          let startPt = null;
+          let startTx = 0, startTy = 0;
+          let startRot = 0, activePointer = null;
+
+          const onDown = (e) => {
+            if (state.cleared[sKey()] || activePointer !== null) return;
+            e.preventDefault();
+            activePointer = e.pointerId;
+            startTx = draft.tx;
+            startTy = draft.ty;
+            startRot = draft.rot;
+            const pt = svgPointFromEvent(svg, e);
+            if (e.target.closest('#rotHandle')) {
+              dragMode = 'rotate';
+            } else {
+              dragMode = 'move';
+              startPt = pt;
+            }
+            window.addEventListener('pointermove', onMove);
+            window.addEventListener('pointerup', onUp);
+            window.addEventListener('pointercancel', onUp);
+            window.addEventListener('resize', onUp);
+          };
+
+          const onMove = (e) => {
+            if (e.pointerId !== activePointer || !dragMode) return;
+            const pt = svgPointFromEvent(svg, e);
+            if (dragMode === 'move') {
+              draft.tx = Math.max(40, Math.min(520, startTx + (pt.x - startPt.x)));
+              draft.ty = Math.max(40, Math.min(310, startTy + (pt.y - startPt.y)));
+            } else if (dragMode === 'rotate') {
+              const ang = (Math.atan2(pt.y - draft.ty, pt.x - draft.tx) * 180) / Math.PI;
+              draft.rot = Math.round(ang);
+            }
+            sq.setAttribute('transform', `translate(${draft.tx},${draft.ty}) rotate(${draft.rot})`);
+            const poly = sq.querySelector('polygon');
+            const okAlign = isAligned(draft.tx, draft.ty, draft.rot);
+            poly.setAttribute('stroke', okAlign ? '#2f5d46' : '#3b73a5');
+            poly.setAttribute('stroke-width', okAlign ? '3.5' : '2.2');
+          };
+
+          const onUp = (e) => {
+            if (e.type !== 'resize' && e.pointerId !== activePointer) return;
+            dragMode = null;
+            activePointer = null;
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+            window.removeEventListener('pointercancel', onUp);
+            window.removeEventListener('resize', onUp);
+            if (e.type !== 'pointerup') {
+              Object.assign(draft, { tx: startTx, ty: startTy, rot: startRot });
+              mount();
+              return;
+            }
+            save();
+          };
+
+          sq.addEventListener('pointerdown', onDown);
+
+          els.mat.querySelectorAll('[data-rot]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              if (state.cleared[sKey()]) return;
+              draft.rot = Math.round(normDeg(draft.rot + Number(btn.dataset.rot)));
+              SFX.tap(); save(); mount();
+            });
+          });
+
+          const drawButton = $('drawPerpBtn');
+          let tapStart = null;
+          drawButton.addEventListener('touchstart', e => {
+            tapStart = e.touches.length === 1 ? e.changedTouches[0] : null;
+          }, { passive: true });
+          drawButton.addEventListener('touchcancel', () => { tapStart = null; });
+          drawButton.addEventListener('touchend', e => {
+            const end = e.changedTouches[0];
+            if (tapStart && !e.touches.length && end.identifier === tapStart.identifier &&
+                Math.hypot(end.clientX - tapStart.clientX, end.clientY - tapStart.clientY) < 8 &&
+                drawButton.contains(document.elementFromPoint(end.clientX, end.clientY))) {
+              e.preventDefault();
+              drawButton.click();
+            }
+            tapStart = null;
+          }, { passive: false });
+          drawButton.addEventListener('click', () => {
+            if (state.cleared[sKey()]) return;
+            draft.drawn = { x: draft.tx, y: draft.ty, rot: draft.rot };
+            draft.wrongInfo = null;
+            SFX.select();
+            save();
+            clearFeedback();
+            mount();
+            updateConfirm();
+          });
+
+          setUndo(() => {
+            if (state.cleared[sKey()]) return;
+            draft.drawn = null;
+            draft.wrongInfo = null;
+            SFX.tap(); save(); clearFeedback(); mount(); updateConfirm();
+          }, !!draft.drawn && !cleared);
+        };
+
+        const updateConfirm = () => {
+          if (state.cleared[sKey()]) {
+            els.confirmBtn.disabled = false;
+            els.confirmBtn.textContent = '2단계로 가기 →';
+            return;
+          }
+          if (!draft.drawn) {
+            els.confirmBtn.disabled = true;
+            els.confirmBtn.textContent = '수선을 먼저 그어요';
+          } else {
+            els.confirmBtn.disabled = false;
+            els.confirmBtn.textContent = '✓ 확인하기';
+          }
+        };
+
+        mount();
+        updateConfirm();
+
+        els.confirmBtn.onclick = () => {
+          if (state.cleared[sKey()]) {
+            SFX.tap();
+            state.stage = 2;
+            state.subStep = 0;
+            save();
+            renderAll();
+            return;
+          }
+          const d = draft.drawn;
+          const deg = calcActualAngle(d.rot);
+          // Distance from point ㄱ to drawn line
+          const lRad = ((d.rot - 90) * Math.PI) / 180;
+          const nx = -Math.sin(lRad), ny = Math.cos(lRad);
+          const distToP = Math.abs((P.x - d.x) * nx + (P.y - d.y) * ny);
+
+          if (Math.abs(90 - deg) <= 3 && distToP <= 14) {
+            draft.wrongInfo = null;
+            markCleared('서로 수직인 수선을 완성했어요! 두 직선이 90°로 반듯하게 만났어요.', '2단계로 가기 →');
+            mount();
+          } else {
+            draft.wrongInfo = { x: d.x, y: d.y, deg };
+            mount();
+            const sig = `${Math.round(d.x / 5)},${Math.round(d.y / 5)},${deg}`;
+            if (Math.abs(90 - deg) > 3) {
+              handleWrong(sig, `두 직선이 이루는 각이 90°가 아니라 약 ${deg}°예요. 삼각자의 직각 변을 기준선에 맞춰 다시 그어 보세요.`);
+            } else {
+              handleWrong(sig, '수선은 맞지만 점 ㄱ을 지나지 않아요. 삼각자의 직각 꼭짓점을 점 ㄱ에 맞춰 다시 그어 보세요.');
+            }
+          }
+        };
+      }
+
+      /* ========================================================================
+         STAGE 2-1: 평행선 긋기 (기울어진 기준선 -20° + 고정 삼각자 + 이동 삼각자)
+         ======================================================================== */
+      function renderStage2_1() {
+        const BASE_DEG = -20;
+        const BASE_RAD = (BASE_DEG * Math.PI) / 180;
+        const PERP_RAD = BASE_RAD - Math.PI / 2; // upward perpendicular direction
+        const ORIGIN = { x: 185, y: 245 };       // fixed triangle corner on line L
+        const TARGET_OFFSET = 108;               // perpendicular distance to point ㄱ
+        const TARGET_P = {
+          x: ORIGIN.x + Math.cos(PERP_RAD) * TARGET_OFFSET + Math.cos(BASE_RAD) * 145,
+          y: ORIGIN.y + Math.sin(PERP_RAD) * TARGET_OFFSET + Math.sin(BASE_RAD) * 145
+        };
+
+        const draft = getDraft({
+          offset: 36,      // slide distance along fixed triangle edge (0..175)
+          drawnOffset: null,
+          wrongDiff: null
+        });
+
+        els.promptTitle.textContent = '이동 삼각자를 밀어 점 ㄱ을 지나는 평행선을 그어요';
+        els.promptSub.textContent = '오른쪽 삼각자를 위아래로 끌어 점 ㄱ에 맞춘 뒤 ‘평행선 긋기’를 눌러요.';
+
+        const mount = () => {
+          const cleared = !!state.cleared[sKey()];
+          const dx = Math.cos(BASE_RAD) * 280;
+          const dy = Math.sin(BASE_RAD) * 280;
+          const aligned = Math.abs(draft.offset - TARGET_OFFSET) <= 6;
+
+          const slidePt = (off) => ({
+            x: ORIGIN.x + Math.cos(PERP_RAD) * off,
+            y: ORIGIN.y + Math.sin(PERP_RAD) * off
+          });
+
+          const mv = slidePt(draft.offset);
+
+          let drawnSvg = '';
+          if (draft.drawnOffset !== null) {
+            const dp = slidePt(draft.drawnOffset);
+            drawnSvg = `
+              <line x1="${dp.x - dx * 0.4}" y1="${dp.y - dy * 0.4}"
+                    x2="${dp.x + dx}" y2="${dp.y + dy}"
+                    stroke="${cleared ? '#2f5d46' : draft.wrongDiff !== null ? '#d45b4e' : '#356859'}"
+                    stroke-width="4" stroke-linecap="round"/>
+            `;
+          }
+
+          els.mat.innerHTML = `
+            <div class="tool-strip">
+              <button type="button" class="btn-ghost" data-slide="10">▲ 위로</button>
+              <button type="button" class="btn-ghost" data-slide="2">▲ 조금</button>
+              <button type="button" class="btn-ghost" data-slide="-2">▼ 조금</button>
+              <button type="button" class="btn-ghost" data-slide="-10">▼ 아래로</button>
+              <button type="button" id="drawParBtn" class="btn-honey">✏️ 평행선 긋기</button>
+            </div>
+            <div class="svg-stage-wrap">
+              <svg id="parSvg" class="svg-stage" viewBox="0 0 560 340" aria-label="삼각자 두 개로 평행선 긋기">
+                <!-- Base Line L -->
+                <line x1="${ORIGIN.x - dx * 0.55}" y1="${ORIGIN.y - dy * 0.55}"
+                      x2="${ORIGIN.x + dx}" y2="${ORIGIN.y + dy}"
+                      stroke="#4e3d2c" stroke-width="3.5"/>
+                <text x="${ORIGIN.x + dx - 72}" y="${ORIGIN.y + dy + 22}" font-size="14" font-weight="800" fill="#4e3d2c">기준선 L</text>
+
+                <!-- Fixed Left Set Square -->
+                <g transform="translate(${ORIGIN.x},${ORIGIN.y}) rotate(${BASE_DEG})">
+                  <polygon points="0,0 -115,0 0,-195" fill="rgba(134,168,125,0.28)" stroke="#4b7b57" stroke-width="2.4"/>
+                  <polyline points="0,-16 -16,-16 -16,0" fill="none" stroke="#d45b4e" stroke-width="2.4"/>
+                  <text x="-48" y="-34" text-anchor="middle" font-size="12" font-weight="800" fill="#2f5d46">고정</text>
+                </g>
+
+                ${drawnSvg}
+
+                <!-- Point ㄱ -->
+                <circle cx="${TARGET_P.x}" cy="${TARGET_P.y}" r="6.5" fill="#d45b4e" stroke="#ffffff" stroke-width="2"/>
+                <text x="${TARGET_P.x + 12}" y="${TARGET_P.y - 8}" font-size="15" font-weight="800" fill="#8c281e">ㄱ</text>
+
+                <!-- Movable Right Set Square -->
+                <g id="moveSquare" transform="translate(${mv.x},${mv.y}) rotate(${BASE_DEG})" style="cursor:ns-resize;">
+                  <polygon points="0,0 185,0 0,105"
+                           fill="rgba(111,168,220,0.36)"
+                           stroke="${aligned ? '#2f5d46' : '#3b73a5'}"
+                           stroke-width="${aligned ? 3.5 : 2.2}"/>
+                  <polyline points="0,16 16,16 16,0" fill="none" stroke="#d45b4e" stroke-width="2.4"/>
+                  <text x="56" y="34" font-size="12" font-weight="800" fill="#1f4970">이동 삼각자 ↕</text>
+                </g>
+              </svg>
+            </div>
+          `;
+
+          const svg = $('parSvg');
+          const mvEl = $('moveSquare');
+          let activePointer = null;
+          let startYVal = 0;
+          let startOffset = 0;
+
+          const onDown = (e) => {
+            if (state.cleared[sKey()] || activePointer !== null) return;
+            e.preventDefault();
+            activePointer = e.pointerId;
+            const pt = svgPointFromEvent(svg, e);
+            startYVal = (pt.x - ORIGIN.x) * Math.cos(PERP_RAD) + (pt.y - ORIGIN.y) * Math.sin(PERP_RAD);
+            startOffset = draft.offset;
+            window.addEventListener('pointermove', onMove);
+            window.addEventListener('pointerup', onUp);
+            window.addEventListener('pointercancel', onUp);
+          };
+
+          const onMove = (e) => {
+            if (e.pointerId !== activePointer) return;
+            const pt = svgPointFromEvent(svg, e);
+            const cur = (pt.x - ORIGIN.x) * Math.cos(PERP_RAD) + (pt.y - ORIGIN.y) * Math.sin(PERP_RAD);
+            draft.offset = Math.max(8, Math.min(170, Math.round(startOffset + (cur - startYVal))));
+            const p = slidePt(draft.offset);
+            mvEl.setAttribute('transform', `translate(${p.x},${p.y}) rotate(${BASE_DEG})`);
+            const poly = mvEl.querySelector('polygon');
+            const ok = Math.abs(draft.offset - TARGET_OFFSET) <= 6;
+            poly.setAttribute('stroke', ok ? '#2f5d46' : '#3b73a5');
+            poly.setAttribute('stroke-width', ok ? '3.5' : '2.2');
+          };
+
+          const onUp = (e) => {
+            if (e.pointerId !== activePointer) return;
+            activePointer = null;
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+            window.removeEventListener('pointercancel', onUp);
+            if (e.type === 'pointercancel') {
+              draft.offset = startOffset;
+              mount();
+              return;
+            }
+            save();
+          };
+
+          mvEl.addEventListener('pointerdown', onDown);
+
+          els.mat.querySelectorAll('[data-slide]').forEach((b) => {
+            b.addEventListener('click', () => {
+              if (state.cleared[sKey()]) return;
+              draft.offset = Math.max(8, Math.min(170, draft.offset + Number(b.dataset.slide)));
+              SFX.tap(); save(); mount();
+            });
+          });
+
+          $('drawParBtn').addEventListener('click', () => {
+            if (state.cleared[sKey()]) return;
+            draft.drawnOffset = draft.offset;
+            draft.wrongDiff = null;
+            SFX.select(); save(); clearFeedback(); mount(); updateConfirm();
+          });
+
+          setUndo(() => {
+            if (state.cleared[sKey()]) return;
+            draft.drawnOffset = null;
+            draft.wrongDiff = null;
+            SFX.tap(); save(); clearFeedback(); mount(); updateConfirm();
+          }, draft.drawnOffset !== null && !cleared);
+        };
+
+        const updateConfirm = () => {
+          if (state.cleared[sKey()]) {
+            els.confirmBtn.disabled = false;
+            els.confirmBtn.textContent = '수직 거리 재기로 →';
+            return;
+          }
+          if (draft.drawnOffset === null) {
+            els.confirmBtn.disabled = true;
+            els.confirmBtn.textContent = '평행선을 먼저 그어요';
+          } else {
+            els.confirmBtn.disabled = false;
+            els.confirmBtn.textContent = '✓ 확인하기';
+          }
+        };
+
+        mount();
+        updateConfirm();
+
+        els.confirmBtn.onclick = () => {
+          if (state.cleared[sKey()]) {
+            SFX.tap();
+            state.subStep = 1;
+            save();
+            renderAll();
+            return;
+          }
+          const diff = Math.abs(draft.drawnOffset - TARGET_OFFSET);
+          if (diff <= 7) {
+            draft.wrongDiff = null;
+            markCleared('정답이에요! 한 직선에 수직인 두 직선을 그어 점 ㄱ을 지나는 평행선을 완성했어요.', '수직 거리 재기로 →');
+            mount();
+          } else {
+            draft.wrongDiff = diff;
+            mount();
+            handleWrong(String(Math.round(draft.drawnOffset / 4)),
+              draft.drawnOffset < TARGET_OFFSET
+                ? '그은 선이 점 ㄱ보다 아래에 있어요. 이동 삼각자를 위로 더 밀어 점 ㄱ에 맞춰 보세요.'
+                : '그은 선이 점 ㄱ보다 위에 있어요. 이동 삼각자를 아래로 조금 내려 점 ㄱ에 맞춰 보세요.');
+          }
+        };
+      }
+
+      /* ========================================================================
+         STAGE 2-2: 평행선 사이의 수직 거리 재기 (-22°, 3cm = 120px)
+         ======================================================================== */
+      function renderStage2_2() {
+        const DEG = -22;
+        const RAD = (DEG * Math.PI) / 180;
+        const PERP_RAD = RAD + Math.PI / 2; // downward perpendicular
+        const DIST_PX = 120; // 3cm (1cm = 40px)
+        const BASE_A = { x: 80, y: 145 };
+
+        const linePt = (t, isBottom) => ({
+          x: BASE_A.x + Math.cos(RAD) * t + (isBottom ? Math.cos(PERP_RAD) * DIST_PX : 0),
+          y: BASE_A.y + Math.sin(RAD) * t + (isBottom ? Math.sin(PERP_RAD) * DIST_PX : 0)
+        });
+
+        // 4 segments: 가(3.8cm), 나(3.0cm perpendicular), 다(4.5cm), 라(3.3cm)
+        const segs = [
+          { id: '가', p1: linePt(75, false), p2: linePt(165, true), isPerp: false, cm: 3.8 },
+          { id: '나', p1: linePt(195, false), p2: linePt(195, true), isPerp: true, cm: 3 },
+          { id: '다', p1: linePt(250, false), p2: linePt(385, true), isPerp: false, cm: 4.5 },
+          { id: '라', p1: linePt(390, false), p2: linePt(335, true), isPerp: false, cm: 3.3 }
+        ];
+
+        const draft = getDraft({
+          selectedSeg: null,
+          segConfirmed: false,
+          showSquare: false,
+          ruler: { x: 110, y: 278, rot: 0 },
+          answer: ''
+        });
+
+        const mount = () => {
+          const cleared = !!state.cleared[sKey()];
+          els.promptTitle.textContent = draft.segConfirmed
+            ? '눈금자로 선분 나의 길이(평행선 사이의 거리)를 재어 적어요'
+            : '평행선 사이의 거리를 나타내는 선분을 골라요';
+          els.promptSub.textContent = draft.segConfirmed
+            ? '눈금자를 끌어 맞추거나 ‘선분에 눈금자 맞추기’를 눌러 길이를 읽어요.'
+            : '선분을 직접 눌러 고르고, 필요하면 ‘삼각자로 직각 확인’을 켜 보세요.';
+
+          const top1 = linePt(-40, false), top2 = linePt(470, false);
+          const bot1 = linePt(-40, true), bot2 = linePt(470, true);
+
+          const segsSvg = segs.map((s) => {
+            const isSel = draft.selectedSeg === s.id;
+            const mx = (s.p1.x + s.p2.x) / 2;
+            const my = (s.p1.y + s.p2.y) / 2;
+            return `
+              <g class="dist-seg" data-seg="${s.id}" style="cursor:pointer;">
+                <line x1="${s.p1.x}" y1="${s.p1.y}" x2="${s.p2.x}" y2="${s.p2.y}" stroke="transparent" stroke-width="26"/>
+                <line x1="${s.p1.x}" y1="${s.p1.y}" x2="${s.p2.x}" y2="${s.p2.y}"
+                      stroke="${isSel ? '#2f5d46' : '#6c7a6b'}" stroke-width="${isSel ? 5.5 : 3.2}" stroke-linecap="round"/>
+                <circle cx="${mx}" cy="${my}" r="12" fill="${isSel ? '#2f5d46' : '#ffffff'}" stroke="${isSel ? '#2f5d46' : '#86a87d'}" stroke-width="2"/>
+                <text x="${mx}" y="${my + 4}" text-anchor="middle" font-size="12" font-weight="800" fill="${isSel ? '#ffffff' : '#293329'}">${s.id}</text>
+              </g>
+            `;
+          }).join('');
+
+          // Optional set square guide on selected segment
+          let sqGuide = '';
+          if (draft.showSquare && draft.selectedSeg) {
+            const s = segs.find((x) => x.id === draft.selectedSeg);
+            if (s) {
+              sqGuide = `
+                <g transform="translate(${s.p1.x},${s.p1.y}) rotate(${DEG})">
+                  <polygon points="0,0 44,0 0,44" fill="rgba(74,134,197,0.32)" stroke="#2b6cb0" stroke-width="2" stroke-dasharray="4,2"/>
+                  <polyline points="0,12 12,12 12,0" fill="none" stroke="#d45b4e" stroke-width="2.2"/>
+                </g>
+              `;
+            }
+          }
+
+          // Interactive Ruler (0..6cm, 1cm = 40px -> 240px)
+          let rulerSvg = '';
+          if (draft.segConfirmed) {
+            let ticks = '';
+            for (let i = 0; i <= 60; i++) {
+              const x = i * 4;
+              const isCm = i % 10 === 0;
+              const isHalf = i % 5 === 0;
+              const h = isCm ? 16 : isHalf ? 11 : 6;
+              ticks += `<line x1="${x}" y1="0" x2="${x}" y2="${h}" stroke="#4a3721" stroke-width="${isCm ? 1.8 : 1}"/>`;
+              if (isCm) {
+                ticks += `<text x="${x}" y="28" text-anchor="middle" font-size="11" font-weight="800" fill="#4a3721">${i / 10}</text>`;
+              }
+            }
+            rulerSvg = `
+              <g id="rulerGroup" transform="translate(${draft.ruler.x},${draft.ruler.y}) rotate(${draft.ruler.rot})" style="cursor:grab;">
+                <rect x="-12" y="0" width="264" height="36" rx="5" fill="rgba(250, 232, 185, 0.92)" stroke="#9a7236" stroke-width="2"/>
+                ${ticks}
+                <text x="246" y="28" font-size="9" font-weight="800" fill="#6b4c0e">cm</text>
+              </g>
+            `;
+          }
+
+          els.mat.innerHTML = `
+            <div class="tool-strip">
+              ${!draft.segConfirmed ? `
+                <button type="button" id="toggleSqBtn" class="btn-ghost ${draft.showSquare ? 'active' : ''}">
+                  📐 삼각자로 직각 확인 ${draft.showSquare ? '켜짐' : '꺼짐'}
+                </button>
+              ` : `
+                <button type="button" id="snapRulerBtn" class="btn-honey">📏 선분에 눈금자 맞추기</button>
+                <button type="button" class="btn-ghost" data-rrot="-10">↺ 돌리기</button>
+                <button type="button" class="btn-ghost" data-rrot="10">↻ 돌리기</button>
+              `}
+            </div>
+            <div class="svg-stage-wrap">
+              <svg id="distSvg" class="svg-stage" viewBox="0 0 560 330" aria-label="평행선 사이의 수직 거리 재기">
+                <line x1="${top1.x}" y1="${top1.y}" x2="${top2.x}" y2="${top2.y}" stroke="#8f5d32" stroke-width="4"/>
+                <line x1="${bot1.x}" y1="${bot1.y}" x2="${bot2.x}" y2="${bot2.y}" stroke="#8f5d32" stroke-width="4"/>
+                ${segsSvg}
+                ${sqGuide}
+                ${rulerSvg}
+              </svg>
+            </div>
+            ${draft.segConfirmed ? `
+              <div class="num-pad-row">
+                <label for="distInput" style="font-weight:800; color:var(--primary);">평행선 사이의 거리:</label>
+                <input id="distInput" class="num-input" type="text" inputmode="numeric" maxlength="2" value="${draft.answer}" placeholder="?" aria-label="거리 숫자 입력"/>
+                <span style="font-weight:800;">cm</span>
+                ${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="pad-btn" data-num="${n}">${n}</button>`).join('')}
+              </div>
+            ` : ''}
+          `;
+
+          if (!draft.segConfirmed) {
+            $('toggleSqBtn').addEventListener('click', () => {
+              draft.showSquare = !draft.showSquare;
+              SFX.tap(); save(); mount();
+            });
+            els.mat.querySelectorAll('.dist-seg').forEach((g) => {
+              g.addEventListener('click', () => {
+                if (cleared) return;
+                const id = g.dataset.seg;
+                draft.selectedSeg = draft.selectedSeg === id ? null : id;
+                SFX.select(); save(); clearFeedback(); mount(); updateConfirm();
+              });
+            });
+          } else {
+            const svg = $('distSvg');
+            const rEl = $('rulerGroup');
+            let activePointer = null, sp = null, x, y;
+            const showPose = (px, py) => rEl.setAttribute('transform', `translate(${px},${py}) rotate(${draft.ruler.rot})`);
+
+            rEl.addEventListener('pointerdown', (e) => {
+              if (cleared || activePointer !== null) return;
+              e.preventDefault();
+              activePointer = e.pointerId;
+              sp = svgPointFromEvent(svg, e);
+              ({ x, y } = draft.ruler);
+              window.addEventListener('pointermove', onMove);
+              window.addEventListener('pointerup', onUp);
+              window.addEventListener('pointercancel', onUp);
+              window.addEventListener('resize', onUp);
+            });
+            const onMove = (e) => {
+              if (activePointer !== e.pointerId) return;
+              const p = svgPointFromEvent(svg, e);
+              x = Math.max(20, Math.min(480, draft.ruler.x + p.x - sp.x));
+              y = Math.max(20, Math.min(295, draft.ruler.y + p.y - sp.y));
+              showPose(x, y);
+            };
+            const onUp = (e) => {
+              if (e.type !== 'resize' && activePointer !== e.pointerId) return;
+              activePointer = null;
+              window.removeEventListener('pointermove', onMove);
+              window.removeEventListener('pointerup', onUp);
+              window.removeEventListener('pointercancel', onUp);
+              window.removeEventListener('resize', onUp);
+              if (e.type !== 'pointerup' || !rEl.isConnected) {
+                showPose(draft.ruler.x, draft.ruler.y);
+                return;
+              }
+              Object.assign(draft.ruler, {x, y});
+              save();
+            };
+
+            $('snapRulerBtn').addEventListener('click', () => {
+              const na = segs[1];
+              draft.ruler.x = Math.round(na.p1.x);
+              draft.ruler.y = Math.round(na.p1.y);
+              draft.ruler.rot = 68; // PERP_RAD in deg (-22 + 90 = 68)
+              SFX.select(); save(); mount();
+            });
+
+            els.mat.querySelectorAll('[data-rrot]').forEach((b) => {
+              b.addEventListener('click', () => {
+                draft.ruler.rot = Math.round(normDeg(draft.ruler.rot + Number(b.dataset.rrot)));
+                SFX.tap(); save(); mount();
+              });
+            });
+
+            const inp = $('distInput');
+            inp.addEventListener('input', () => {
+              draft.answer = inp.value.replace(/[^0-9.]/g, '');
+              save(); clearFeedback(); updateConfirm();
+            });
+
+            els.mat.querySelectorAll('[data-num]').forEach((b) => {
+              b.addEventListener('click', () => {
+                if (cleared) return;
+                draft.answer = b.dataset.num;
+                SFX.select(); save(); clearFeedback(); mount(); updateConfirm();
+              });
+            });
+          }
+
+          setUndo(() => {
+            if (cleared) return;
+            if (draft.segConfirmed) {
+              draft.answer = '';
+            } else {
+              draft.selectedSeg = null;
+            }
+            SFX.tap(); save(); clearFeedback(); mount(); updateConfirm();
+          }, !cleared && (draft.segConfirmed ? !!draft.answer : !!draft.selectedSeg));
+        };
+
+        const updateConfirm = () => {
+          if (state.cleared[sKey()]) {
+            els.confirmBtn.disabled = false;
+            els.confirmBtn.textContent = '3단계 도형판으로 →';
+            return;
+          }
+          if (!draft.segConfirmed) {
+            els.confirmBtn.disabled = !draft.selectedSeg;
+            els.confirmBtn.textContent = draft.selectedSeg ? '✓ 선분 확인하기' : '수직 선분을 먼저 골라요';
+          } else {
+            els.confirmBtn.disabled = !draft.answer.trim();
+            els.confirmBtn.textContent = draft.answer.trim() ? '✓ 거리 확인하기' : '길이를 먼저 적어요';
+          }
+        };
+
+        mount();
+        updateConfirm();
+
+        els.confirmBtn.onclick = () => {
+          if (state.cleared[sKey()]) {
+            SFX.tap();
+            state.stage = 3;
+            state.subStep = 0;
+            save();
+            renderAll();
+            return;
+          }
+          if (!draft.segConfirmed) {
+            if (draft.selectedSeg === '나') {
+              SFX.ok();
+              draft.segConfirmed = true;
+              save();
+              showFeedback('ok', '맞아요! 선분 나가 두 평행선에 수직이에요. 이제 눈금자로 선분 나의 길이를 재어 보세요.');
+              mount();
+              updateConfirm();
+            } else {
+              handleWrong(`seg:${draft.selectedSeg}`, '비스듬한 선분은 수직 선분보다 길어요. 평행선에 수직인 가장 짧은 선분을 골라요.');
+            }
+          } else {
+            if (Number(draft.answer) === 3) {
+              markCleared('정답이에요! 평행선 사이의 수직 거리는 <strong>3 cm</strong>예요.', '3단계 도형판으로 →');
+            } else {
+              handleWrong(`len:${draft.answer}`, '‘선분에 눈금자 맞추기’를 눌러 0 눈금부터 선분 나의 끝까지 몇 cm인지 다시 읽어 보세요.');
+            }
+          }
+        };
+      }
+
+      /* ========================================================================
+         STAGE 3-1: 9×7 격자 도형판 꼭짓점 조작 (4연속: 사다리꼴→평행사변형→마름모→정사각형)
+         ======================================================================== */
+      const BOARD_MISSIONS = [
+        {
+          target: 'trapezoid',
+          title: '도형판에서 사다리꼴을 만들어요 (1/4)',
+          sub: '평행한 변이 1쌍 이상 있는 사각형을 만들어요. 꼭짓점을 끌거나 탭해서 옮겨요.',
+          init: [{ x: 2, y: 5 }, { x: 7, y: 5 }, { x: 6, y: 2 }, { x: 3, y: 1 }]
+        },
+        {
+          target: 'parallelogram',
+          title: '도형판에서 평행사변형을 만들어요 (2/4)',
+          sub: '마주 보는 두 쌍의 변이 서로 평행하도록 꼭짓점을 옮겨요.',
+          init: [{ x: 1, y: 5 }, { x: 6, y: 5 }, { x: 6, y: 2 }, { x: 3, y: 2 }]
+        },
+        {
+          target: 'rhombus',
+          title: '도형판에서 마름모를 만들어요 (3/4)',
+          sub: '네 변의 길이가 모두 같아지도록 꼭짓점을 옮겨요.',
+          init: [{ x: 2, y: 3 }, { x: 4, y: 1 }, { x: 7, y: 3 }, { x: 4, y: 5 }]
+        },
+        {
+          target: 'square',
+          title: '도형판에서 정사각형을 만들어요 (4/4)',
+          sub: '네 변의 길이가 모두 같고 네 각이 모두 직각인 사각형을 만들어요. (기울어진 정사각형도 정답!)',
+          init: [{ x: 2, y: 5 }, { x: 6, y: 5 }, { x: 6, y: 2 }, { x: 2, y: 2 }]
+        }
+      ];
+
+      // 엄밀한 정수 좌표 사각형 수학 판정 함수
+      function analyzeQuad(pts) {
+        const cross = (a, b, c) => (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x);
+        const dot = (a, b, c) => (a.x - b.x) * (c.x - b.x) + (a.y - b.y) * (c.y - b.y);
+        const dist2 = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
+
+        // 중복 점 검사
+        for (let i = 0; i < 4; i++) {
+          for (let j = i + 1; j < 4; j++) {
+            if (pts[i].x === pts[j].x && pts[i].y === pts[j].y) return { valid: false, reason: '겹치는 꼭짓점이 있어요.' };
+          }
+        }
+
+        // 단순 볼록 사각형 여부 (4개 외적 부호가 모두 동일하고 0이 아님)
+        const cs = [
+          cross(pts[0], pts[1], pts[2]),
+          cross(pts[1], pts[2], pts[3]),
+          cross(pts[2], pts[3], pts[0]),
+          cross(pts[3], pts[0], pts[1])
+        ];
+        const allPos = cs.every((v) => v > 0);
+        const allNeg = cs.every((v) => v < 0);
+        if (!allPos && !allNeg) {
+          return { valid: false, reason: '변이 꼬이거나 오목하지 않은 반듯한 사각형으로 만들어 주세요.' };
+        }
+
+        // 평행 쌍 수 (외적 === 0)
+        const v01 = { x: pts[1].x - pts[0].x, y: pts[1].y - pts[0].y };
+        const v23 = { x: pts[3].x - pts[2].x, y: pts[3].y - pts[2].y };
+        const v12 = { x: pts[2].x - pts[1].x, y: pts[2].y - pts[1].y };
+        const v30 = { x: pts[0].x - pts[3].x, y: pts[0].y - pts[3].y };
+        const p02 = v01.x * v23.y - v01.y * v23.x === 0;
+        const p13 = v12.x * v30.y - v12.y * v30.x === 0;
+        const parallelPairs = (p02 ? 1 : 0) + (p13 ? 1 : 0);
+
+        // 변 길이 제곱 비교
+        const d = [
+          dist2(pts[0], pts[1]),
+          dist2(pts[1], pts[2]),
+          dist2(pts[2], pts[3]),
+          dist2(pts[3], pts[0])
+        ];
+        const allSidesEqual = d[0] === d[1] && d[1] === d[2] && d[2] === d[3];
+
+        // 내적 기반 직각 개수
+        let rightAngleCount = 0;
+        for (let i = 0; i < 4; i++) {
+          const prev = pts[(i + 3) % 4];
+          const curr = pts[i];
+          const next = pts[(i + 1) % 4];
+          if (dot(prev, curr, next) === 0) rightAngleCount++;
+        }
+
+        return { valid: true, parallelPairs, p02, p13, allSidesEqual, rightAngleCount, d };
+      }
+
+      function renderStage3_1() {
+        const mIdx = state.subStep; // 0..3
+        const m = BOARD_MISSIONS[mIdx];
+        const COLS = 8; // 0..8 (9 dots)
+        const ROWS = 6; // 0..6 (7 dots)
+        const PAD_X = 44, PAD_Y = 24, CELL = 52;
+        const SVG_W = PAD_X * 2 + COLS * CELL;
+        const SVG_H = PAD_Y * 2 + ROWS * CELL;
+        const toPx = (p) => ({ x: PAD_X + p.x * CELL, y: PAD_Y + p.y * CELL });
+
+        const draft = getDraft({
+          pts: m.init.map((p) => ({ ...p })),
+          history: [],
+          activeIdx: null,
+          badEdges: []
+        });
+
+        els.promptTitle.textContent = m.title;
+        els.promptSub.textContent = m.sub;
+
+        const mount = () => {
+          const cleared = !!state.cleared[sKey()];
+          let grid = '';
+          for (let x = 0; x <= COLS; x++) {
+            const gx = PAD_X + x * CELL;
+            grid += `<line x1="${gx}" y1="${PAD_Y}" x2="${gx}" y2="${PAD_Y + ROWS * CELL}" stroke="#c9d9bf" stroke-width="1.2" stroke-dasharray="4,3"/>`;
+          }
+          for (let y = 0; y <= ROWS; y++) {
+            const gy = PAD_Y + y * CELL;
+            grid += `<line x1="${PAD_X}" y1="${gy}" x2="${PAD_X + COLS * CELL}" y2="${gy}" stroke="#c9d9bf" stroke-width="1.2" stroke-dasharray="4,3"/>`;
+          }
+
+          const polyPts = draft.pts.map((p) => { const px = toPx(p); return `${px.x},${px.y}`; }).join(' ');
+
+          let edgesSvg = '';
+          for (let i = 0; i < 4; i++) {
+            const a = toPx(draft.pts[i]);
+            const b = toPx(draft.pts[(i + 1) % 4]);
+            const isBad = draft.badEdges.includes(i);
+            edgesSvg += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${isBad ? '#d45b4e' : '#2f5d46'}" stroke-width="${isBad ? 5 : 3.5}" stroke-linecap="round"/>`;
+          }
+
+          let dotsSvg = '';
+          for (let y = 0; y <= ROWS; y++) {
+            for (let x = 0; x <= COLS; x++) {
+              const vIdx = draft.pts.findIndex((p) => p.x === x && p.y === y);
+              const px = PAD_X + x * CELL;
+              const py = PAD_Y + y * CELL;
+              const isAct = vIdx >= 0 && draft.activeIdx === vIdx;
+              dotsSvg += `
+                <g class="gdot" data-x="${x}" data-y="${y}" data-v="${vIdx}" style="cursor:pointer;">
+                  <circle cx="${px}" cy="${py}" r="20" fill="transparent"/>
+                  ${vIdx >= 0 ? `
+                    <circle cx="${px}" cy="${py}" r="${isAct ? 12 : 9.5}" fill="${isAct ? '#d45b4e' : '#2f5d46'}" stroke="#ffffff" stroke-width="2.4"/>
+                    <text x="${px}" y="${py + 4}" text-anchor="middle" font-size="11" font-weight="800" fill="#ffffff">${['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ'][vIdx]}</text>
+                  ` : `
+                    <circle cx="${px}" cy="${py}" r="4.2" fill="#7c9172"/>
+                  `}
+                </g>
+              `;
+            }
+          }
+
+          els.mat.innerHTML = `
+            <div class="tool-strip">
+              <span style="font-size:0.86rem; font-weight:700; color:var(--primary);">
+                ${draft.activeIdx !== null ? `선택한 점: <strong>${['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ'][draft.activeIdx]}</strong> (옮길 점을 눌러요)` : '꼭짓점을 끌어 옮기거나, 점 탭 → 목표 점 탭'}
+              </span>
+              <button type="button" id="resetBoardBtn" class="btn-ghost" style="min-height:38px; font-size:0.84rem;">처음 위치</button>
+            </div>
+            <div class="svg-stage-wrap" style="max-width:520px;">
+              <svg id="boardSvg" class="svg-stage" viewBox="0 0 ${SVG_W} ${SVG_H}" aria-label="9x7 격자 도형판">
+                ${grid}
+                <polygon class="board-shape" points="${polyPts}" fill="rgba(242,198,109,0.34)"/>
+                ${edgesSvg}
+                ${dotsSvg}
+              </svg>
+            </div>
+          `;
+
+          const svg = $('boardSvg');
+          let drag = null;
+
+          const moveVertex = (idx, nx, ny) => {
+            if (draft.pts[idx].x === nx && draft.pts[idx].y === ny) return;
+            if (draft.pts.some((p, i) => i !== idx && p.x === nx && p.y === ny)) return;
+            draft.history.push(draft.pts.map((p) => ({ ...p })));
+            if (draft.history.length > 20) draft.history.shift();
+            draft.pts[idx] = { x: nx, y: ny };
+            draft.badEdges = [];
+            SFX.select();
+            save();
+            clearFeedback();
+          };
+
+          svg.querySelectorAll('.gdot').forEach((g) => {
+            g.addEventListener('pointerdown', (e) => {
+              if (cleared || drag) return;
+              const vIdx = Number(g.dataset.v);
+              if (vIdx >= 0) {
+                e.preventDefault();
+                drag = { idx: vIdx, node: g, pointerId: e.pointerId, target: draft.pts[vIdx], moved: false };
+                window.addEventListener('pointermove', onDragMove);
+                window.addEventListener('pointerup', onDragUp);
+                window.addEventListener('pointercancel', onDragUp);
+              }
+            });
+
+            g.addEventListener('click', () => {
+              if (cleared) return;
+              const x = Number(g.dataset.x);
+              const y = Number(g.dataset.y);
+              const vIdx = Number(g.dataset.v);
+              if (vIdx >= 0) {
+                draft.activeIdx = draft.activeIdx === vIdx ? null : vIdx;
+                SFX.tap(); save(); mount();
+              } else if (draft.activeIdx !== null) {
+                moveVertex(draft.activeIdx, x, y);
+                draft.activeIdx = null;
+                mount(); updateConfirm();
+              }
+            });
+          });
+
+          const onDragMove = (e) => {
+            if (!drag || e.pointerId !== drag.pointerId) return;
+            const pt = svgPointFromEvent(svg, e);
+            const gx = Math.max(0, Math.min(COLS, Math.round((pt.x - PAD_X) / CELL)));
+            const gy = Math.max(0, Math.min(ROWS, Math.round((pt.y - PAD_Y) / CELL)));
+            if (drag.target.x === gx && drag.target.y === gy) return;
+            if (draft.pts.some((p, i) => i !== drag.idx && p.x === gx && p.y === gy)) return;
+            drag.moved = true;
+            drag.target = { x: gx, y: gy };
+            const start = draft.pts[drag.idx];
+            drag.node.setAttribute('transform', `translate(${(gx - start.x) * CELL},${(gy - start.y) * CELL})`);
+            const preview = draft.pts.map((p, i) => toPx(i === drag.idx ? drag.target : p));
+            svg.querySelector('.board-shape').setAttribute('points', preview.map(p => `${p.x},${p.y}`).join(' '));
+            svg.querySelectorAll('.board-shape ~ line').forEach((edge, i) => {
+              const a = preview[i], b = preview[(i + 1) % preview.length];
+              edge.setAttribute('x1', a.x);
+              edge.setAttribute('y1', a.y);
+              edge.setAttribute('x2', b.x);
+              edge.setAttribute('y2', b.y);
+            });
+          };
+
+          const onDragUp = (e) => {
+            if (!drag || e.pointerId !== drag.pointerId) return;
+            const { idx, target, moved } = drag;
+            drag = null;
+            window.removeEventListener('pointermove', onDragMove);
+            window.removeEventListener('pointerup', onDragUp);
+            window.removeEventListener('pointercancel', onDragUp);
+            if (!moved) return;
+            if (e.type !== 'pointercancel') {
+              draft.activeIdx = null;
+              moveVertex(idx, target.x, target.y);
+            }
+            mount();
+            updateConfirm();
+          };
+
+          $('resetBoardBtn').addEventListener('click', () => {
+            if (cleared) return;
+            draft.pts = m.init.map((p) => ({ ...p }));
+            draft.activeIdx = null;
+            draft.badEdges = [];
+            SFX.tap(); save(); clearFeedback(); mount(); updateConfirm();
+          });
+
+          setUndo(() => {
+            if (cleared || draft.history.length === 0) return;
+            draft.pts = draft.history.pop();
+            draft.badEdges = [];
+            SFX.tap(); save(); clearFeedback(); mount(); updateConfirm();
+          }, !cleared && draft.history.length > 0);
+        };
+
+        const updateConfirm = () => {
+          if (state.cleared[sKey()]) {
+            els.confirmBtn.disabled = false;
+            els.confirmBtn.textContent = mIdx === 3 ? '성질 비교로 가기 →' : '다음 사각형 만들기 →';
+            return;
+          }
+          els.confirmBtn.disabled = false;
+          els.confirmBtn.textContent = '✓ 사각형 확인하기';
+        };
+
+        mount();
+        updateConfirm();
+
+        els.confirmBtn.onclick = () => {
+          if (state.cleared[sKey()]) {
+            SFX.tap();
+            state.subStep += 1;
+            save();
+            renderAll();
+            return;
+          }
+          const res = analyzeQuad(draft.pts);
+          const sig = draft.pts.map((p) => `${p.x},${p.y}`).join(';');
+
+          if (!res.valid) {
+            draft.badEdges = [0, 1, 2, 3];
+            mount();
+            handleWrong(sig, res.reason);
+            return;
+          }
+
+          if (m.target === 'trapezoid') {
+            if (res.parallelPairs >= 1) {
+              const extra = res.parallelPairs === 2
+                ? ' 마주 보는 두 쌍이 평행해도 평행한 변이 있으므로 사다리꼴이 맞아요.'
+                : '';
+              markCleared(`정답이에요! 평행한 변이 있는 사다리꼴을 만들었어요.${extra}`, '다음 사각형 만들기 →');
+            } else {
+              draft.badEdges = [0, 1, 2, 3];
+              mount();
+              handleWrong(sig, '지금은 평행한 변이 하나도 없어요. 마주 보는 한 쌍 이상의 변이 평행하도록 옮겨 보세요.');
+            }
+          } else if (m.target === 'parallelogram') {
+            if (res.parallelPairs === 2) {
+              markCleared('정답이에요! 마주 보는 두 쌍의 변이 서로 평행한 평행사변형을 만들었어요.', '다음 사각형 만들기 →');
+            } else {
+              draft.badEdges = res.p02 ? [1, 3] : res.p13 ? [0, 2] : [0, 1, 2, 3];
+              mount();
+              handleWrong(sig, `지금은 평행한 변이 ${res.parallelPairs}쌍뿐이에요. 빨간색 마주 보는 두 변도 평행하게 맞춰 보세요.`);
+            }
+          } else if (m.target === 'rhombus') {
+            if (res.allSidesEqual) {
+              const extra = res.rightAngleCount === 4 ? ' 정사각형도 네 변의 길이가 모두 같으므로 마름모가 맞아요!' : '';
+              markCleared(`정답이에요! 네 변의 길이가 모두 같은 마름모를 만들었어요.${extra}`, '다음 사각형 만들기 →');
+            } else {
+              draft.badEdges = [0, 1, 2, 3];
+              mount();
+              handleWrong(sig, '지금은 네 변의 길이가 서로 달라요. 네 변의 길이가 모두 같아지도록 꼭짓점을 옮겨 보세요.');
+            }
+          } else {
+            if (res.allSidesEqual && res.rightAngleCount === 4) {
+              markCleared('정답이에요! 네 변의 길이가 모두 같고 네 각이 모두 직각인 정사각형을 완성했어요.', '성질 비교로 가기 →');
+            } else if (!res.allSidesEqual) {
+              draft.badEdges = [0, 1, 2, 3];
+              mount();
+              handleWrong(sig, '지금은 네 변의 길이가 모두 같지 않아요. 가로와 세로의 길이를 똑같이 맞춰 보세요.');
+            } else {
+              draft.badEdges = [0, 1, 2, 3];
+              mount();
+              handleWrong(sig, '네 변의 길이는 같지만 직각이 4개가 아니에요. 네 각이 모두 90°가 되도록 맞춰 보세요.');
+            }
+          }
+        };
+      }
+
+      /* ========================================================================
+         STAGE 3-2: 5가지 사각형 포함관계 비교 분류 (교과서 99쪽, 4문항)
+         ======================================================================== */
+      const CLASSIFY_SHAPES = [
+        { id: '가', name: '일반 사다리꼴', pts: '30,20 70,20 90,80 10,80', fill: '#fff3cd', note: '위·아래 한 쌍만 평행해요.' },
+        { id: '나', name: '일반 평행사변형', pts: '30,20 90,20 70,80 10,80', fill: '#e1f3e6', note: '두 쌍이 평행하지만 네 변 길이가 다르고 직각이 없어요.' },
+        { id: '다', name: '일반 마름모', pts: '50,20 90,50 50,80 10,50', fill: '#fce4ec', note: '네 변의 길이가 모두 같지만 직각이 없어요.' },
+        { id: '라', name: '일반 직사각형', pts: '10,30 90,30 90,70 10,70', fill: '#e2f0fb', note: '네 각이 모두 직각이지만 가로와 세로 길이가 달라요.' },
+        { id: '마', name: '45° 기울어진 정사각형', pts: '50,10 90,50 50,90 10,50', fill: '#f3e8ff', note: '기울어져 있지만 네 변의 길이가 모두 같고 네 각이 모두 90°인 정사각형이에요!' }
+      ];
+
+      const CLASSIFY_QS = [
+        {
+          title: '평행한 변이 있는 사각형(사다리꼴)을 모두 골라요 (1/4)',
+          answer: ['가', '나', '다', '라', '마'],
+          okMsg: '정답이에요! 가, 나, 다, 라, 마 모두 평행한 변이 1쌍 이상 있으므로 사다리꼴이에요.'
+        },
+        {
+          title: '마주 보는 두 쌍의 변이 평행한 사각형(평행사변형)을 모두 골라요 (2/4)',
+          answer: ['나', '다', '라', '마'],
+          okMsg: '정답이에요! 나, 다, 라, 마 모두 마주 보는 두 쌍의 변이 평행하므로 평행사변형이에요.'
+        },
+        {
+          title: '네 변의 길이가 모두 같은 사각형(마름모)을 모두 골라요 (3/4)',
+          answer: ['다', '마'],
+          okMsg: '정답이에요! 일반 마름모(다)와 정사각형(마) 모두 네 변의 길이가 같으므로 마름모예요.'
+        },
+        {
+          title: '네 각이 모두 직각인 사각형(직사각형)을 모두 골라요 (4/4)',
+          answer: ['라', '마'],
+          okMsg: '정답이에요! 직사각형(라)과 45° 기울어진 정사각형(마) 모두 네 각이 90°인 직사각형이에요.'
+        }
+      ];
+
+      function openZoomModal(shape) {
+        SFX.tap();
+        els.zoomTitle.textContent = `도형 ${shape.id} 자세히 보기`;
+        const grid = `<path d="M10,0 V100 M30,0 V100 M50,0 V100 M70,0 V100 M90,0 V100 M0,10 H100 M0,30 H100 M0,50 H100 M0,70 H100 M0,90 H100" stroke="#d3e0cb" stroke-width="1" stroke-dasharray="3,2"/>`;
+        const rightMarks = shape.id === '라'
+          ? `<rect x="10" y="30" width="9" height="9" fill="none" stroke="#d45b4e" stroke-width="1.8"/><rect x="81" y="30" width="9" height="9" fill="none" stroke="#d45b4e" stroke-width="1.8"/>`
+          : shape.id === '마'
+            ? `<polygon points="50,10 58,18 50,26 42,18" fill="none" stroke="#d45b4e" stroke-width="1.8"/>`
+            : '';
+        els.zoomBody.innerHTML = `
+          <svg width="220" height="220" viewBox="0 0 100 100" style="background:#fff; border:2px solid var(--border-soft); border-radius:14px;">
+            ${grid}
+            <polygon points="${shape.pts}" fill="${shape.fill}" stroke="#2f5d46" stroke-width="3" stroke-linejoin="round"/>
+            ${rightMarks}
+          </svg>
+          <p style="margin:0; font-size:0.92rem; font-weight:700; color:var(--text-main); text-align:center;">
+            모눈 칸을 세어 변의 길이와 직각 여부를 살펴보세요.
+          </p>
+        `;
+        els.zoomModal.classList.add('open');
+      }
+
+      function renderStage3_2() {
+        const qIdx = state.subStep - 4; // 0..3
+        const q = CLASSIFY_QS[qIdx];
+        const draft = getDraft({ selected: [] });
+
+        els.promptTitle.textContent = q.title;
+        els.promptSub.textContent = '알맞은 도형 카드를 모두 누르고, 필요하면 돋보기로 크게 살펴봐요.';
+
+        const miniGrid = `<path d="M20,0 V100 M40,0 V100 M60,0 V100 M80,0 V100 M0,20 H100 M0,40 H100 M0,60 H100 M0,80 H100" stroke="#d9e4d2" stroke-width="1"/>`;
+
+        const mount = () => {
+          const cleared = !!state.cleared[sKey()];
+          els.mat.innerHTML = `
+            <div class="choice-grid" style="grid-template-columns:repeat(auto-fit, minmax(125px, 1fr));">
+              ${CLASSIFY_SHAPES.map((s) => {
+                const sel = draft.selected.includes(s.id);
+                return `
+                  <div class="choice-card ${sel ? 'selected' : ''}" data-card="${s.id}" role="button" tabindex="0">
+                    <svg width="86" height="86" viewBox="0 0 100 100" aria-label="도형 ${s.id}">
+                      <rect x="2" y="2" width="96" height="96" rx="8" fill="#ffffff" stroke="#e4dac5"/>
+                      ${miniGrid}
+                      <polygon points="${s.pts}" fill="${s.fill}" stroke="#2f5d46" stroke-width="3" stroke-linejoin="round"/>
+                    </svg>
+                    <span>${sel ? '✓ ' : ''}도형 ${s.id}</span>
+                    <button type="button" class="zoom-mini-btn" data-zoom="${s.id}">🔍 돋보기</button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `;
+
+          els.mat.querySelectorAll('[data-card]').forEach((card) => {
+            card.addEventListener('click', (e) => {
+              if (e.target.closest('[data-zoom]')) return;
+              if (cleared) return;
+              const id = card.dataset.card;
+              const idx = draft.selected.indexOf(id);
+              if (idx >= 0) draft.selected.splice(idx, 1);
+              else draft.selected.push(id);
+              SFX.select(); save(); clearFeedback(); mount(); updateConfirm();
+            });
+          });
+
+          els.mat.querySelectorAll('[data-zoom]').forEach((btn) => {
+            btn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              const shape = CLASSIFY_SHAPES.find((x) => x.id === btn.dataset.zoom);
+              if (shape) openZoomModal(shape);
+            });
+          });
+
+          setUndo(() => {
+            if (cleared) return;
+            draft.selected = [];
+            SFX.tap(); save(); clearFeedback(); mount(); updateConfirm();
+          }, !cleared && draft.selected.length > 0);
+        };
+
+        const updateConfirm = () => {
+          if (state.cleared[sKey()]) {
+            els.confirmBtn.disabled = false;
+            els.confirmBtn.textContent = qIdx === 3 ? '표지판 도면 확인으로 →' : '다음 조건으로 →';
+            return;
+          }
+          if (draft.selected.length === 0) {
+            els.confirmBtn.disabled = true;
+            els.confirmBtn.textContent = '도형을 1개 이상 골라요';
+          } else {
+            els.confirmBtn.disabled = false;
+            els.confirmBtn.textContent = '✓ 확인하기';
+          }
+        };
+
+        mount();
+        updateConfirm();
+
+        els.confirmBtn.onclick = () => {
+          if (state.cleared[sKey()]) {
+            SFX.tap();
+            state.subStep += 1;
+            save();
+            renderAll();
+            return;
+          }
+          const selSorted = [...draft.selected].sort().join(',');
+          const ansSorted = [...q.answer].sort().join(',');
+          if (selSorted === ansSorted) {
+            markCleared(q.okMsg, qIdx === 3 ? '표지판 도면 확인으로 →' : '다음 조건으로 →');
+          } else {
+            let reason = '조건에 맞는 도형을 돋보기로 다시 살펴보세요.';
+            if (q.answer.includes('마') && !draft.selected.includes('마')) {
+              reason = '도형 마는 45° 기울어져 있지만 네 변이 같고 네 각이 모두 직각인 정사각형이에요! 마도 포함돼요.';
+            } else if (qIdx === 3 && draft.selected.includes('다')) {
+              reason = '도형 다(일반 마름모)는 네 변의 길이는 같지만 네 각이 직각이 아니에요.';
+            } else if (qIdx === 0) {
+              reason = '평행한 변이 1쌍 이상 있으면 모두 사다리꼴이에요. 5개 도형을 모두 살펴보세요.';
+            }
+            handleWrong(selSorted, reason);
+          }
+        };
+      }
+
+      /* ========================================================================
+         STAGE 3-3: 표지판 도면 성질 확인 (한 빈칸씩 4문항)
+         ======================================================================== */
+      const BLUEPRINT_QS = [
+        { type: 'para', label: '아랫변 ㄱ의 길이', unit: 'cm', ans: 6, title: '평행사변형 표지판의 아랫변 길이를 적어요 (1/4)' },
+        { type: 'para', label: '마주 보는 각 ㄴ의 크기', unit: '°', ans: 115, title: '평행사변형 표지판의 마주 보는 각을 적어요 (2/4)' },
+        { type: 'para', label: '이웃한 각 ㄷ의 크기', unit: '°', ans: 65, title: '평행사변형 표지판의 이웃한 각을 적어요 (3/4)' },
+        { type: 'rhom', label: '두 대각선이 만나는 각 ㄹ', unit: '°', ans: 90, title: '마름모 표지판의 대각선이 만나는 각을 적어요 (4/4)' }
+      ];
+
+      function renderStage3_3() {
+        const bIdx = state.subStep - 8; // 0..3
+        const q = BLUEPRINT_QS[bIdx];
+        const draft = getDraft({ val: '' });
+
+        els.promptTitle.textContent = q.title;
+        els.promptSub.textContent = '도면의 빈칸에 들어갈 수를 적고 확인하기를 눌러요.';
+
+        const mount = () => {
+          const cleared = !!state.cleared[sKey()];
+          const svgDiagram = q.type === 'para' ? `
+            <svg class="svg-stage" viewBox="0 0 420 190" aria-label="평행사변형 표지판 도면">
+              <polygon points="120,40 320,40 268.71,150 68.71,150" fill="#e9f2e1" stroke="#2f5d46" stroke-width="3.5" stroke-linejoin="round"/>
+              <text x="220" y="30" text-anchor="middle" font-size="14" font-weight="800" fill="#293329">6 cm</text>
+              <text x="142" y="66" font-size="14" font-weight="800" fill="#d45b4e">115°</text>
+              <!-- ㄱ -->
+              <rect x="155" y="156" width="56" height="24" rx="7" fill="${bIdx === 0 ? '#fff4d6' : '#f4ebd8'}" stroke="${bIdx === 0 ? '#b9821f' : '#cbbba0'}" stroke-width="2"/>
+              <text x="183" y="173" text-anchor="middle" font-size="13" font-weight="800" fill="#293329">${bIdx === 0 ? (draft.val ? draft.val + ' cm' : 'ㄱ cm') : '6 cm'}</text>
+              <!-- ㄴ -->
+              <rect x="218" y="122" width="48" height="24" rx="7" fill="${bIdx === 1 ? '#fff4d6' : '#f4ebd8'}" stroke="${bIdx === 1 ? '#b9821f' : '#cbbba0'}" stroke-width="2"/>
+              <text x="242" y="139" text-anchor="middle" font-size="13" font-weight="800" fill="#293329">${bIdx === 1 ? (draft.val ? draft.val + '°' : 'ㄴ°') : bIdx > 1 ? '115°' : 'ㄴ°'}</text>
+              <!-- ㄷ -->
+              <rect x="268" y="48" width="46" height="24" rx="7" fill="${bIdx === 2 ? '#fff4d6' : '#f4ebd8'}" stroke="${bIdx === 2 ? '#b9821f' : '#cbbba0'}" stroke-width="2"/>
+              <text x="291" y="65" text-anchor="middle" font-size="13" font-weight="800" fill="#293329">${bIdx === 2 ? (draft.val ? draft.val + '°' : 'ㄷ°') : 'ㄷ°'}</text>
+            </svg>
+          ` : `
+            <svg class="svg-stage" viewBox="0 0 420 190" aria-label="마름모 표지판 도면">
+              <polygon points="210,22 342,95 210,168 78,95" fill="#fce4ec" stroke="#2f5d46" stroke-width="3.5" stroke-linejoin="round"/>
+              <line x1="210" y1="22" x2="210" y2="168" stroke="#576356" stroke-width="2.2" stroke-dasharray="5,4"/>
+              <line x1="78" y1="95" x2="342" y2="95" stroke="#576356" stroke-width="2.2" stroke-dasharray="5,4"/>
+              <rect x="216" y="66" width="48" height="24" rx="7" fill="#fff4d6" stroke="#b9821f" stroke-width="2"/>
+              <text x="240" y="83" text-anchor="middle" font-size="13" font-weight="800" fill="#6b4704">${draft.val ? draft.val + '°' : 'ㄹ°'}</text>
+            </svg>
+          `;
+
+          els.mat.innerHTML = `
+            <div class="svg-stage-wrap" style="max-width:440px;">${svgDiagram}</div>
+            <div class="num-pad-row">
+              <label for="bpInput" style="font-weight:800; color:var(--primary);">${q.label}:</label>
+              <input id="bpInput" class="num-input" type="text" inputmode="numeric" maxlength="4" value="${draft.val}" placeholder="?" aria-label="${q.label}"/>
+              <span style="font-weight:800;">${q.unit}</span>
+            </div>
+            <div class="tool-strip">
+              ${bIdx > 0 ? `<button type="button" id="prevBpBtn" class="btn-ghost">← 이전 문항</button>` : ''}
+              ${[6, 65, 90, 115].map((n) => `<button type="button" class="pad-btn" data-quick="${n}">${n}</button>`).join('')}
+            </div>
+          `;
+
+          const inp = $('bpInput');
+          inp.addEventListener('input', () => {
+            if (cleared) return;
+            draft.val = inp.value.replace(/[^0-9]/g, '');
+            save(); clearFeedback(); updateConfirm();
+          });
+
+          els.mat.querySelectorAll('[data-quick]').forEach((b) => {
+            b.addEventListener('click', () => {
+              if (cleared) return;
+              draft.val = b.dataset.quick;
+              SFX.select(); save(); clearFeedback(); mount(); updateConfirm();
+            });
+          });
+
+          const prevBtn = $('prevBpBtn');
+          if (prevBtn) {
+            prevBtn.addEventListener('click', () => {
+              SFX.tap();
+              state.subStep -= 1;
+              save();
+              renderAll();
+            });
+          }
+
+          setUndo(() => {
+            if (cleared) return;
+            draft.val = '';
+            SFX.tap(); save(); clearFeedback(); mount(); updateConfirm();
+          }, !cleared && !!draft.val);
+        };
+
+        const updateConfirm = () => {
+          if (state.cleared[sKey()]) {
+            els.confirmBtn.disabled = false;
+            els.confirmBtn.textContent = bIdx === 3 ? '표지판 꾸미러 가기 →' : '다음 빈칸으로 →';
+            return;
+          }
+          els.confirmBtn.disabled = !draft.val.trim();
+          els.confirmBtn.textContent = draft.val.trim() ? '✓ 확인하기' : '수를 먼저 적어요';
+        };
+
+        mount();
+        updateConfirm();
+
+        els.confirmBtn.onclick = () => {
+          if (state.cleared[sKey()]) {
+            SFX.tap();
+            if (bIdx === 3) { state.stage = 4; state.subStep = 0; }
+            else { state.subStep += 1; }
+            save();
+            renderAll();
+            return;
+          }
+          if (Number(draft.val) === q.ans) {
+            markCleared(`정답이에요! ${q.label}은(는) <strong>${q.ans}${q.unit}</strong>예요.`, bIdx === 3 ? '표지판 꾸미러 가기 →' : '다음 빈칸으로 →');
+          } else {
+            const hints = [
+              '평행사변형은 마주 보는 두 변의 길이가 같아요. 윗변이 6 cm예요.',
+              '평행사변형은 마주 보는 두 각의 크기가 같아요.',
+              '평행사변형에서 이웃한 두 각의 합은 180°예요. 180° − 115°를 계산해 보세요.',
+              '마름모의 두 대각선은 서로 수직(90°)으로 만나요.'
+            ];
+            handleWrong(draft.val, hints[bIdx]);
+          }
+        };
+      }
+
+      /* ========================================================================
+         STAGE 4: 완성 표지판 꾸미기 & 서도 쉼터 배송 완료
+         ======================================================================== */
+      function signSvg(deco) {
+        const ribbonColors = { green: '#4b7b57', coral: '#d45b4e', sky: '#4a86c5' };
+        const stampLabels = { seodo: '🏝️ 서도 쉼터 우표', fox: '🦊 솔이 우표', star: '⭐ 별빛 우표' };
+        const shapePolys = {
+          trapezoid: '115,36 285,36 320,126 80,126',
+          parallelogram: '115,36 315,36 285,126 85,126',
+          rhombus: '200,20 315,81 200,142 85,81',
+          square: '138,24 262,24 262,148 138,148'
+        };
+        const rCol = ribbonColors[deco.ribbon] || '#4b7b57';
+
+        return `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="175" class="svg-stage pulse-pop" viewBox="0 0 400 175" aria-label="꾸민 사각 표지판 미리보기">
+                <rect x="192" y="122" width="16" height="46" rx="4" fill="#9c6838" stroke="#5b391a" stroke-width="2"/>
+                <polygon points="${shapePolys[deco.shape]}" fill="#f2c66d" stroke="#2f5d46" stroke-width="3.5" stroke-linejoin="round"/>
+                <text x="200" y="88" text-anchor="middle" font-size="16" font-weight="800" fill="#2f5d46">서도 쉼터</text>
+                <!-- Ribbon bow -->
+                <ellipse cx="186" cy="36" rx="13" ry="8" fill="${rCol}" stroke="#224534" stroke-width="1.6"/>
+                <ellipse cx="214" cy="36" rx="13" ry="8" fill="${rCol}" stroke="#224534" stroke-width="1.6"/>
+                <circle cx="200" cy="38" r="6.5" fill="${rCol}" stroke="#224534" stroke-width="1.6"/>
+                <!-- Stamp -->
+                <rect x="166" y="94" width="68" height="17" rx="7" fill="#fff9e6" stroke="#b9821f" stroke-width="1.8" stroke-dasharray="3,2"/>
+                <text x="200" y="106" text-anchor="middle" font-size="9" font-weight="800" fill="#6b4704">${stampLabels[deco.stamp]}</text>
+              </svg>`;
+      }
+      function renderStage4() {
+        const ribbonColors = { green: '#4b7b57', coral: '#d45b4e', sky: '#4a86c5' };
+        const stampLabels = { seodo: '🏝️ 서도 쉼터 우표', fox: '🦊 솔이 우표', star: '⭐ 별빛 우표' };
+        const shapePolys = {
+          trapezoid: '115,36 285,36 320,126 80,126',
+          parallelogram: '115,36 315,36 285,126 85,126',
+          rhombus: '200,20 315,81 200,142 85,81',
+          square: '138,24 262,24 262,148 138,148'
+        };
+        const rCol = ribbonColors[state.deco.ribbon] || '#4b7b57';
+
+        if (state.subStep === 0) {
+          els.promptTitle.textContent = '완성한 사각 표지판을 예쁘게 꾸며요!';
+          els.promptSub.textContent = '모양·리본·우표를 고르고 서도 쉼터로 배달해 보세요.';
+
+          els.mat.innerHTML = `
+            <div class="svg-stage-wrap" style="max-width:420px;">
+              ${signSvg(state.deco)}
+            </div>
+            <div class="deco-grid">
+              <div class="deco-group">
+                <div class="deco-label">🪧 표지판 모양</div>
+                <div class="deco-options">
+                  ${[['trapezoid', '사다리꼴'], ['parallelogram', '평행사변형'], ['rhombus', '마름모'], ['square', '정사각형']].map(([k, lb]) =>
+                    `<button type="button" class="deco-pill ${state.deco.shape === k ? 'selected' : ''}" data-shape="${k}">${lb}</button>`
+                  ).join('')}
+                </div>
+              </div>
+              <div class="deco-group">
+                <div class="deco-label">🎀 리본 3종</div>
+                <div class="deco-options">
+                  <button type="button" class="deco-pill ${state.deco.ribbon === 'green' ? 'selected' : ''}" data-ribbon="green"><span class="color-dot" style="background:#4b7b57"></span>숲초록</button>
+                  <button type="button" class="deco-pill ${state.deco.ribbon === 'coral' ? 'selected' : ''}" data-ribbon="coral"><span class="color-dot" style="background:#d45b4e"></span>산호</button>
+                  <button type="button" class="deco-pill ${state.deco.ribbon === 'sky' ? 'selected' : ''}" data-ribbon="sky"><span class="color-dot" style="background:#4a86c5"></span>바다</button>
+                </div>
+              </div>
+              <div class="deco-group">
+                <div class="deco-label">📮 우표 3종</div>
+                <div class="deco-options">
+                  <button type="button" class="deco-pill ${state.deco.stamp === 'seodo' ? 'selected' : ''}" data-stamp="seodo">🏝️ 서도</button>
+                  <button type="button" class="deco-pill ${state.deco.stamp === 'fox' ? 'selected' : ''}" data-stamp="fox">🦊 솔이</button>
+                  <button type="button" class="deco-pill ${state.deco.stamp === 'star' ? 'selected' : ''}" data-stamp="star">⭐ 별빛</button>
+                </div>
+              </div>
+            </div>
+            <button id="deliverBtn" class="btn-primary" type="button" style="margin-top:4px;">⛵ 서도 쉼터로 배달하기</button>
+          `;
+
+          els.mat.querySelectorAll('[data-shape]').forEach((b) => b.addEventListener('click', () => { state.deco.shape = b.dataset.shape; SFX.select(); save(); renderStage4(); }));
+          els.mat.querySelectorAll('[data-ribbon]').forEach((b) => b.addEventListener('click', () => { state.deco.ribbon = b.dataset.ribbon; SFX.select(); save(); renderStage4(); }));
+          els.mat.querySelectorAll('[data-stamp]').forEach((b) => b.addEventListener('click', () => { state.deco.stamp = b.dataset.stamp; SFX.select(); save(); renderStage4(); }));
+
+          $('deliverBtn').addEventListener('click', () => openVillage('install'));
+        } else {
+          els.promptTitle.textContent = '서도 쉼터에 표지판이 무사히 도착했어요!';
+          els.promptSub.textContent = '서도 쉼터 친구가 표지판을 반듯하게 세우고 답장을 보냈어요.';
+
+          els.mat.innerHTML = `
+            <div class="intro-wrap">
+              <svg width="280" height="145" viewBox="0 0 280 145" aria-label="표지판을 세우고 반기는 서도 쉼터 친구">
+                <rect x="4" y="4" width="272" height="137" rx="16" fill="#e1f2fc" stroke="#b9d6e8" stroke-width="2"/>
+                <path d="M4,112 Q140,94 276,112 L276,141 L4,141 Z" fill="#9cc28d"/>
+                <!-- Signboard planted -->
+                <g transform="translate(154, 24) scale(0.42)">
+                  <rect x="192" y="122" width="16" height="80" rx="4" fill="#9c6838" stroke="#5b391a" stroke-width="3"/>
+                  <polygon points="${shapePolys[state.deco.shape]}" fill="#f2c66d" stroke="#2f5d46" stroke-width="5"/>
+                  <text x="200" y="88" text-anchor="middle" font-size="22" font-weight="800" fill="#2f5d46">서도 쉼터</text>
+                </g>
+                <!-- Seodo friend (cute rabbit) -->
+                <g transform="translate(88, 52)">
+                  <ellipse cx="14" cy="-8" rx="6" ry="18" fill="#ffffff" stroke="#8a7c6e" stroke-width="2"/>
+                  <ellipse cx="32" cy="-8" rx="6" ry="18" fill="#ffffff" stroke="#8a7c6e" stroke-width="2"/>
+                  <ellipse cx="23" cy="48" rx="18" ry="18" fill="#6fa8dc" stroke="#2f5d46" stroke-width="2"/>
+                  <circle cx="23" cy="18" r="20" fill="#ffffff" stroke="#8a7c6e" stroke-width="2"/>
+                  <circle cx="16" cy="16" r="2.6" fill="#2b1e16"/>
+                  <circle cx="30" cy="16" r="2.6" fill="#2b1e16"/>
+                  <path d="M19,23 Q23,27 27,23" fill="none" stroke="#2b1e16" stroke-width="1.8" stroke-linecap="round"/>
+                </g>
+              </svg>
+              <div class="speech-bubble" style="background:#fffdf7; border-color:var(--accent-honey-dark);">
+                <div style="font-size:0.85rem; color:var(--primary); margin-bottom:5px;">
+                  ${stampLabels[state.deco.stamp]} · 최종 점수 <strong>${state.score}점</strong>
+                </div>
+                “솔이가 보낸 사각 표지판을 쉼터 입구에 세웠어! 바람에도 끄떡없겠어. 고마워!”
+              </div>
+              <div style="width:100%; background:#ffffff; border:2px solid var(--border-soft); border-radius:14px; padding:11px 13px; text-align:left; font-size:0.87rem; line-height:1.52;">
+                <strong style="color:var(--primary);">🏅 오늘 확인한 사각형 학습 요약</strong><br/>
+                • <strong>수선과 평행선</strong>: 두 직선이 90°로 만나면 수직(수선), 한 직선에 수직인 두 직선은 평행선이에요.<br/>
+                • <strong>평행선 사이의 거리</strong>: 두 평행선 사이의 수직인 가장 짧은 선분의 길이예요.<br/>
+                • <strong>사각형의 포함관계</strong>: 정사각형은 직사각형·마름모·평행사변형·사다리꼴의 성질을 모두 가져요.
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">
+                <button id="seeSignBtn" class="btn-honey" type="button">서도 표지판 보기</button><button id="replayReplyBtn" class="btn-ghost" type="button">💌 답장 다시 보기</button>
+                <button id="restartEndBtn" class="btn-honey" type="button">🔄 처음부터 다시 하기</button>
+              </div>
+            </div>
+          `;
+
+          $('seeSignBtn').onclick = () => openVillage(state.installedSign ? 'exhibit' : 'install');
+          $('replayReplyBtn').addEventListener('click', () => {
+            SFX.fanfare();
+            showFeedback('ok', '💌 “솔이가 보낸 사각 표지판을 쉼터 입구에 세웠어! 정말 고마워!”');
+          });
+          $('restartEndBtn').addEventListener('click', () => {
+            SFX.tap();
+            els.resetModal.classList.add('open');
+          });
+        }
+      }
+
+      /* ========================================================================
+         5. GUIDE, MENU & MODAL HANDLERS
+         ======================================================================== */
+      const GUIDES = {
+        1: '삼각자를 끌어 점 ㄱ에 맞추고 회전 버튼이나 노란 손잡이(↻)로 기준선 L에 맞춘 뒤 ‘수선 긋기’ → ‘확인하기’를 눌러요.',
+        2: '2-1은 오른쪽 이동 삼각자를 위아래로 끌어 점 ㄱ에 맞춘 뒤 평행선을 그어요. 2-2는 수직 선분을 고른 뒤 눈금자로 길이를 재요.',
+        3: '도형판은 꼭짓점을 끌거나 탭→목표 점 탭으로 옮겨요. 분류 문제는 조건에 맞는 도형을 모두 골라요.',
+        4: '원하는 모양·리본·우표를 자유롭게 고르고 서도 쉼터로 배달해요.'
+      };
+
+      els.undoBtn.addEventListener('click', () => {
+        if (typeof currentUndoFn === 'function') currentUndoFn();
+      });
+
+      els.guideBtn.addEventListener('click', () => {
+        SFX.tap();
+        const on = els.guideBtn.classList.toggle('active');
+        if (on) showFeedback('info', `✋ <strong>무료 조작 안내:</strong> ${GUIDES[state.stage] || ''}`);
+        else clearFeedback();
+      });
+
+      els.saveRestBtn.addEventListener('click', () => {
+        SFX.tap();
+        save();
+        emitBridge('dokdo-post:exit-workbench', { reason: 'save-and-rest' });
+        showFeedback('info', '현재 진행 기록을 저장했어요. 나중에 이어서 할 수 있어요.');
+      });
+
+      els.menuOpenBtn.addEventListener('click', () => {
+        SFX.tap();
+        renderEventLog();
+        els.restoreBackupBtn.disabled = !validateAndLoad(BACKUP_KEY);
+        els.menuModal.classList.add('open');
+      });
+
+      const closeMenu = () => { SFX.tap(); els.menuModal.classList.remove('open'); };
+      els.menuCloseBtn.addEventListener('click', closeMenu);
+      els.menuContinueBtn.addEventListener('click', closeMenu);
+
+      els.soundToggleBtn.addEventListener('click', () => {
+        state.soundOn = !state.soundOn;
+        save();
+        updateHeader();
+        if (state.soundOn) SFX.tap();
+      });
+
+      els.restartBtn.addEventListener('click', () => {
+        SFX.tap();
+        els.menuModal.classList.remove('open');
+        els.resetModal.classList.add('open');
+      });
+
+      els.resetCancelBtn.addEventListener('click', () => { SFX.tap(); els.resetModal.classList.remove('open'); });
+      els.resetConfirmBtn.addEventListener('click', () => {
+        SFX.tap();
+        els.resetModal.classList.remove('open');
+        window.SoliQuadBridge.reset(true);
+      });
+
+      els.restoreBackupBtn.addEventListener('click', () => {
+        SFX.tap();
+        const ok = window.SoliQuadBridge.restoreBackup();
+        els.menuModal.classList.remove('open');
+        if (ok) showFeedback('ok', '백업해 둔 이전 기록을 불러왔어요!');
+      });
+
+      els.toggleLogBtn.addEventListener('click', () => {
+        SFX.tap();
+        els.bridgeLogBox.classList.toggle('open');
+        renderEventLog();
+      });
+
+      els.exitWorkbenchBtn.addEventListener('click', () => {
+        SFX.tap();
+        save();
+        els.menuModal.classList.remove('open');
+        emitBridge('dokdo-post:exit-workbench', { reason: 'menu-exit' });
+        showFeedback('info', '작업대 나가기 이벤트(<strong>dokdo-post:exit-workbench</strong>)를 발송했어요.');
+      });
+
+      els.zoomCloseBtn.addEventListener('click', () => { SFX.tap(); els.zoomModal.classList.remove('open'); });
+
+      [els.menuModal, els.resetModal, els.zoomModal].forEach((m) => {
+        m.addEventListener('click', (e) => { if (e.target === m) m.classList.remove('open'); });
+      });
+
+      // Boot
+      renderAll();
+      if (state.stage === 0) openVillage('ask');
+      else if (state.villageMode) openVillage(state.villageMode);
+    })();
+  </script>
+</body>
+</html>

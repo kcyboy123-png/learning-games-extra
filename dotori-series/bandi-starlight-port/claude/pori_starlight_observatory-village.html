@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>반디의 첫눈 별빛포구 · 포리의 별빛 전망대</title>
+<style>
+:root{--bg:#0e1a31;--panel:#16274a;--card:#1d3260;--ink:#f5f1e4;--sub:#b8c4de;--gold:#ffd36b;--ok:#86e3a8;--bad:#ff9a9a;--line:#33508a}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#app{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(340px,1fr);gap:12px;height:100%;padding:12px}
+#stage{position:relative;background:#0a1327;border-radius:18px;overflow:hidden;min-height:240px}
+#cv{position:absolute;inset:0;width:100%;height:100%}
+#side{background:var(--panel);border-radius:18px;padding:14px 16px;overflow:auto;display:flex;flex-direction:column;gap:12px}
+@media (orientation:portrait){html,body{height:auto;min-height:100%}#app{grid-template-columns:1fr;grid-template-rows:40vh auto;height:auto;min-height:100vh}#side{overflow:visible}}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.top b{font-size:20px}
+.chip{display:inline-block;padding:4px 10px;border-radius:999px;background:#2a3f6c;color:var(--sub);font-size:14px;margin-left:4px}
+.chip.done{background:#2f6b4a;color:#eafff1}
+.guide{background:#fff4cf;color:#3b2c00;border-radius:12px;padding:10px 12px;font-size:17px;font-weight:700}
+.talk{background:var(--card);border-radius:14px;padding:12px 14px;font-size:17px;line-height:1.55}
+.who{display:inline-block;background:var(--gold);color:#3b2c00;border-radius:8px;padding:1px 8px;margin-right:8px;font-weight:700;font-size:15px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button{font:inherit;cursor:pointer}
+.btn{min-height:46px;padding:0 16px;border-radius:12px;border:2px solid var(--line);background:#22396a;color:var(--ink);font-size:17px}
+.btn.primary{background:var(--gold);border-color:#e8b93f;color:#3b2c00;font-weight:700}
+.btn:disabled{opacity:.45}
+.cards{display:grid;gap:10px}
+.card{background:var(--card);border-radius:14px;padding:12px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.card small{color:var(--sub);display:block;margin-top:2px}
+.views{display:flex;gap:10px;flex-wrap:wrap}
+.vbox{background:var(--card);border-radius:12px;padding:8px 10px;text-align:center}
+.vbox>span{display:block;font-size:14px;color:var(--sub);margin-bottom:4px}
+.mini{display:grid;grid-template-columns:repeat(3,20px);gap:2px;justify-content:center}
+.mini i{width:20px;height:20px;border-radius:3px;background:#2b4373;font-style:normal;font-size:12px;line-height:20px;color:#3b2c00}
+.mini i.f{background:#ffcf5a}
+.build{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
+.grid{display:grid;gap:6px}
+.g3{grid-template-columns:repeat(3,58px)}
+.g4{grid-template-columns:repeat(4,52px)}
+.cell{height:58px;border-radius:12px;border:2px solid var(--line);background:#203560;color:var(--ink);font-size:24px;font-weight:700;touch-action:manipulation;padding:0}
+.g4 .cell{height:52px}
+.cell.h1{background:#f7dc8a;color:#3b2c00}.cell.h2{background:#f2c14e;color:#3b2c00}.cell.h3{background:#e39b2d;color:#2b1800}
+.cell.on{background:#9fd3ff;color:#062a4a}
+.cell.below{background:#2a426f;color:#7f93bd}
+.cell.bad{outline:3px solid var(--bad);outline-offset:1px}
+.cap{font-size:14px;color:var(--sub);text-align:center;margin-top:4px}
+.tools{display:flex;flex-direction:column;gap:8px}
+.palette{width:96px;height:72px;border-radius:12px;background:#2b4373;border:2px dashed #6f8cc7;display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--ink);touch-action:none;text-align:center;line-height:1.2;cursor:grab}
+.palette em{display:block;width:28px;height:28px;margin:0 auto 3px;background:#ffcf5a;border-radius:5px;box-shadow:inset -5px -5px 0 #d99a22}
+.seg{display:flex;border-radius:12px;overflow:hidden;border:2px solid var(--line)}
+.seg button{border:0;min-height:44px;padding:0 12px;background:#22396a;color:var(--ink);font-size:16px}
+.seg button.sel{background:#4c79c9}
+.layers{display:flex;gap:12px;flex-wrap:wrap}
+.layers .g3{grid-template-columns:repeat(3,44px)}
+.layers .cell{height:44px;font-size:16px}
+.ask{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:18px}
+.ask input{width:90px;min-height:46px;border-radius:10px;border:2px solid var(--line);background:#0f1f3d;color:var(--ink);font-size:22px;text-align:center;-webkit-user-select:text;user-select:text}
+.msg{min-height:26px;font-size:17px;line-height:1.5}
+.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}.msg.info{color:var(--sub)}
+.ghost{position:fixed;width:40px;height:40px;margin:-20px 0 0 -20px;background:#ffcf5a;border-radius:7px;box-shadow:inset -7px -7px 0 #d99a22;pointer-events:none;z-index:99;opacity:.9}
+.foot{margin-top:auto;display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--sub);font-size:13px}
+.link{background:none;border:0;color:var(--sub);text-decoration:underline;font-size:14px;min-height:36px}
+.note{font-size:15px;color:var(--sub);background:#13223f;border-radius:10px;padding:8px 10px;line-height:1.5}
+</style>
+</head>
+<body>
+<div id="app"><div id="stage"><canvas id="cv" aria-label="별빛포구 전망대 장면"></canvas></div><div id="side"></div></div>
+<script>
+(()=>{
+'use strict';
+// 저장키는 이 실행본 전용. 기존 도토리마을·반디 저장키는 읽지도 쓰지도 않음.
+const KEY='bandiStarlight.claude.observatory.v1';
+const T=[1,1,0, 3,1,0, 1,2,1]; // 기준 모양 (index=y*3+x, y0=뒤)
+const topV=h=>h.map(v=>v>0?1:0);
+const frontV=h=>[0,1,2].map(x=>Math.max(h[x],h[3+x],h[6+x]));
+const sideV=h=>[2,1,0].map(y=>Math.max(h[y*3],h[y*3+1],h[y*3+2])); // 오른쪽에서 보면 왼쪽이 앞
+const TT=topV(T),TF=frontV(T),TS=sideV(T);
+const STAGES=['intro','menu','views','layers','volume','village'];
+const sum=a=>a.reduce((p,v)=>p+v,0);
+const viewsMatch=h=>topV(h).every((v,i)=>v===TT[i])&&frontV(h).every((v,i)=>v===TF[i])&&sideV(h).every((v,i)=>v===TS[i]);
+
+function defState(){return{v:1,stage:'intro',accepted:false,heights:Array(9).fill(0),mode:'add',layers:[Array(9).fill(0),Array(9).fill(0),Array(9).fill(0)],count:'',viewsDone:false,vol:[Array(12).fill(0),Array(12).fill(0)],volLayer:0,volAns:'',volDone:false,returned:false,tries:{views:0,layers:0,vol:0},wrongSeen:{}}}
+const isArr=(a,n,max)=>Array.isArray(a)&&a.length===n&&a.every(v=>Number.isInteger(v)&&v>=0&&v<=max);
+function sanitize(o){
+  if(!o||o.v!==1||!STAGES.includes(o.stage))throw new Error('bad');
+  if(!isArr(o.heights,9,3)||!Array.isArray(o.layers)||o.layers.length!==3||!o.layers.every(l=>isArr(l,9,1))||!Array.isArray(o.vol)||o.vol.length!==2||!o.vol.every(l=>isArr(l,12,1)))throw new Error('bad');
+  const d=defState(),t=o.tries&&typeof o.tries==='object'?o.tries:{};
+  return Object.assign(d,{stage:o.stage,accepted:!!o.accepted,heights:o.heights,mode:o.mode==='del'?'del':'add',layers:o.layers,count:String(o.count||'').replace(/\D/g,'').slice(0,3),
+    viewsDone:!!o.viewsDone&&viewsMatch(o.heights),layerTower:isArr(o.layerTower,9,3)?o.layerTower:null,vol:o.vol,volLayer:o.volLayer===1?1:0,volAns:String(o.volAns||'').replace(/\D/g,'').slice(0,4),volDone:!!o.volDone,returned:!!o.returned,
+    tries:{views:+t.views||0,layers:+t.layers||0,vol:+t.vol||0},wrongSeen:o.wrongSeen&&typeof o.wrongSeen==='object'?o.wrongSeen:{}});
+}
+function load(){let raw=null;try{raw=localStorage.getItem(KEY)}catch(e){return defState()}if(!raw)return defState();
+  try{return sanitize(JSON.parse(raw))}catch(e){try{localStorage.setItem(KEY+'.corrupt',raw)}catch(_){}return defState()}}
+let S=load();
+if(!S.layerTower&&(S.viewsDone||S.stage==='layers')&&viewsMatch(S.heights))S.layerTower=S.heights.slice();
+if(!S.accepted)S.stage='intro';
+if(S.stage==='layers'&&!viewsMatch(S.heights))S.stage='views';
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+let msg={text:'',kind:''},resetArmed=false;
+function wrong(key,sig){const k=key+':'+sig;if(!S.wrongSeen[k]){S.wrongSeen[k]=1;S.tries[key]++}} // 같은 오답은 한 번만 셈
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const side=document.getElementById('side');
+
+// ---------- 화면 ----------
+const GUIDE={intro:'포리의 부탁을 들어 봐요.',menu:'두 가지 일은 따로 해도 돼요. 하고 싶은 것부터 골라요.',views:'위·앞·옆에서 본 모양과 똑같아지게 쌓기나무를 쌓아요.',layers:'내가 쌓은 모양을 1층·2층·3층으로 나누어 칠해요.',volume:'1cm³ 단위 블록으로 가로 4cm, 세로 3cm, 높이 2cm 받침 모형을 채워요.',village:'포리가 내가 만든 모양 그대로 전망대를 세웠어요!'};
+const miniTop=v=>`<div class="mini">${v.map(x=>`<i class="${x?'f':''}"></i>`).join('')}</div>`;
+const miniCols=v=>{let s='';for(let z=3;z>=1;z--)for(let c=0;c<3;c++)s+=`<i class="${v[c]>=z?'f':''}"></i>`;return `<div class="mini">${s}</div>`};
+const miniNum=v=>`<div class="mini">${v.map(x=>`<i class="${x?'f':''}">${x||''}</i>`).join('')}</div>`;
+const vbox=(t,inner,cap)=>`<div class="vbox"><span>${t}</span>${inner}<div class="cap">${cap}</div></div>`;
+
+function bIntro(){return `<div class="talk"><span class="who">포리</span>첫눈 오는 밤이야. 별빛포구에서 별을 볼 전망대를 세우고 싶어. 반디야 도와줄래?</div>
+<div class="row"><button class="btn primary" data-act="accept">도와줄게!</button></div>`}
+function bMenu(){const any=S.viewsDone||S.volDone;
+ return `<div class="talk"><span class="who">포리</span>${S.viewsDone&&S.volDone?'탑도 받침도 다 됐어! 마을에 세워 볼까?':'첫눈이 그치기 전에 해 보자. 무엇부터 할래?'}</div>
+<div class="cards">
+ <div class="card"><div>① 전망대 탑 쌓기<small>위·앞·옆에서 본 모양 · 층별로 나타내기</small></div><button class="btn ${S.viewsDone?'':'primary'}" data-act="go" data-arg="views">${S.viewsDone?'다시 하기':'시작'}</button></div>
+ <div class="card"><div>② 받침 상자 채우기<small>1cm³ 단위 블록으로 부피 구하기</small></div><button class="btn ${S.volDone?'':'primary'}" data-act="go" data-arg="volume">${S.volDone?'다시 하기':'시작'}</button></div>
+</div>
+<div class="row"><button class="btn primary" data-act="go" data-arg="village" ${any?'':'disabled'}>마을에 세우기</button>${any?'':'<span class="cap">하나라도 끝내면 세울 수 있어요.</span>'}</div>`}
+function mismatchCells(){return S.heights.map((h,i)=>((h>0)!==(TT[i]===1))?i:-1).filter(i=>i>=0)}
+function bViews(){const bad=S.tries.views>=3?mismatchCells():[];let c='';
+ for(let i=0;i<9;i++){const h=S.heights[i];c+=`<button class="cell ${h?'h'+h:''} ${bad.includes(i)?'bad':''}" data-act="cell" data-arg="${i}" data-drop="cell" aria-label="칸 ${i+1}, 높이 ${h}">${h||''}</button>`}
+ return `<div class="views">${vbox('위에서 본 모양',miniTop(TT),'↓ 앞')}${vbox('앞에서 본 모양',miniCols(TF),'왼쪽 → 오른쪽')}${vbox('옆(오른쪽)에서 본 모양',miniCols(TS),'앞 → 뒤')}</div>
+<div class="build"><div><div class="grid g3">${c}</div><div class="cap">위에서 내려다본 판 · 수는 높이 · ↓ 앞</div></div>
+<div class="tools"><div class="palette" data-drag="1"><div><em></em>끌어다 놓기</div></div>
+<div class="seg"><button class="${S.mode==='add'?'sel':''}" data-act="mode" data-arg="add">탭: 쌓기</button><button class="${S.mode==='del'?'sel':''}" data-act="mode" data-arg="del">탭: 빼기</button></div></div></div>
+<div class="row"><button class="btn" data-act="go" data-arg="menu">목록</button><button class="btn" data-act="clear">모두 빼기</button><button class="btn primary" data-act="checkViews">확인</button></div>`}
+let badL=[];
+function bLayers(){let g='';
+ for(let k=0;k<3;k++){let c='';for(let i=0;i<9;i++)c+=`<button class="cell ${S.layers[k][i]?'on':''} ${badL.includes(k*9+i)?'bad':''}" data-act="lay" data-arg="${k}-${i}" aria-label="${k+1}층 칸 ${i+1}">${S.layers[k][i]?'■':''}</button>`;
+  g+=`<div><div class="cap" style="margin:0 0 4px">${k+1}층</div><div class="grid g3">${c}</div></div>`}
+ return `<div class="row">${vbox('내가 쓴 높이',miniNum(S.heights),'↓ 앞')}<div class="note" style="flex:1;min-width:160px">위에서 본 판에 쓴 수가 각 칸의 높이예요. 높이가 2인 칸은 1층과 2층에 모두 있어요.</div></div>
+<div class="cap" style="text-align:left">1·2·3층 칠하기 → 전체 개수 쓰기</div><div class="layers">${g}</div><div class="cap" style="text-align:left">세 판 모두 ↓ 쪽이 앞이에요.</div>
+<div class="ask">친구와 수가 달라도 괜찮아요. 내 탑을 세어요.</div>
+<div class="ask">내가 쌓은 탑의 쌓기나무는 모두 <input inputmode="numeric" maxlength="3" data-in="count" value="${esc(S.count)}" aria-label="쌓기나무 개수"> 개</div>
+<div class="row"><button class="btn" data-act="rebuild">다시 쌓기</button><button class="btn primary" data-act="checkLayers">확인</button></div>`}
+const volFull=()=>S.vol.every(l=>l.every(v=>v));
+function bVol(){const L=S.volLayer;let c='';
+ for(let i=0;i<12;i++){const on=S.vol[L][i],below=L===1&&!S.vol[0][i];c+=`<button class="cell ${on?'on':''} ${!on&&below?'below':''}" data-act="vcell" data-arg="${i}" data-drop="vcell" aria-label="${L+1}층 칸 ${i+1}">${on?'■':''}</button>`}
+ const full=volFull();
+ return `${full?`<div class="ask">받침의 부피는 <input inputmode="numeric" maxlength="4" data-in="volAns" value="${esc(S.volAns)}" aria-label="부피"> cm³</div>`:`<div class="note" role="status">${L+1}층 칸을 채워요.</div>`}
+<div class="row"><div class="seg"><button class="${L===0?'sel':''}" aria-pressed="${L===0}" data-act="vlayer" data-arg="0">1층</button><button class="${L===1?'sel':''}" aria-pressed="${L===1}" data-act="vlayer" data-arg="1">2층</button></div><span class="cap">한 칸 = 1cm × 1cm × 1cm 단위 블록</span></div>
+<div class="build"><div><div class="grid g4">${c}</div><div class="cap">가로 4cm · 세로 3cm · ↓ 앞</div></div>
+<div class="tools"><div class="palette" data-drag="1"><div><em></em>끌어다 놓기</div></div><div class="cap">칸을 누르면<br>놓기·빼기</div></div></div>
+<div class="row"><button class="btn" data-act="go" data-arg="menu">목록</button>${full?'<button class="btn primary" data-act="checkVol">확인</button>':''}</div>`}
+function bVillage(){const t=S.viewsDone&&S.volDone?'반디야 고마워! 네가 쌓은 그대로 탑을 올렸어. 받침도 24cm³ 꽉 찼어!':S.viewsDone?'네가 쌓은 탑을 세웠어! 받침은 나중에 같이 채우자.':'받침이 튼튼해! 탑은 나중에 같이 쌓자.';
+ return `<div class="talk"><span class="who">포리</span>${t}</div>
+<div class="row"><button class="btn" data-act="go" data-arg="menu">목록</button><button class="btn primary" data-act="return">반디와 마을로 돌아가기</button></div>
+${S.returned&&!hasVillage?'<div class="note">저장했어요.</div>':''}`}
+
+const missionId='bandi-r4-pori-observatory';
+const hasVillage=window.parent!==window && /^https?:$/.test(location.protocol);
+function result(){
+  return {heights:S.heights.slice(),viewsDone:S.viewsDone,volDone:S.volDone,returned:S.returned,
+    tower:{done:S.viewsDone,heights:S.heights.slice(),width:3,depth:3,cubeCount:sum(S.heights)},
+    base:{done:S.volDone,sizeCm:[4,3,2],volumeCm3:S.volDone?24:null}};
+}
+function postVillage(type){
+  if (!hasVillage) return;
+  window.parent.postMessage({channel:'bandi-starlight-r4-workbench-v1',missionId,type,
+    rewardKey:missionId+':installation-v1',...(type==='workbench:close-request'?{}:{result:result()})},location.origin);
+}
+window.addEventListener('keydown', event => {
+  if (!hasVillage || event.key !== 'Escape' || event.isComposing || event.keyCode === 229) return;
+  event.preventDefault();
+  if (event.repeat) return;
+  if (event.target instanceof HTMLInputElement) event.target.blur();
+  else postVillage('workbench:close-request');
+});
+function render(){
+ const B={intro:bIntro,menu:bMenu,views:bViews,layers:bLayers,volume:bVol,village:bVillage}[S.stage];
+ side.innerHTML=`<div class="top"><b>포리의 별빛 전망대</b><span><span class="chip ${S.viewsDone?'done':''}">탑 ${S.viewsDone?'완료':''}</span><span class="chip ${S.volDone?'done':''}">받침 ${S.volDone?'완료':''}</span></span></div>
+<div class="guide">${GUIDE[S.stage]}</div><div class="msg ${msg.kind}" aria-live="polite">${esc(msg.text)}</div>${B()}
+<div class="foot"><span>자동 저장 · 이 기기</span><button class="link" data-act="reset">${resetArmed?'한 번 더 누르면 지워져요':'처음부터'}</button></div>`;
+ side.querySelectorAll('[data-drag]').forEach(bindDrag);
+ save();ensureLoop();draw(performance.now());
+}
+function say(text,kind){msg={text,kind}}
+
+// ---------- 동작 ----------
+function towerEdited(){
+ if(S.viewsDone){S.viewsDone=false;say('탑을 바꿨어요. 다시 확인해요.','info');}
+ else say('','');
+}
+function addCube(i){if(S.heights[i]>=3){say('3층까지만 쌓을 수 있어요.','info');return}S.heights[i]++;towerEdited()}
+function placeVol(i,toggle){const L=S.volLayer;
+ if(S.vol[L][i]){if(!toggle)return;if(L===0&&S.vol[1][i]){say('위에 상자가 있어서 뺄 수 없어요.','info');return}S.vol[L][i]=0;say('','');return}
+ if(L===1&&!S.vol[0][i]){say('아래 1층을 먼저 채워야 상자가 떠 있지 않아요.','info');return}
+ S.vol[L][i]=1;say('','');
+ if(L===0&&S.vol[0].every(v=>v)){S.volLayer=1;say('1층 완성! 이제 2층을 채워요.','ok')}
+}
+function checkViews(){const h=S.heights,f=frontV(h),s=sideV(h),okT=topV(h).every((v,i)=>v===TT[i]),okF=f.every((v,i)=>v===TF[i]),okS=s.every((v,i)=>v===TS[i]);
+ if(okT&&okF&&okS){const same=h.every((v,i)=>v===T[i]);
+  const changed=!S.layerTower||h.some((value,i)=>value!==S.layerTower[i]);
+  const restarting=changed&&(S.count||S.layers.some(layer=>layer.some(Boolean)));
+  if(changed){S.layers=[Array(9).fill(0),Array(9).fill(0),Array(9).fill(0)];S.count='';}
+  S.layerTower=h.slice();
+  say(restarting?'탑이 바뀌었어요. 1층 판부터 새로 칠해요.':same?'정확해요! 위·앞·옆 모양이 모두 같아요.':'정확해요! 내 방법도 정답이에요. 같은 모양을 여러 방법으로 쌓을 수 있어요.','ok');
+  S.stage='layers';badL=[];return}
+ wrong('views',h.join(''));const p=[];
+ if(!okT)p.push('위에서 본 모양');
+ if(!okF)p.push(`앞에서 본 모양(왼쪽에서 ${f.findIndex((v,i)=>v!==TF[i])+1}번째 줄)`);
+ if(!okS)p.push(`옆에서 본 모양(앞에서 ${s.findIndex((v,i)=>v!==TS[i])+1}번째 줄)`);
+ say(p.join(', ')+'이 달라요. 고쳐 봐요.'+(S.tries.views>=3&&!okT?' 빨간 칸을 살펴봐요.':''),'bad');
+}
+function checkLayers(){const wr=[];for(let k=0;k<3;k++)for(let i=0;i<9;i++)if(S.layers[k][i]!==(S.heights[i]>k?1:0))wr.push(k*9+i);
+ if(!S.count.trim()){say('세 층을 칠한 뒤, 전체 개수를 써 주세요.','info');return}
+ const cnt=parseInt(S.count,10),okC=cnt===sum(S.heights);
+ if(!wr.length&&okC){S.viewsDone=true;S.stage='menu';badL=[];say(`탑 설계 완성! 쌓기나무 ${cnt}개로 포리의 전망대 탑이 생겼어요.`,'ok');return}
+ wrong('layers',S.layers.map(l=>l.join('')).join('|')+'#'+S.count);
+ badL=S.tries.layers>=2?wr:[];
+ if(wr.length)say(`${Math.floor(wr[0]/9)+1}층 판을 다시 봐요. 그 층 높이까지 쌓인 칸만 칠해요.`+(badL.length?' 빨간 칸이 달라요.':''),'bad');
+ else say(Number.isNaN(cnt)?'쌓기나무가 모두 몇 개인지 써 주세요.':'쌓기나무 수를 다시 세어 봐요. 1층·2층·3층 개수를 더하면 돼요.','bad');
+}
+function checkVol(){const n=parseInt(S.volAns,10);
+ if(n===24){S.volDone=true;S.stage='menu';say('맞아요! 한 층에 4×3=12개, 2층이니까 24개. 받침의 부피는 24cm³예요.','ok');return}
+ if(Number.isNaN(n)){say('숫자를 써 주세요.','info');return}
+ wrong('vol',String(n));
+ say(n===12?'한 층만 셌어요. 몇 층까지 채웠나요?':n===9?'길이를 더하면 안 돼요. 상자가 몇 개 들어갔는지 세어 봐요.':S.tries.vol>=2?'한 층에 가로 4개 × 세로 3개, 그런 층이 2개예요.':'1cm³ 블록이 모두 몇 개 들어갔는지 생각해 봐요.','bad');
+}
+function act(a,arg){
+ if(a!=='reset')resetArmed=false;
+ switch(a){
+  case'accept':S.accepted=true;S.stage='menu';say('','');break;
+  case'go':S.stage=arg;say('','');badL=[];break;
+  case'mode':S.mode=arg;break;
+  case'cell':{const i=+arg;if(S.mode==='add')addCube(i);else if(S.heights[i]>0){S.heights[i]--;towerEdited()}break}
+  case'clear':if(S.heights.some(Boolean)){S.heights=Array(9).fill(0);towerEdited()}break;
+  case'checkViews':checkViews();break;
+  case'lay':{const[k,i]=arg.split('-').map(Number);S.layers[k][i]^=1;break}
+  case'rebuild':S.stage='views';say('탑을 바꾸면 층별 칠하기가 새로 시작돼요.','info');break;
+  case'checkLayers':checkLayers();break;
+  case'vlayer':S.volLayer=+arg;break;
+  case'vcell':placeVol(+arg,true);break;
+  case'checkVol':checkVol();break;
+  case'return':S.returned=true;say('','');
+   if(S.viewsDone&&S.volDone)postVillage('workbench:complete');
+   postVillage('workbench:return');
+   break;
+  case'reset':if(!resetArmed){resetArmed=true;setTimeout(()=>{if(resetArmed){resetArmed=false;render()}},3000);break}
+   resetArmed=false;S=defState();try{localStorage.removeItem(KEY)}catch(e){}say('처음부터 시작해요.','info');break;
+ }
+ render();
+}
+side.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&!b.disabled)act(b.dataset.act,b.dataset.arg)});
+side.addEventListener('input',e=>{const k=e.target.dataset.in;if(!k)return;const v=e.target.value.replace(/\D/g,'').slice(0,4);if(v!==e.target.value)e.target.value=v;S[k]=v;save()});
+side.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const k=e.target.dataset&&e.target.dataset.in;if(k==='count')act('checkLayers');if(k==='volAns')act('checkVol')});
+
+function bindDrag(src){
+ src.addEventListener('pointerdown',e=>{e.preventDefault();const g=document.createElement('div');g.className='ghost';document.body.appendChild(g);
+  const mv=ev=>{g.style.left=ev.clientX+'px';g.style.top=ev.clientY+'px'};mv(e);
+  const up=ev=>{window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);g.remove();
+   if(ev.type!=='pointerup')return;const el=document.elementFromPoint(ev.clientX,ev.clientY),t=el&&el.closest('[data-drop]');if(!t)return;
+   resetArmed=false;if(t.dataset.drop==='cell')addCube(+t.dataset.arg);else placeVol(+t.dataset.arg,false);render()};
+  window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up)});
+}
+
+// ---------- 그리기 ----------
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');let CW=1,CH=1;
+function resize(){const r=cv.parentElement.getBoundingClientRect(),d=Math.min(2,window.devicePixelRatio||1);CW=Math.max(1,r.width);CH=Math.max(1,r.height);cv.width=Math.round(CW*d);cv.height=Math.round(CH*d);ctx.setTransform(d,0,0,d,0,0);draw(performance.now())}
+if(window.ResizeObserver)new ResizeObserver(resize).observe(cv.parentElement);else window.addEventListener('resize',resize);
+function shade(hex,f){const n=parseInt(hex.slice(1),16),c=[n>>16,(n>>8)&255,n&255].map(v=>Math.max(0,Math.min(255,Math.round(v*f))));return `rgb(${c})`}
+function isoFit(W,D,H,r,pad){const s=Math.min(r.w*pad/((W+D)*0.87),r.h*pad/((W+D)*0.5+H)),ox=r.x+r.w/2-(W-D)*0.87*s/2,oy=r.y+r.h/2-((W+D)*0.5*s-H*s)/2;return{s,P:(x,y,z)=>[ox+(x-y)*0.87*s,oy+(x+y)*0.5*s-z*s]}}
+function poly(pts,fill,stroke,lw){ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw||1;ctx.stroke()}}
+function line(a,b,col,lw,dash){ctx.setLineDash(dash||[]);ctx.strokeStyle=col;ctx.lineWidth=lw||1;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();ctx.setLineDash([])}
+function label(t,x,y,col,size,align){ctx.font=`700 ${size||15}px "Malgun Gothic","Apple SD Gothic Neo",sans-serif`;ctx.textAlign=align||'center';ctx.textBaseline='middle';ctx.lineWidth=4;ctx.strokeStyle='rgba(8,14,30,.85)';ctx.strokeText(t,x,y);ctx.fillStyle=col||'#f5f1e4';ctx.fillText(t,x,y)}
+function drawCubes(cubes,iso){const{P}=iso;
+ cubes.slice().sort((a,b)=>(a.x+a.y+a.z)-(b.x+b.y+b.z)).forEach(({x,y,z,color})=>{const st='rgba(40,25,0,.55)';
+  poly([P(x,y,z+1),P(x+1,y,z+1),P(x+1,y+1,z+1),P(x,y+1,z+1)],shade(color,1.08),st);
+  poly([P(x,y+1,z+1),P(x+1,y+1,z+1),P(x+1,y+1,z),P(x,y+1,z)],shade(color,.86),st);
+  poly([P(x+1,y,z+1),P(x+1,y+1,z+1),P(x+1,y+1,z),P(x+1,y,z)],shade(color,.68),st)})}
+function floorGrid(iso,W,D){const{P}=iso;for(let x=0;x<=W;x++)line(P(x,0,0),P(x,D,0),'rgba(160,190,240,.3)');for(let y=0;y<=D;y++)line(P(0,y,0),P(W,y,0),'rgba(160,190,240,.3)')}
+const TOWER=['#f7dc8a','#f2c14e','#e39b2d'];
+function towerCubes(ox,oz){const c=[];for(let y=0;y<3;y++)for(let x=0;x<3;x++)for(let z=0;z<S.heights[y*3+x];z++)c.push({x:x+ox,y,z:z+oz,color:TOWER[z]});return c}
+function baseCubes(full){const c=[];for(let z=0;z<2;z++)for(let i=0;i<12;i++)if(full||S.vol[z][i])c.push({x:i%4,y:Math.floor(i/4),z,color:z?'#bfe3ff':'#9fd3ff'});return c}
+function bgDark(){const g=ctx.createLinearGradient(0,0,0,CH);g.addColorStop(0,'#0c1730');g.addColorStop(1,'#1b2c52');ctx.fillStyle=g;ctx.fillRect(0,0,CW,CH)}
+function drawBuild(){bgDark();const iso=isoFit(3,3,3,{x:0,y:0,w:CW,h:CH},0.66),{P}=iso;floorGrid(iso,3,3);drawCubes(towerCubes(0,0),iso);
+ const a=P(1.5,4.0,0),b=P(4.1,1.5,0);label('앞',a[0],a[1],'#ffd36b',17);label('옆(오른쪽)',b[0],b[1],'#ffd36b',17);label(S.stage==='layers'?'내가 쌓은 탑 · 층별로 칠해요':'내가 쌓는 탑',16,22,'#f5f1e4',16,'left')}
+function drawVol(){bgDark();const W=4,D=3,H=2,iso=isoFit(W,D,H,{x:0,y:0,w:CW,h:CH},0.66),{P}=iso;floorGrid(iso,W,D);
+ const hid='rgba(200,215,245,.5)';line(P(0,0,0),P(W,0,0),hid,1.5,[5,5]);line(P(0,0,0),P(0,D,0),hid,1.5,[5,5]);line(P(0,0,0),P(0,0,H),hid,1.5,[5,5]);
+ drawCubes(baseCubes(false),iso);
+ const vis='rgba(255,236,170,.9)';[[P(0,0,H),P(W,0,H)],[P(W,0,H),P(W,D,H)],[P(W,D,H),P(0,D,H)],[P(0,D,H),P(0,0,H)],[P(0,D,0),P(0,D,H)],[P(W,D,0),P(W,D,H)],[P(W,0,0),P(W,0,H)],[P(0,D,0),P(W,D,0)],[P(W,0,0),P(W,D,0)]].forEach(([a,b])=>line(a,b,vis,2));
+ const a=P(2,D+0.8,0),b=P(W+0.9,1.5,0),c=P(W,0,1);label('가로 4cm',a[0],a[1],'#ffd36b',16);label('세로 3cm',b[0],b[1],'#ffd36b',16);label('높이 2cm',c[0]+iso.s*0.7,c[1],'#ffd36b',16);
+ label(`받침 채우기 · ${S.volLayer+1}층`,16,22,'#f5f1e4',16,'left')}
+const STARS=Array.from({length:70},(_,i)=>({x:(i*97.3%100)/100,y:(i*53.7%100)/100,r:(i%3)*0.5+0.6,p:i}));
+const SNOW=Array.from({length:55},(_,i)=>({x:(i*61.7%100)/100,y:(i*37.1%100)/100,v:0.05+(i%5)*0.02,r:1+(i%3)}));
+let lastT=0;
+function character(x,y,r,col,name){ctx.fillStyle='rgba(0,0,0,.18)';ctx.beginPath();ctx.ellipse(x,y+r*0.95,r*0.9,r*0.25,0,0,7);ctx.fill();
+ ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x-r*.35,y-r*.15,r*.24,0,7);ctx.arc(x+r*.35,y-r*.15,r*.24,0,7);ctx.fill();
+ ctx.fillStyle='#1a1a2a';ctx.beginPath();ctx.arc(x-r*.32,y-r*.12,r*.11,0,7);ctx.arc(x+r*.38,y-r*.12,r*.11,0,7);ctx.fill();ctx.fillStyle='#e55a6b';ctx.fillRect(x-r*.6,y+r*.42,r*1.2,r*.18);label(name,x,y-r-12,'#ffd36b',14)}
+function house(x,y,w){ctx.fillStyle='#c98a5a';ctx.fillRect(x,y-w*.7,w,w*.7);ctx.fillStyle='#f4f6fb';ctx.beginPath();ctx.moveTo(x-w*.12,y-w*.68);ctx.lineTo(x+w/2,y-w*1.15);ctx.lineTo(x+w*1.12,y-w*.68);ctx.closePath();ctx.fill();ctx.fillStyle='#ffe28a';ctx.fillRect(x+w*.2,y-w*.5,w*.22,w*.2);ctx.fillRect(x+w*.58,y-w*.5,w*.22,w*.2)}
+function drawVillage(t){const dt=Math.min(0.05,Math.max(0,(t-lastT)/1000));lastT=t;
+ const g=ctx.createLinearGradient(0,0,0,CH);g.addColorStop(0,'#081128');g.addColorStop(1,'#2a4473');ctx.fillStyle=g;ctx.fillRect(0,0,CW,CH);
+ STARS.forEach(s=>{ctx.globalAlpha=.35+.65*(.5+.5*Math.sin(t/700+s.p));ctx.fillStyle='#fff6d6';ctx.beginPath();ctx.arc(s.x*CW,s.y*CH*0.5,s.r,0,7);ctx.fill()});ctx.globalAlpha=1;
+ const m=Math.min(CW,CH);ctx.fillStyle='#fff3c4';ctx.beginPath();ctx.arc(CW*.87,CH*.13,m*.05,0,7);ctx.fill();
+ const sy=CH*.74;ctx.fillStyle='#112a52';ctx.fillRect(0,sy,CW,CH-sy);
+ for(let i=0;i<4;i++){const yy=sy+12+i*14;ctx.strokeStyle='rgba(255,240,200,.22)';ctx.lineWidth=2;ctx.beginPath();for(let x=0;x<=CW;x+=12){const yv=yy+Math.sin(x/30+t/600+i)*2;x?ctx.lineTo(x,yv):ctx.moveTo(x,yv)}ctx.stroke()}
+ ctx.fillStyle='#e8eef9';ctx.beginPath();ctx.moveTo(0,CH*.6);ctx.quadraticCurveTo(CW*.38,CH*.5,CW*.74,CH*.66);ctx.lineTo(CW*.8,sy+4);ctx.lineTo(0,sy+4);ctx.closePath();ctx.fill();
+ ctx.fillStyle='#7a5a3c';ctx.fillRect(CW*.76,sy-3,CW*.2,8);for(let i=0;i<4;i++)ctx.fillRect(CW*(.78+i*.05),sy+5,5,16);
+ house(CW*.04,CH*.66,m*.11);house(CW*.66,CH*.69,m*.09);
+ const r={x:CW*.2,y:CH*.06,w:CW*.46,h:CH*.62};
+ const showT=S.viewsDone&&S.stage==='village',showB=S.volDone&&S.stage==='village';
+ if(showT||showB){const H=(showB?2:0)+(showT?3:0),iso=isoFit(4,3,H,r,0.9),{P}=iso;
+  const c0=P(2,1.5,0);ctx.fillStyle='rgba(30,40,70,.18)';ctx.beginPath();ctx.ellipse(c0[0],c0[1],iso.s*3.2,iso.s*1.2,0,0,7);ctx.fill();
+  drawCubes([...(showB?baseCubes(true):[]),...(showT?towerCubes(0.5,showB?2:0):[])],iso);
+  const top=P(0.5,0,H+1.4);label('별빛 전망대',top[0],top[1],'#fff4b0',16)}
+ else{const iso=isoFit(4,3,1,r,0.6),{P}=iso;ctx.setLineDash([6,6]);poly([P(0,0,0),P(4,0,0),P(4,3,0),P(0,3,0)],null,'rgba(70,90,140,.8)',2);ctx.setLineDash([]);const c=P(2,1.5,0);label('전망대 자리',c[0],c[1],'#5a6f9c',15)}
+ character(CW*.13,CH*.6,m*.05,'#9ec7a2','포리');
+ SNOW.forEach(s=>{s.y+=s.v*dt;if(s.y>1)s.y-=1;ctx.fillStyle='rgba(255,255,255,.85)';ctx.beginPath();ctx.arc(s.x*CW+Math.sin(t/900+s.y*9)*6,s.y*CH,s.r,0,7);ctx.fill()});
+ const bx=CW*.55+Math.sin(t/1100)*CW*.16,by=CH*.3+Math.sin(t/700)*CH*.06,rg=ctx.createRadialGradient(bx,by,0,bx,by,18);rg.addColorStop(0,'rgba(255,250,170,1)');rg.addColorStop(1,'rgba(255,250,170,0)');ctx.fillStyle=rg;ctx.beginPath();ctx.arc(bx,by,18,0,7);ctx.fill();label('반디',bx,by-22,'#fff4b0',13)}
+function draw(t){ctx.clearRect(0,0,CW,CH);if(S.stage==='views'||S.stage==='layers')drawBuild();else if(S.stage==='volume')drawVol();else drawVillage(t||0)}
+let raf=0;
+function loop(t){draw(t);raf=requestAnimationFrame(loop)}
+function ensureLoop(){const anim=['intro','menu','village'].includes(S.stage);if(anim&&!raf)raf=requestAnimationFrame(loop);if(!anim&&raf){cancelAnimationFrame(raf);raf=0}}
+
+// 자체 점검: 기준 모양과 다른 정답 하나가 모두 통과해야 함
+console.assert(viewsMatch(T)&&viewsMatch([1,1,0,3,2,0,2,1,1])&&!viewsMatch([1,1,0,3,1,0,1,1,1]),'views self-check');
+window.BandiStarlightObservatory={getResult:result};
+resize();render();
+})();
+</script>
+</body>
+</html>

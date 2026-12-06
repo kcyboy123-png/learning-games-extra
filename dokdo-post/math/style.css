@@ -280,3 +280,10 @@ svg .fold-face.overlap { fill: #e97b6b !important; }
 .summary-box, .dialog { animation: pop .22s ease-out; }
 .app.reduce-motion *, .app.reduce-motion *::before { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+.parcel-preview > svg{background:radial-gradient(ellipse at 42% 34%,#fffdf5,#f3ecdb);border-color:#b7a184;border-radius:12px}
+.parcel-preview .fold-face{stroke:#755337;stroke-width:1.35;stroke-linejoin:round}
+.parcel-preview .paper-grain{display:initial}
+.parcel-preview input[type=range]{accent-color:#8d592c}
+
+.parcel-view-tools{min-height:44px;display:grid;place-items:center}.parcel-view-tools button{min-height:44px}.parcel-view-tools [hidden]{display:none}

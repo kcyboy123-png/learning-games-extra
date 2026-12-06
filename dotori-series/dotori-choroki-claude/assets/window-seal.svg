@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 76">
+ <defs>
+  <linearGradient id="sky" x2=".16" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#d7eeeb"/><stop offset="1" stop-color="#fff3d4"/></linearGradient>
+  <linearGradient id="wing" x2=".65" y2="1"><stop stop-color="#fff1af"/><stop offset=".56" stop-color="#f2b966"/><stop offset="1" stop-color="#c98756"/></linearGradient>
+  <g id="half" stroke="#514a3d" stroke-width="1.2" stroke-linejoin="round">
+   <path d="M32 31 23 23H9l4.5 15L32 42l-14 9 4.5 6L32 51Z" fill="url(#wing)"/>
+   <path d="m9 23 14 0 9 8-11 3Z" fill="#fce2a1"/>
+   <path d="M13.5 38 21 34l11 8Z" fill="#9dcabb"/>
+   <path d="m18 51 14-9-5 10-4.5 5Z" fill="#81b9b1"/>
+  </g>
+ </defs>
+ <path d="M3 72V32a29 29 0 0 1 58 0v40Z" fill="#d8c299" stroke="#78664e" stroke-width="2"/>
+ <path d="M7 68V32a25 25 0 0 1 50 0v36Z" fill="url(#sky)" stroke="#796e58"/>
+ <path d="M32 8v57" stroke="#688580" stroke-width="1.2" stroke-dasharray="2 2"/>
+ <use href="#half"/><use href="#half" transform="translate(64) scale(-1 1)"/>
+ <path d="M32 28v25" stroke="#444b42" stroke-width="2.1" stroke-linecap="round"/>
+ <path d="M12 64h40" stroke="#97b7a6"/>
+</svg>

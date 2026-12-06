@@ -1,0 +1,3215 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>솔이의 두 겹 햇빛천 · 노을 미술골목</title>
+<style>
+  :root {
+    --bg-deep: #1a1625;
+    --bg-mid: #241e33;
+    --panel-bg: #2a233b;
+    --panel-soft: #332b47;
+    --border-soft: rgba(255, 224, 196, 0.16);
+    --border-strong: rgba(255, 196, 152, 0.34);
+    --text-main: #fbf5ee;
+    --text-sub: #d7cbe4;
+    --text-muted: #aba0bc;
+    --coral: #f27a58;
+    --coral-soft: rgba(242, 122, 88, 0.2);
+    --teal: #3cc6bd;
+    --teal-soft: rgba(60, 198, 189, 0.2);
+    --mint: #6be5b8;
+    --mint-soft: rgba(107, 229, 184, 0.18);
+    --gold: #ffcb6b;
+    --gold-soft: rgba(255, 203, 107, 0.18);
+    --warn: #ff8e72;
+    --warn-bg: rgba(255, 142, 114, 0.16);
+    --radius-lg: 18px;
+    --radius-md: 12px;
+    --radius-sm: 10px;
+    --shadow-card: 0 10px 28px rgba(8, 5, 16, 0.38);
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: radial-gradient(circle at 22% 18%, #352742 0%, #1d172a 58%, #15111f 100%);
+    color: var(--text-main);
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", -apple-system, BlinkMacSystemFont, sans-serif;
+    line-height: 1.45;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .app {
+    width: 100%;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  }
+
+  .topbar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 14px;
+    background: rgba(24, 19, 36, 0.88);
+    border-bottom: 1px solid var(--border-soft);
+    min-height: 54px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .neon-tag {
+    flex: 0 0 auto;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--mint);
+    border: 1px solid rgba(107, 229, 184, 0.45);
+    background: rgba(107, 229, 184, 0.1);
+    box-shadow: 0 0 10px rgba(107, 229, 184, 0.18);
+    padding: 3px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .title-wrap {
+    min-width: 0;
+  }
+
+  .app-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--text-main);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .app-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .icon-btn {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 11px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-soft);
+    background: var(--panel-soft);
+    color: var(--text-main);
+    font-size: 13px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    cursor: pointer;
+    transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+  }
+
+  .icon-btn:hover:not(:disabled) {
+    background: #3e3456;
+    border-color: var(--border-strong);
+  }
+
+  .icon-btn:active:not(:disabled) {
+    transform: scale(0.96);
+  }
+
+  .icon-btn:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+  }
+
+  .icon-btn .btn-label {
+    white-space: nowrap;
+  }
+
+  .main-stage {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: row;
+    gap: 12px;
+    padding: 12px;
+  }
+
+  .canvas-card {
+    flex: 1 1 62%;
+    min-width: 0;
+    min-height: 0;
+    position: relative;
+    border-radius: var(--radius-lg);
+    background: #1d182b;
+    border: 1px solid var(--border-soft);
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+    display: flex;
+  }
+
+  #gameCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+    cursor: pointer;
+  }
+
+  .canvas-toast {
+    position: absolute;
+    left: 50%;
+    bottom: 12px;
+    transform: translateX(-50%) translateY(14px);
+    background: rgba(24, 19, 36, 0.92);
+    border: 1px solid rgba(107, 229, 184, 0.45);
+    color: var(--text-main);
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease, transform 0.22s ease;
+    max-width: calc(100% - 24px);
+    text-align: center;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    z-index: 4;
+  }
+
+  .canvas-toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .save-pill {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-sub);
+    background: rgba(26, 21, 38, 0.78);
+    border: 1px solid var(--border-soft);
+    padding: 4px 9px;
+    border-radius: 999px;
+    pointer-events: none;
+    z-index: 3;
+  }
+
+  .side-panel {
+    flex: 0 0 370px;
+    max-width: 420px;
+    min-width: 300px;
+    min-height: 0;
+    border-radius: var(--radius-lg);
+    background: var(--panel-bg);
+    border: 1px solid var(--border-soft);
+    box-shadow: var(--shadow-card);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .step-bar {
+    flex: 0 0 auto;
+    padding: 12px 14px 10px;
+    border-bottom: 1px solid var(--border-soft);
+    background: rgba(20, 16, 30, 0.32);
+  }
+
+  .step-dots {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+
+  .step-dot {
+    flex: 1;
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    transition: background 0.25s ease;
+  }
+
+  .step-dot.done {
+    background: var(--mint);
+  }
+
+  .step-dot.active {
+    background: var(--gold);
+    box-shadow: 0 0 8px rgba(255, 203, 107, 0.45);
+  }
+
+  .step-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--text-muted);
+    font-weight: 700;
+  }
+
+  .step-badge {
+    color: var(--gold);
+  }
+
+  .panel-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .mission-title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--text-main);
+    letter-spacing: -0.01em;
+  }
+
+  .mission-desc {
+    margin: 0;
+    font-size: 14px;
+    color: var(--text-sub);
+  }
+
+  .cond-box {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .cond-chip {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--border-soft);
+    color: var(--text-main);
+  }
+
+  .cond-chip.coral {
+    background: var(--coral-soft);
+    border-color: rgba(242, 122, 88, 0.45);
+    color: #ffd3c4;
+  }
+
+  .cond-chip.teal {
+    background: var(--teal-soft);
+    border-color: rgba(60, 198, 189, 0.45);
+    color: #c5f7f3;
+  }
+
+  .cond-chip.mint {
+    background: var(--mint-soft);
+    border-color: rgba(107, 229, 184, 0.45);
+    color: #d6ffef;
+  }
+
+  .control-box {
+    background: rgba(19, 15, 30, 0.42);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-md);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .control-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .control-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-sub);
+  }
+
+  .big-readout {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--gold);
+  }
+
+  .stepper-group {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+
+  .stepper-group.cols-5 {
+    grid-template-columns: repeat(5, 1fr);
+  }
+
+  .snap-btn {
+    min-height: 44px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-soft);
+    background: var(--panel-soft);
+    color: var(--text-main);
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+  }
+
+  .snap-btn:active {
+    transform: scale(0.96);
+  }
+
+  .snap-btn.selected-coral {
+    background: rgba(242, 122, 88, 0.34);
+    border-color: var(--coral);
+    color: #fff;
+    box-shadow: 0 0 0 2px rgba(242, 122, 88, 0.22);
+  }
+
+  .snap-btn.selected-teal {
+    background: rgba(60, 198, 189, 0.32);
+    border-color: var(--teal);
+    color: #fff;
+    box-shadow: 0 0 0 2px rgba(60, 198, 189, 0.22);
+  }
+
+  .eq-stage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 8px 4px;
+    flex-wrap: wrap;
+  }
+
+  .frac-static {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    font-weight: 800;
+    font-size: 18px;
+    line-height: 1.1;
+    min-width: 28px;
+  }
+
+  .frac-static .f-bar {
+    width: 100%;
+    height: 2px;
+    background: var(--text-sub);
+    margin: 3px 0;
+  }
+
+  .frac-op {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--text-muted);
+  }
+
+  .frac-editor {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .frac-slot-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .mini-step {
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-soft);
+    background: var(--panel-soft);
+    color: var(--text-main);
+    font-size: 20px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .mini-step:active {
+    transform: scale(0.95);
+  }
+
+  .frac-box {
+    width: 56px;
+    height: 44px;
+    border-radius: var(--radius-sm);
+    border: 2px solid var(--border-strong);
+    background: #1d172c;
+    color: var(--gold);
+    font-size: 20px;
+    font-weight: 800;
+    text-align: center;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+
+  .frac-box.focused {
+    border-color: var(--mint);
+    box-shadow: 0 0 0 3px rgba(107, 229, 184, 0.22);
+  }
+
+  .frac-edit-bar {
+    width: 150px;
+    height: 3px;
+    border-radius: 999px;
+    background: var(--text-main);
+  }
+
+  .quick-nums {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 5px;
+  }
+
+  .qnum-btn {
+    min-height: 44px;
+    border-radius: 8px;
+    border: 1px solid var(--border-soft);
+    background: var(--panel-soft);
+    color: var(--text-main);
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .qnum-btn:active {
+    transform: scale(0.95);
+  }
+
+  .choice-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .choice-btn {
+    width: 100%;
+    min-height: 52px;
+    text-align: left;
+    padding: 11px 13px;
+    border-radius: var(--radius-md);
+    border: 1.5px solid var(--border-soft);
+    background: var(--panel-soft);
+    color: var(--text-main);
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.4;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+  }
+
+  .choice-btn:active {
+    transform: scale(0.99);
+  }
+
+  .choice-btn.selected {
+    border-color: var(--mint);
+    background: rgba(107, 229, 184, 0.16);
+  }
+
+  .clue-box {
+    border-radius: var(--radius-md);
+    padding: 11px 12px;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.45;
+    border: 1px solid var(--border-soft);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text-sub);
+  }
+
+  .clue-box.warn {
+    background: var(--warn-bg);
+    border-color: rgba(255, 142, 114, 0.52);
+    color: #ffe2d9;
+  }
+
+  .clue-box.ok {
+    background: var(--mint-soft);
+    border-color: rgba(107, 229, 184, 0.48);
+    color: #dcfff2;
+  }
+
+  .clue-box.hint {
+    background: var(--gold-soft);
+    border-color: rgba(255, 203, 107, 0.45);
+    color: #fff2d1;
+  }
+
+  .hint-toggle {
+    align-self: flex-start;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: var(--radius-sm);
+    border: 1px dashed rgba(255, 203, 107, 0.48);
+    background: transparent;
+    color: var(--gold);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .result-banner {
+    background: linear-gradient(135deg, rgba(107, 229, 184, 0.16), rgba(255, 203, 107, 0.12));
+    border: 1px solid rgba(107, 229, 184, 0.42);
+    border-radius: var(--radius-md);
+    padding: 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .medal-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .medal-title {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--gold);
+  }
+
+  .formula-pill {
+    display: inline-block;
+    align-self: flex-start;
+    font-size: 16px;
+    font-weight: 800;
+    color: #fff;
+    background: rgba(20, 16, 30, 0.56);
+    border: 1px solid rgba(255, 203, 107, 0.4);
+    padding: 6px 12px;
+    border-radius: 10px;
+  }
+
+  .panel-footer {
+    flex: 0 0 auto;
+    padding: 10px 14px 12px;
+    border-top: 1px solid var(--border-soft);
+    background: rgba(18, 14, 28, 0.46);
+    display: flex;
+    gap: 8px;
+  }
+
+  .primary-btn {
+    flex: 1 1 auto;
+    min-height: 48px;
+    border-radius: var(--radius-md);
+    border: none;
+    background: linear-gradient(135deg, #56d9a8 0%, #36b8a0 100%);
+    color: #0f241f;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(54, 184, 160, 0.28);
+    transition: transform 0.12s ease, filter 0.15s ease, opacity 0.15s ease;
+  }
+
+  .primary-btn:hover:not(:disabled) {
+    filter: brightness(1.06);
+  }
+
+  .primary-btn:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+
+  .primary-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .secondary-btn {
+    flex: 0 0 auto;
+    min-height: 48px;
+    min-width: 48px;
+    padding: 0 14px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-soft);
+    background: var(--panel-soft);
+    color: var(--text-main);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .secondary-btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  .secondary-btn:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+  }
+
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(10, 7, 18, 0.72);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 30;
+  }
+
+  .modal-backdrop.open {
+    display: flex;
+  }
+
+  .modal-card {
+    width: 100%;
+    max-width: 340px;
+    background: var(--panel-bg);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    padding: 18px;
+    box-shadow: var(--shadow-card);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .modal-title {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 800;
+  }
+
+  .modal-text {
+    margin: 0;
+    font-size: 14px;
+    color: var(--text-sub);
+  }
+
+  .modal-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 4px;
+  }
+
+  @media (max-width: 820px), (orientation: portrait) and (max-aspect-ratio: 105/100) {
+    .main-stage {
+      flex-direction: column;
+      padding: 8px;
+      gap: 8px;
+    }
+
+    .canvas-card {
+      flex: 1 1 52%;
+      min-height: 220px;
+    }
+
+    .side-panel {
+      flex: 0 1 48%;
+      width: 100%;
+      max-width: none;
+      min-width: 0;
+    }
+
+    .topbar {
+      padding: 6px 10px;
+      min-height: 50px;
+    }
+
+    .app-title {
+      font-size: 14.5px;
+    }
+
+    .app-sub {
+      display: none;
+    }
+
+    .icon-btn .btn-label {
+      display: none;
+    }
+
+    .panel-body {
+      padding: 10px 12px;
+      gap: 9px;
+    }
+
+    .mission-title {
+      font-size: 16px;
+    }
+
+    .mission-desc {
+      font-size: 13px;
+    }
+
+    .step-bar {
+      padding: 8px 12px 7px;
+    }
+
+    .panel-footer {
+      padding: 8px 12px 10px;
+    }
+  }
+
+  @media (orientation: landscape) and (max-height: 500px) {
+    .topbar {
+      padding: 4px 10px;
+      min-height: 44px;
+    }
+    .app-sub {
+      display: none;
+    }
+    .main-stage {
+      padding: 6px 8px;
+      gap: 8px;
+    }
+    .side-panel {
+      flex: 0 0 310px;
+      min-width: 270px;
+    }
+    .panel-body {
+      padding: 9px 10px;
+      gap: 7px;
+    }
+    .mission-title {
+      font-size: 15px;
+    }
+    .step-bar {
+      padding: 7px 10px 6px;
+    }
+    .panel-footer {
+      padding: 7px 10px;
+    }
+    .primary-btn, .secondary-btn {
+      min-height: 44px;
+    }
+  }
+button { touch-action: manipulation; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <span class="neon-tag">노을 미술골목</span>
+      <div class="title-wrap">
+        <h1 class="app-title">솔이의 두 겹 햇빛천</h1>
+        <div class="app-sub">5학년 2학기 분수의 곱셈 · 초록이 1편</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button type="button" class="icon-btn" id="btnUndo" aria-label="되돌리기" title="되돌리기 (Ctrl+Z)">
+        <span aria-hidden="true">↶</span><span class="btn-label">되돌리기</span>
+      </button>
+      <button type="button" class="icon-btn" id="btnSound" aria-label="소리 켜기 또는 끄기" title="소리 켜기/끄기">
+        <span id="soundIcon" aria-hidden="true">🔊</span><span class="btn-label" id="soundText">소리</span>
+      </button>
+      <button type="button" class="icon-btn" id="btnReset" aria-label="처음부터 다시하기" title="처음부터">
+        <span aria-hidden="true">↻</span><span class="btn-label">처음</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="main-stage">
+    <section class="canvas-card" aria-label="햇빛천 작업 창문">
+      <canvas id="gameCanvas"></canvas>
+      <div class="save-pill" id="savePill">자동 저장</div>
+      <div class="canvas-toast" id="canvasToast" role="status" aria-live="polite"></div>
+    </section>
+
+    <aside class="side-panel" aria-label="학습 미션 안내">
+      <div class="step-bar">
+        <div class="step-dots" id="stepDots"></div>
+        <div class="step-meta">
+          <span class="step-badge" id="stepBadge">단계 1 / 6</span>
+          <span id="stepSubMeta">창 전체 1</span>
+        </div>
+      </div>
+
+      <div class="panel-body" id="panelBody"></div>
+
+      <div class="panel-footer" id="panelFooter"></div>
+    </aside>
+  </main>
+</div>
+
+<div class="modal-backdrop" id="resetModal" role="dialog" aria-modal="true" aria-labelledby="resetModalTitle">
+  <div class="modal-card">
+    <h2 class="modal-title" id="resetModalTitle">처음부터 다시 할까요?</h2>
+    <p class="modal-text">지금까지 펼친 천과 고른 칸, 입력한 답을 초기화합니다.</p>
+    <div class="modal-actions">
+      <button type="button" class="secondary-btn" id="btnCancelReset" style="flex:1;">취소</button>
+      <button type="button" class="primary-btn" id="btnConfirmReset" style="flex:1; background: linear-gradient(135deg, #f27a58, #d95b43); color:#fff;">다시 시작</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================
+   * 1. 상수 및 독립 저장 설정 (다른 편과 완전히 분리된 키)
+   * ========================================================= */
+  const STORAGE_KEY = 'chorok_sunset_alley_ep1_shade_cloth_v1';
+  const SCHEMA_VERSION = 1;
+  const COLS = 3;
+  const ROWS = 4;
+  const TARGET_H = 2; // 가로 2/3
+  const TARGET_V = 3; // 세로 3/4
+  const STEPS = ['intro', 'horiz', 'vert', 'overlap', 'frac12', 'fracSimple', 'reason', 'complete'];
+  const STEP_GROUP_COUNT = 6;
+
+  const REASON_OPTIONS = [
+    {
+      id: 'correct_grid',
+      text: '창 전체 12칸 중 가로 2칸과 세로 3칸이 만나 6칸이 되기 때문이에요.'
+    },
+    {
+      id: 'wrong_add',
+      text: '가로 천과 세로 천의 분모끼리 더하고 분자끼리 더해서 구하기 때문이에요.'
+    },
+    {
+      id: 'wrong_union',
+      text: '가로 천이 덮은 8칸과 세로 천이 덮은 9칸을 모두 합치기 때문이에요.'
+    }
+  ];
+
+  const REDUCED_MOTION = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* =========================================================
+   * 2. 상태 생성 및 손상/변조 방어 검증
+   * ========================================================= */
+  function createDefaultState() {
+    return {
+      version: SCHEMA_VERSION,
+      episodeId: 'shade-cloth-5-2',
+      step: 'intro',
+      horizCols: 0,
+      vertRows: 0,
+      selectedCells: [],
+      num12: null,
+      den12: null,
+      numSimple: null,
+      denSimple: null,
+      focusedField: 'num12',
+      reasonChoice: null,
+      hintOpen: false,
+      clue: null,
+      uniqueMistakes: [],
+      soundOn: true,
+      completed: false,
+      completedAt: null,
+      inspectMsg: null,
+      undoStack: [],
+      updatedAt: Date.now()
+    };
+  }
+
+  function isValidCellKey(k) {
+    if (typeof k !== 'string') return false;
+    return /^([0-2]),([0-3])$/.test(k);
+  }
+
+  function cellKey(c, r) {
+    return c + ',' + r;
+  }
+
+  function parseCellKey(k) {
+    const parts = k.split(',');
+    return { c: Number(parts[0]), r: Number(parts[1]) };
+  }
+
+  function clampInt(val, min, max, fallback) {
+    if (typeof val !== 'number' || !Number.isFinite(val)) return fallback;
+    const n = Math.round(val);
+    if (n < min || n > max) return fallback;
+    return n;
+  }
+
+  function clampNullableInt(val, min, max) {
+    if (val === null || val === undefined || val === '') return null;
+    if (typeof val !== 'number' || !Number.isFinite(val)) return null;
+    const n = Math.round(val);
+    if (n < min || n > max) return null;
+    return n;
+  }
+
+  function getExpectedOverlapKeys(hCols, vRows) {
+    const out = [];
+    for (let r = 0; r < vRows; r++) {
+      for (let c = 0; c < hCols; c++) {
+        out.push(cellKey(c, r));
+      }
+    }
+    return out;
+  }
+
+  function sanitizeSnapshot(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const step = STEPS.includes(raw.step) ? raw.step : 'intro';
+    const horizCols = clampInt(raw.horizCols, 0, COLS, 0);
+    const vertRows = clampInt(raw.vertRows, 0, ROWS, 0);
+    const rawCells = Array.isArray(raw.selectedCells) ? raw.selectedCells : [];
+    const seen = new Set();
+    const selectedCells = [];
+    for (const k of rawCells) {
+      if (isValidCellKey(k) && !seen.has(k)) {
+        seen.add(k);
+        selectedCells.push(k);
+      }
+    }
+    const reasonIds = REASON_OPTIONS.map(o => o.id);
+    return {
+      step,
+      horizCols,
+      vertRows,
+      selectedCells,
+      num12: clampNullableInt(raw.num12, 0, 24),
+      den12: clampNullableInt(raw.den12, 0, 24),
+      numSimple: clampNullableInt(raw.numSimple, 0, 24),
+      denSimple: clampNullableInt(raw.denSimple, 0, 24),
+      reasonChoice: reasonIds.includes(raw.reasonChoice) ? raw.reasonChoice : null,
+      completed: Boolean(raw.completed)
+    };
+  }
+
+  function sanitizeState(raw) {
+    const base = createDefaultState();
+    if (!raw || typeof raw !== 'object') return base;
+
+    const snap = sanitizeSnapshot(raw);
+    if (!snap) return base;
+
+    base.step = snap.step;
+    base.horizCols = snap.horizCols;
+    base.vertRows = snap.vertRows;
+    base.selectedCells = snap.selectedCells;
+    base.num12 = snap.num12;
+    base.den12 = snap.den12;
+    base.numSimple = snap.numSimple;
+    base.denSimple = snap.denSimple;
+    base.reasonChoice = snap.reasonChoice;
+    base.completed = snap.completed;
+
+    // 단계 정합성 검증 (손상/변조 기록 방어)
+    const targetKeys = getExpectedOverlapKeys(TARGET_H, TARGET_V);
+    const hasExactOverlap = targetKeys.length === base.selectedCells.length &&
+      targetKeys.every(k => base.selectedCells.includes(k));
+
+    let idx = STEPS.indexOf(base.step);
+    if (idx >= STEPS.indexOf('vert') && base.horizCols !== TARGET_H) {
+      base.step = 'horiz';
+      base.completed = false;
+    } else if (idx >= STEPS.indexOf('overlap') && base.vertRows !== TARGET_V) {
+      base.step = 'vert';
+      base.completed = false;
+    } else if (idx >= STEPS.indexOf('frac12') && !hasExactOverlap) {
+      base.step = 'overlap';
+      base.completed = false;
+    } else if (idx >= STEPS.indexOf('fracSimple') && !(base.num12 === 6 && base.den12 === 12)) {
+      base.step = 'frac12';
+      base.completed = false;
+    } else if (idx >= STEPS.indexOf('reason') && !(base.numSimple === 1 && base.denSimple === 2)) {
+      base.step = 'fracSimple';
+      base.completed = false;
+    } else if (idx >= STEPS.indexOf('complete') && base.reasonChoice !== 'correct_grid') {
+      base.step = 'reason';
+      base.completed = false;
+    }
+
+    base.completed = (base.step === 'complete');
+
+    const validFields = ['num12', 'den12', 'numSimple', 'denSimple'];
+    base.focusedField = validFields.includes(raw.focusedField) ? raw.focusedField : 'num12';
+    base.hintOpen = Boolean(raw.hintOpen);
+    base.soundOn = raw.soundOn === undefined ? true : Boolean(raw.soundOn);
+
+    if (Array.isArray(raw.uniqueMistakes)) {
+      const mSet = new Set();
+      for (const m of raw.uniqueMistakes) {
+        if (typeof m === 'string' && m.length > 0 && m.length <= 64) {
+          mSet.add(m);
+        }
+      }
+      base.uniqueMistakes = Array.from(mSet).slice(0, 40);
+    }
+
+    if (Array.isArray(raw.undoStack)) {
+      const cleaned = [];
+      for (const item of raw.undoStack.slice(-25)) {
+        const s = sanitizeSnapshot(item);
+        if (s) cleaned.push(s);
+      }
+      base.undoStack = cleaned;
+    }
+
+    if (typeof raw.completedAt === 'number' && Number.isFinite(raw.completedAt)) {
+      base.completedAt = raw.completedAt;
+    }
+    if (typeof raw.updatedAt === 'number' && Number.isFinite(raw.updatedAt)) {
+      base.updatedAt = raw.updatedAt;
+    }
+    return base;
+  }
+
+  /* =========================================================
+   * 3. 독립 저장 입출력 (안전 예외 처리)
+   * ========================================================= */
+  function loadSavedState() {
+    try {
+      const rawText = window.localStorage.getItem(STORAGE_KEY);
+      if (!rawText) return { state: createDefaultState(), restored: false };
+      const parsed = JSON.parse(rawText);
+      const clean = sanitizeState(parsed);
+      const isNonDefault = clean.step !== 'intro' || clean.horizCols > 0 || clean.vertRows > 0 || clean.selectedCells.length > 0;
+      return { state: clean, restored: isNonDefault };
+    } catch (_) {
+      return { state: createDefaultState(), restored: false };
+    }
+  }
+
+  function saveStateNow() {
+    state.updatedAt = Date.now();
+    const payload = {
+      version: SCHEMA_VERSION,
+      episodeId: state.episodeId,
+      step: state.step,
+      horizCols: state.horizCols,
+      vertRows: state.vertRows,
+      selectedCells: state.selectedCells,
+      num12: state.num12,
+      den12: state.den12,
+      numSimple: state.numSimple,
+      denSimple: state.denSimple,
+      focusedField: state.focusedField,
+      reasonChoice: state.reasonChoice,
+      hintOpen: state.hintOpen,
+      uniqueMistakes: state.uniqueMistakes,
+      soundOn: state.soundOn,
+      completed: state.completed,
+      completedAt: state.completedAt,
+      undoStack: state.undoStack.slice(-25),
+      updatedAt: state.updatedAt
+    };
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      updateSavePill('자동 저장됨');
+    } catch (_) {
+      updateSavePill('임시 진행 중');
+    }
+  }
+
+  function updateSavePill(text) {
+    const pill = document.getElementById('savePill');
+    if (pill) pill.textContent = text;
+  }
+
+  /* =========================================================
+   * 4. Web Audio API 합성 효과음 (외부 자산 0개)
+   * ========================================================= */
+  let audioCtx = null;
+
+  function ensureAudio() {
+    if (!state.soundOn) return null;
+    try {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return null;
+        audioCtx = new Ctx();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function playTone(freq, duration, type, gainVal, delay) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime + (delay || 0);
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(gainVal || 0.08, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + duration + 0.02);
+  }
+
+  function playClothSound(stepVal) {
+    playTone(280 + stepVal * 55, 0.11, 'triangle', 0.07, 0);
+  }
+
+  function playSelectSound(selected) {
+    playTone(selected ? 540 : 390, 0.1, 'sine', 0.075, 0);
+    if (selected) playTone(720, 0.11, 'sine', 0.055, 0.045);
+  }
+
+  function playClueSound() {
+    playTone(250, 0.14, 'triangle', 0.075, 0);
+    playTone(215, 0.18, 'triangle', 0.065, 0.09);
+  }
+
+  function playStepSuccess() {
+    playTone(523.25, 0.14, 'sine', 0.08, 0);
+    playTone(659.25, 0.16, 'sine', 0.08, 0.09);
+    playTone(783.99, 0.24, 'sine', 0.085, 0.18);
+  }
+
+  function playCompleteFanfare() {
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((f, i) => playTone(f, 0.28, 'sine', 0.08, i * 0.095));
+  }
+
+  /* =========================================================
+   * 5. 전역 상태 및 애니메이션 상태
+   * ========================================================= */
+  const loaded = loadSavedState();
+  let state = loaded.state;
+
+  const anim = {
+    hVisual: state.horizCols,
+    vVisual: state.vertRows,
+    dragging: null,
+    dragPointerId: null,
+    dragStartPt: null,
+    dragMoved: false,
+    dragStartSnap: null,
+    hoverCell: null,
+    wrongFlash: null, // { c, r, kind, until }
+    boundaryPulseUntil: 0,
+    clueEdgeType: null, // 'horiz_edge' | 'vert_edge' | 'both' | null
+    overlapGlowUntil: 0,
+    shadeProgress: state.completed ? 1 : 0,
+    moveProgress: state.completed ? 1 : 0,
+    celebrateStart: state.completed ? performance.now() - 2500 : 0,
+    chorokMood: state.completed ? 'happy' : 'curious',
+    moodUntil: 0,
+    dust: Array.from({ length: 18 }, (_, i) => ({
+      x: (i * 0.193 + 0.07) % 1,
+      y: (i * 0.317 + 0.13) % 1,
+      r: 1.4 + (i % 3) * 0.9,
+      sp: 0.008 + (i % 4) * 0.004,
+      ph: i * 1.1
+    }))
+  };
+
+  /* =========================================================
+   * 6. 되돌리기 스택 & 중복 오답 감점 방지
+   * ========================================================= */
+  function captureSnapshot() {
+    return {
+      step: state.step,
+      horizCols: state.horizCols,
+      vertRows: state.vertRows,
+      selectedCells: state.selectedCells.slice(),
+      num12: state.num12,
+      den12: state.den12,
+      numSimple: state.numSimple,
+      denSimple: state.denSimple,
+      reasonChoice: state.reasonChoice,
+      completed: state.completed
+    };
+  }
+
+  function snapshotsEqual(a, b) {
+    if (!a || !b) return false;
+    return a.step === b.step &&
+      a.horizCols === b.horizCols &&
+      a.vertRows === b.vertRows &&
+      a.num12 === b.num12 &&
+      a.den12 === b.den12 &&
+      a.numSimple === b.numSimple &&
+      a.denSimple === b.denSimple &&
+      a.reasonChoice === b.reasonChoice &&
+      a.completed === b.completed &&
+      a.selectedCells.length === b.selectedCells.length &&
+      a.selectedCells.every((v, i) => v === b.selectedCells[i]);
+  }
+
+  function pushUndo(customSnap) {
+    const snap = customSnap || captureSnapshot();
+    const top = state.undoStack[state.undoStack.length - 1];
+    if (!snapshotsEqual(top, snap)) {
+      state.undoStack.push(snap);
+      if (state.undoStack.length > 25) state.undoStack.shift();
+    }
+  }
+
+  function performUndo() {
+    if (state.undoStack.length === 0) return;
+    const prev = state.undoStack.pop();
+    state.step = prev.step;
+    state.horizCols = prev.horizCols;
+    state.vertRows = prev.vertRows;
+    state.selectedCells = prev.selectedCells.slice();
+    state.num12 = prev.num12;
+    state.den12 = prev.den12;
+    state.numSimple = prev.numSimple;
+    state.denSimple = prev.denSimple;
+    state.reasonChoice = prev.reasonChoice;
+    state.completed = prev.completed;
+    state.clue = null;
+    state.hintOpen = false;
+    state.inspectMsg = null;
+
+    if (!state.completed) {
+      anim.shadeProgress = 0;
+      anim.moveProgress = 0;
+      anim.chorokMood = 'curious';
+    }
+    playTone(340, 0.08, 'sine', 0.06, 0);
+    saveStateNow();
+    renderUI();
+    showToast('이전 단계로 되돌렸어요.');
+  }
+
+  function recordUniqueMistake(mistakeKey) {
+    if (!mistakeKey) return;
+    if (!state.uniqueMistakes.includes(mistakeKey)) {
+      state.uniqueMistakes.push(mistakeKey);
+    }
+  }
+
+  /* =========================================================
+   * 7. 토스트 알림
+   * ========================================================= */
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('canvasToast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      el.classList.remove('show');
+    }, 2400);
+  }
+
+  /* =========================================================
+   * 8. 단계 로직 및 오답 관찰 단서
+   * ========================================================= */
+  function startMission() {
+    pushUndo();
+    state.step = 'horiz';
+    state.clue = null;
+    state.hintOpen = false;
+    playStepSuccess();
+    saveStateNow();
+    renderUI();
+  }
+
+  function setHorizCols(val, shouldPushUndo) {
+    const next = clampInt(val, 0, COLS, state.horizCols);
+    if (next === state.horizCols) return;
+    if (shouldPushUndo) pushUndo();
+    state.horizCols = next;
+    state.clue = null;
+    playClothSound(next);
+    saveStateNow();
+    renderUI();
+  }
+
+  function setVertRows(val, shouldPushUndo) {
+    const next = clampInt(val, 0, ROWS, state.vertRows);
+    if (next === state.vertRows) return;
+    if (shouldPushUndo) pushUndo();
+    state.vertRows = next;
+    state.clue = null;
+    playClothSound(next);
+    saveStateNow();
+    renderUI();
+  }
+
+  function checkHorizStep() {
+    if (state.horizCols === TARGET_H) {
+      pushUndo();
+      state.step = 'vert';
+      state.clue = null;
+      state.hintOpen = false;
+      anim.chorokMood = 'happy';
+      anim.moodUntil = performance.now() + 1200;
+      playStepSuccess();
+      saveStateNow();
+      renderUI();
+      showToast('가로 2/3 천을 정확히 펼쳤어요!');
+    } else {
+      recordUniqueMistake('horiz:' + state.horizCols);
+      playClueSound();
+      anim.chorokMood = 'clue';
+      anim.moodUntil = performance.now() + 1600;
+      if (state.horizCols === 0) {
+        state.clue = { type: 'warn', text: '아직 가로 천을 펼치지 않았어요. 손잡이를 오른쪽으로 끌어 3칸 중 2칸을 덮어 보세요.' };
+      } else if (state.horizCols < TARGET_H) {
+        state.clue = { type: 'warn', text: '지금은 가로 ' + state.horizCols + '/3만큼 덮었어요. 2/3가 되려면 한 칸 더 펼쳐야 해요.' };
+      } else {
+        state.clue = { type: 'warn', text: '창 가로 전체 3/3을 다 덮었어요. 2/3만큼만 남도록 한 칸 왼쪽으로 줄여 보세요.' };
+      }
+      saveStateNow();
+      renderUI();
+    }
+  }
+
+  function checkVertStep() {
+    if (state.vertRows === TARGET_V) {
+      pushUndo();
+      state.step = 'overlap';
+      state.clue = null;
+      state.hintOpen = false;
+      anim.chorokMood = 'happy';
+      anim.moodUntil = performance.now() + 1200;
+      playStepSuccess();
+      saveStateNow();
+      renderUI();
+      showToast('세로 3/4 천도 펼쳤어요! 이제 겹친 칸을 찾아봐요.');
+    } else {
+      recordUniqueMistake('vert:' + state.vertRows);
+      playClueSound();
+      anim.chorokMood = 'clue';
+      anim.moodUntil = performance.now() + 1600;
+      if (state.vertRows === 0) {
+        state.clue = { type: 'warn', text: '아직 세로 천을 내리지 않았어요. 위쪽 손잡이를 아래로 끌어 4칸 중 3칸을 덮어 보세요.' };
+      } else if (state.vertRows < TARGET_V) {
+        state.clue = { type: 'warn', text: '지금은 세로 ' + state.vertRows + '/4만큼 내려왔어요. 세로 눈금 3/4까지 더 내려 보세요.' };
+      } else {
+        state.clue = { type: 'warn', text: '세로 전체 4/4를 다 덮었어요. 3/4 눈금에 맞도록 한 칸 위로 올려 보세요.' };
+      }
+      saveStateNow();
+      renderUI();
+    }
+  }
+
+  function handleCellTap(c, r) {
+    if (state.step === 'complete') {
+      const inShade = state.selectedCells.includes(cellKey(c, r));
+      if (inShade) {
+        playSelectSound(true);
+        state.inspectMsg = { type: 'ok', text: '두 겹 그늘 칸이에요. 가로 천과 세로 천이 겹쳐 솔이의 그림이 안전해요.' };
+      } else if (c < state.horizCols) {
+        playClueSound();
+        state.inspectMsg = { type: 'warn', text: '가로 천 한 겹만 있는 칸이에요. 햇빛이 비쳐 그림을 두기엔 눈부셔요.' };
+      } else if (r < state.vertRows) {
+        playClueSound();
+        state.inspectMsg = { type: 'warn', text: '세로 천 한 겹만 있는 칸이에요. 햇빛이 비쳐 그림을 두기엔 눈부셔요.' };
+      } else {
+        playClueSound();
+        state.inspectMsg = { type: 'warn', text: '천이 없는 빈 칸이에요. 노을빛이 그대로 들어와요.' };
+      }
+      renderUI();
+      return;
+    }
+
+    if (state.step !== 'overlap') return;
+
+    const k = cellKey(c, r);
+    const inH = c < state.horizCols;
+    const inV = r < state.vertRows;
+
+    if (inH && inV) {
+      pushUndo();
+      const idx = state.selectedCells.indexOf(k);
+      if (idx >= 0) {
+        state.selectedCells.splice(idx, 1);
+        playSelectSound(false);
+      } else {
+        state.selectedCells.push(k);
+        playSelectSound(true);
+      }
+      state.clue = null;
+      saveStateNow();
+      renderUI();
+    } else {
+      // 다른 칸 선택 시 겹친 곳만 다시 관찰할 단서와 시각 경계 강조
+      const kind = inH ? 'horiz_only' : (inV ? 'vert_only' : 'empty');
+      recordUniqueMistake('cell:' + kind + ':' + k);
+      playClueSound();
+      const now = performance.now();
+      anim.wrongFlash = { c, r, kind, until: now + 1350 };
+      anim.boundaryPulseUntil = now + 2200;
+      anim.clueEdgeType = kind === 'horiz_only' ? 'vert_edge' : (kind === 'vert_only' ? 'horiz_edge' : 'both');
+      anim.chorokMood = 'clue';
+      anim.moodUntil = now + 1800;
+
+      if (kind === 'horiz_only') {
+        state.clue = {
+          type: 'warn',
+          text: '여기는 가로 2/3 천만 덮인 한 겹 칸이에요. 세로 3/4 천 끝선 위쪽에서 두 천이 함께 겹친 곳만 다시 살펴보세요.'
+        };
+      } else if (kind === 'vert_only') {
+        state.clue = {
+          type: 'warn',
+          text: '여기는 세로 3/4 천만 덮인 한 겹 칸이에요. 가로 2/3 천 끝선 왼쪽에서 두 천이 함께 겹친 곳만 다시 살펴보세요.'
+        };
+      } else {
+        state.clue = {
+          type: 'warn',
+          text: '여기는 천이 닿지 않은 빈 칸이에요. 가로 줄무늬와 세로 줄무늬가 만나 짙어진 두 겹 칸만 골라 보세요.'
+        };
+      }
+      saveStateNow();
+      renderUI();
+    }
+  }
+
+  function checkOverlapStep() {
+    const targetKeys = getExpectedOverlapKeys(state.horizCols, state.vertRows);
+    const allSelected = targetKeys.every(k => state.selectedCells.includes(k)) &&
+      state.selectedCells.length === targetKeys.length;
+    if (allSelected) {
+      pushUndo();
+      state.step = 'frac12';
+      state.focusedField = 'num12';
+      state.clue = null;
+      state.hintOpen = false;
+      anim.chorokMood = 'happy';
+      anim.moodUntil = performance.now() + 1200;
+      playStepSuccess();
+      saveStateNow();
+      renderUI();
+      showToast('두 겹이 된 6칸을 모두 찾았어요!');
+    } else {
+      recordUniqueMistake('overlap_incomplete:' + state.selectedCells.length);
+      playClueSound();
+      anim.overlapGlowUntil = performance.now() + 1800;
+      anim.clueEdgeType = 'both';
+      anim.chorokMood = 'clue';
+      anim.moodUntil = performance.now() + 1600;
+      if (state.selectedCells.length === 0) {
+        state.clue = { type: 'warn', text: '창문에서 두 천이 겹쳐 짙어진 칸을 손가락으로 눌러 골라 보세요.' };
+      } else {
+        state.clue = { type: 'warn', text: '아직 안 고른 겹친 칸이 남아 있어요. 가로 2칸, 세로 3칸이 만나는 곳을 빠짐없이 눌러 보세요.' };
+      }
+      saveStateNow();
+      renderUI();
+    }
+  }
+
+  function setFractionValue(field, val) {
+    const clean = clampInt(val, 0, 24, 0);
+    if (state[field] === clean) return;
+    pushUndo();
+    state[field] = clean;
+    state.clue = null;
+    playTone(460, 0.06, 'sine', 0.05, 0);
+    saveStateNow();
+    renderUI();
+  }
+
+  function stepFractionValue(field, delta) {
+    const cur = state[field] === null ? 0 : state[field];
+    const next = Math.max(0, Math.min(24, cur + delta));
+    setFractionValue(field, next);
+  }
+
+  function checkFrac12Step() {
+    const n = state.num12;
+    const d = state.den12;
+    if (n === null || d === null || n === 0 || d === 0) {
+      state.clue = { type: 'warn', text: '분자와 분모 칸에 알맞은 수를 모두 넣어 보세요.' };
+      playClueSound();
+      renderUI();
+      return;
+    }
+    if (n === 6 && d === 12) {
+      pushUndo();
+      state.step = 'fracSimple';
+      state.focusedField = 'numSimple';
+      state.clue = null;
+      state.hintOpen = false;
+      anim.chorokMood = 'happy';
+      anim.moodUntil = performance.now() + 1200;
+      playStepSuccess();
+      saveStateNow();
+      renderUI();
+      showToast('6/12를 찾았어요! 이제 가장 간단한 분수로 나타내요.');
+      return;
+    }
+
+    recordUniqueMistake('frac12:' + n + '/' + d);
+    playClueSound();
+    anim.chorokMood = 'clue';
+    anim.moodUntil = performance.now() + 1600;
+    if (n === 1 && d === 2) {
+      state.clue = { type: 'hint', text: '1/2과 크기가 같아요. 먼저 창문이 나뉜 전체 12칸 중 몇 칸인지 12를 분모로 써 볼까요?' };
+    } else if (n === 5 && d === 7) {
+      state.clue = { type: 'warn', text: '분모와 분자를 더하지 않아요. 전체 칸 수(3×4)와 겹친 칸 수(2×3)를 창문에서 세어 보세요.' };
+    } else if (d === 6) {
+      state.focusedField = 'den12';
+      state.clue = { type: 'warn', target: 'whole-window', text: '테두리 안의 칸을 모두 세어 분모를 다시 골라요.' };
+    } else if (d !== 12) {
+      state.clue = { type: 'warn', text: '창 전체 1은 가로 3등분, 세로 4등분으로 나뉘어 모두 몇 칸인지 다시 세어 보세요.' };
+    } else {
+      state.clue = { type: 'warn', text: '분모 12는 맞았어요. 표시한 두 겹 칸이 모두 몇 칸인지 다시 세어 분자에 넣어 보세요.' };
+    }
+    saveStateNow();
+    renderUI();
+  }
+
+  function checkFracSimpleStep() {
+    const n = state.numSimple;
+    const d = state.denSimple;
+    if (n === null || d === null || n === 0 || d === 0) {
+      state.clue = { type: 'warn', text: '약분한 분자와 분모를 모두 넣어 보세요.' };
+      playClueSound();
+      renderUI();
+      return;
+    }
+    if (n === 1 && d === 2) {
+      pushUndo();
+      state.step = 'reason';
+      state.clue = null;
+      state.hintOpen = false;
+      anim.chorokMood = 'happy';
+      anim.moodUntil = performance.now() + 1200;
+      playStepSuccess();
+      saveStateNow();
+      renderUI();
+      showToast('6/12 = 1/2! 마지막으로 까닭을 골라요.');
+      return;
+    }
+
+    recordUniqueMistake('fracSimple:' + n + '/' + d);
+    playClueSound();
+    anim.chorokMood = 'clue';
+    anim.moodUntil = performance.now() + 1600;
+    if (n * 2 === d) {
+      state.clue = { type: 'hint', text: '6/12와 크기가 같은 분수예요. 분자와 분모를 더 나누어 가장 간단한 기약분수로 나타내 보세요.' };
+    } else if (n === 2 && d === 1) {
+      state.clue = { type: 'warn', text: '위에는 가린 묶음 수, 아래에는 전체 묶음 수를 적어요. 천 그림을 비교해 보세요.' };
+    } else {
+      state.clue = { type: 'warn', text: '가린 넓이는 그대로예요. 같은 수만큼 칸을 묶어 더 간단한 분수로 써 보세요.' };
+    }
+    saveStateNow();
+    renderUI();
+  }
+
+  function selectReason(id) {
+    if (state.reasonChoice === id) return;
+    pushUndo();
+    state.reasonChoice = id;
+    state.clue = null;
+    playTone(500, 0.06, 'sine', 0.05, 0);
+    saveStateNow();
+    renderUI();
+  }
+
+  function checkReasonStep() {
+    if (!state.reasonChoice) {
+      state.clue = { type: 'warn', text: '알맞은 까닭 하나를 먼저 골라 보세요.' };
+      playClueSound();
+      renderUI();
+      return;
+    }
+    if (state.reasonChoice === 'correct_grid') {
+      pushUndo();
+      state.step = 'complete';
+      state.completed = true;
+      state.completedAt = Date.now();
+      state.clue = null;
+      state.hintOpen = false;
+      state.inspectMsg = null;
+      anim.shadeProgress = 0;
+      anim.moveProgress = 0;
+      anim.celebrateStart = performance.now();
+      anim.chorokMood = 'happy';
+      playCompleteFanfare();
+      saveStateNow();
+      renderUI();
+      showToast('완성! 만든 1/2 범위에만 그늘이 생기고 그림을 옮겼어요.');
+      return;
+    }
+
+    recordUniqueMistake('reason:' + state.reasonChoice);
+    playClueSound();
+    anim.chorokMood = 'clue';
+    anim.moodUntil = performance.now() + 1600;
+    if (state.reasonChoice === 'wrong_add') {
+      state.clue = { type: 'warn', text: '분수의 곱셈은 분모와 분자를 더하지 않아요. 전체 12칸 중 두 천이 겹친 칸 수를 생각해요.' };
+    } else {
+      state.clue = { type: 'warn', text: '두 천이 덮은 칸을 합치면 한 겹 칸까지 들어가요. 두 천이 함께 겹친 칸만 세어야 해요.' };
+    }
+    saveStateNow();
+    renderUI();
+  }
+
+  function replayCompletionAnim() {
+    if (!state.completed) return;
+    anim.shadeProgress = 0;
+    anim.moveProgress = 0;
+    anim.celebrateStart = performance.now();
+    playCompleteFanfare();
+    showToast('그늘이 생기고 그림을 옮기는 장면을 다시 봐요.');
+  }
+
+  function resetAll() {
+    const soundKeep = state.soundOn;
+    state = createDefaultState();
+    state.soundOn = soundKeep;
+    anim.hVisual = 0;
+    anim.vVisual = 0;
+    anim.wrongFlash = null;
+    anim.shadeProgress = 0;
+    anim.moveProgress = 0;
+    anim.chorokMood = 'curious';
+    saveStateNow();
+    renderUI();
+    showToast('처음 상태로 되돌렸어요.');
+  }
+
+  /* =========================================================
+   * 9. 학생이 만든 범위에서 그늘 사각형 계산
+   * ========================================================= */
+  function getStudentShadeBounds() {
+    if (state.selectedCells.length === 0) return null;
+    let minC = COLS, maxC = -1, minR = ROWS, maxR = -1;
+    const cellSet = new Set(state.selectedCells);
+    for (const k of state.selectedCells) {
+      const { c, r } = parseCellKey(k);
+      if (c < minC) minC = c;
+      if (c > maxC) maxC = c;
+      if (r < minR) minR = r;
+      if (r > maxR) maxR = r;
+    }
+    return { minC, maxC, minR, maxR, cellSet };
+  }
+
+  /* =========================================================
+   * 10. UI 렌더링 (한 행동씩 열기)
+   * ========================================================= */
+  function getStepGroupIndex() {
+    switch (state.step) {
+      case 'intro': return 0;
+      case 'horiz': return 1;
+      case 'vert': return 2;
+      case 'overlap': return 3;
+      case 'frac12':
+      case 'fracSimple':
+      case 'reason': return 4;
+      case 'complete': return 5;
+      default: return 0;
+    }
+  }
+
+  function getMedalInfo() {
+    const m = state.uniqueMistakes.length;
+    if (m === 0) return { label: '금빛 그늘 지킴이', stars: '★★★', note: '단서 없이 한 번에 찾았어요.' };
+    if (m <= 2) return { label: '은빛 그늘 지킴이', stars: '★★☆', note: '단서를 보고 차근차근 고쳤어요.' };
+    return { label: '성실한 그늘 지킴이', stars: '★☆☆', note: '끝까지 관찰해 1/2 그늘을 완성했어요.' };
+  }
+
+  function escapeHtml(s) {
+    return String(s)
+      .split('&').join('&amp;')
+      .split('<').join('&lt;')
+      .split('>').join('&gt;')
+      .split('"').join('&quot;');
+  }
+
+  function renderUI() {
+    const btnUndo = document.getElementById('btnUndo');
+    btnUndo.disabled = state.undoStack.length === 0;
+
+    document.getElementById('soundIcon').textContent = state.soundOn ? '🔊' : '🔇';
+    document.getElementById('soundText').textContent = state.soundOn ? '소리' : '음소거';
+
+    const groupIdx = getStepGroupIndex();
+    const dotsEl = document.getElementById('stepDots');
+    dotsEl.innerHTML = '';
+    for (let i = 0; i < STEP_GROUP_COUNT; i++) {
+      const d = document.createElement('div');
+      d.className = 'step-dot' + (i < groupIdx ? ' done' : (i === groupIdx ? ' active' : ''));
+      dotsEl.appendChild(d);
+    }
+
+    const stepBadge = document.getElementById('stepBadge');
+    const stepSubMeta = document.getElementById('stepSubMeta');
+    const body = document.getElementById('panelBody');
+    const footer = document.getElementById('panelFooter');
+    body.innerHTML = '';
+    footer.innerHTML = '';
+
+    const clueHtml = state.clue
+      ? `<div class="clue-box ${state.clue.type}" role="alert">${escapeHtml(state.clue.text)}</div>`
+      : '';
+
+    if (state.step === 'intro') {
+      stepBadge.textContent = '단계 1 / 6 · 이야기';
+      stepSubMeta.textContent = '창 전체 1';
+      body.innerHTML = `
+        <h2 class="mission-title">솔이의 그림에 두 겹 그늘을 만들어요</h2>
+        <p class="mission-desc">솔이의 그림이 햇빛에 바래고 있어요. 창에 천을 펼쳐 그림을 지켜 주세요.</p>
+        <div class="cond-box">
+          <span class="cond-chip">창 전체 1</span>
+          <span class="cond-chip coral">가로 2/3 천</span>
+          <span class="cond-chip teal">세로 3/4 천</span>
+        </div>
+        <div class="clue-box">
+          두 천이 겹치는 곳에 그림을 놓을 그늘이 생겨요.
+        </div>
+      `;
+      footer.innerHTML = `<button type="button" class="primary-btn" id="btnNext">천 펼치기 시작</button>`;
+      document.getElementById('btnNext').addEventListener('click', startMission);
+      return;
+    }
+
+    if (state.step === 'horiz') {
+      stepBadge.textContent = '단계 2 / 6 · 가로 천';
+      stepSubMeta.textContent = '목표: 가로 2/3';
+      body.innerHTML = `
+        <h2 class="mission-title">가로 천을 2/3만큼 펼쳐요</h2>
+        <p class="mission-desc">왼쪽 주황 손잡이를 오른쪽으로 끌어 2칸을 덮어요.</p>
+        <div class="control-box">
+          <div class="control-row">
+            <span class="control-label">지금 펼친 가로 천</span>
+            <span class="big-readout">${state.horizCols} / 3</span>
+          </div>
+          <div class="stepper-group" id="hSnapGroup">
+            ${[0, 1, 2, 3].map(v => `
+              <button type="button" class="snap-btn ${state.horizCols === v ? 'selected-coral' : ''}" data-h="${v}">${v}/3</button>
+            `).join('')}
+          </div>
+        </div>
+        ${clueHtml}
+      `;
+      body.querySelectorAll('[data-h]').forEach(btn => {
+        btn.addEventListener('click', () => setHorizCols(Number(btn.dataset.h), true));
+      });
+      footer.innerHTML = `<button type="button" class="primary-btn" id="btnCheckH">가로 천 확인</button>`;
+      document.getElementById('btnCheckH').addEventListener('click', checkHorizStep);
+      return;
+    }
+
+    if (state.step === 'vert') {
+      stepBadge.textContent = '단계 3 / 6 · 세로 천';
+      stepSubMeta.textContent = '목표: 세로 3/4';
+      body.innerHTML = `
+        <h2 class="mission-title">세로 천을 3/4만큼 내려요</h2>
+        <p class="mission-desc">위쪽 청록 손잡이를 아래로 끌어 3칸을 덮어요.</p>
+        <div class="control-box">
+          <div class="control-row">
+            <span class="control-label">지금 펼친 세로 천</span>
+            <span class="big-readout" style="color:var(--teal);">${state.vertRows} / 4</span>
+          </div>
+          <div class="stepper-group cols-5" id="vSnapGroup">
+            ${[0, 1, 2, 3, 4].map(v => `
+              <button type="button" class="snap-btn ${state.vertRows === v ? 'selected-teal' : ''}" data-v="${v}">${v}/4</button>
+            `).join('')}
+          </div>
+        </div>
+        ${clueHtml}
+      `;
+      body.querySelectorAll('[data-v]').forEach(btn => {
+        btn.addEventListener('click', () => setVertRows(Number(btn.dataset.v), true));
+      });
+      footer.innerHTML = `<button type="button" class="primary-btn" id="btnCheckV">세로 천 확인</button>`;
+      const confirm = document.getElementById('btnCheckV');
+      let touchStart;
+      let touchHandled = false;
+      confirm.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'touch' && e.isPrimary) touchStart = e;
+      });
+      confirm.addEventListener('pointercancel', () => { touchStart = null; });
+      confirm.addEventListener('pointerup', (e) => {
+        const start = touchStart;
+        touchStart = null;
+        if (!start || start.pointerId !== e.pointerId) return;
+        if (Math.hypot(e.clientX - start.clientX, e.clientY - start.clientY) > 10) return;
+        if (!confirm.contains(document.elementFromPoint(e.clientX, e.clientY))) return;
+        // A touch click can be dropped just after a captured canvas drag.
+        touchHandled = true;
+        checkVertStep();
+      });
+      confirm.addEventListener('click', () => { if (!touchHandled) checkVertStep(); });
+      return;
+    }
+
+    if (state.step === 'overlap') {
+      stepBadge.textContent = '단계 4 / 6 · 겹친 칸 찾기';
+      stepSubMeta.textContent = '고른 칸: ' + state.selectedCells.length + '칸';
+      body.innerHTML = `
+        <h2 class="mission-title">두 천이 겹친 칸을 모두 골라요</h2>
+        <p class="mission-desc">가로 무늬와 세로 무늬가 만나는 칸을 눌러요.</p>
+        <div class="cond-box">
+          <span class="cond-chip coral">가로 2/3 천</span>
+          <span class="cond-chip teal">세로 3/4 천</span>
+          <span class="cond-chip mint">고른 칸 ${state.selectedCells.length}칸</span>
+        </div>
+        ${clueHtml}
+        <button type="button" class="hint-toggle" id="btnHint">${state.hintOpen ? '힌트 닫기' : '힌트 보기'}</button>
+        ${state.hintOpen ? `<div class="clue-box hint">가로 줄무늬와 세로 줄무늬가 격자처럼 교차해 색이 가장 진한 영역만 두 겹이에요. 한 방향 천만 있는 칸은 빼야 해요.</div>` : ''}
+      `;
+      document.getElementById('btnHint').addEventListener('click', () => {
+        state.hintOpen = !state.hintOpen;
+        if (state.hintOpen) {
+          anim.boundaryPulseUntil = performance.now() + 2200;
+          anim.clueEdgeType = 'both';
+        }
+        saveStateNow();
+        renderUI();
+      });
+      footer.innerHTML = `<button type="button" class="primary-btn" id="btnCheckOverlap">겹친 칸 확인</button>`;
+      document.getElementById('btnCheckOverlap').addEventListener('click', checkOverlapStep);
+      return;
+    }
+
+    if (state.step === 'frac12') {
+      stepBadge.textContent = '단계 5 / 6 · 분수로 쓰기';
+      stepSubMeta.textContent = '전체에서 두 겹인 부분';
+      const activeF = (state.focusedField === 'den12') ? 'den12' : 'num12';
+      state.focusedField = activeF;
+      body.innerHTML = `
+        <h2 class="mission-title">겹친 부분은 전체의 얼마일까요?</h2>
+        <p class="mission-desc">창 전체 1이 나뉜 칸 수와 두 겹이 된 칸 수를 보고 분수를 채워 보세요.</p>
+        <div class="control-box">
+          <div class="eq-stage">
+            <span class="frac-static"><span>2</span><span class="f-bar"></span><span>3</span></span>
+            <span class="frac-op">×</span>
+            <span class="frac-static"><span>3</span><span class="f-bar"></span><span>4</span></span>
+            <span class="frac-op">=</span>
+            <div class="frac-editor">
+              <div class="frac-slot-row">
+                <button type="button" class="mini-step" data-step="num12,-1" aria-label="분자 빼기">−</button>
+                <button type="button" class="frac-box ${activeF === 'num12' ? 'focused' : ''}" id="boxNum12" aria-label="분자 입력 칸">${state.num12 === null ? '?' : state.num12}</button>
+                <button type="button" class="mini-step" data-step="num12,1" aria-label="분자 더하기">+</button>
+              </div>
+              <div class="frac-edit-bar"></div>
+              <div class="frac-slot-row">
+                <button type="button" class="mini-step" data-step="den12,-1" aria-label="분모 빼기">−</button>
+                <button type="button" class="frac-box ${activeF === 'den12' ? 'focused' : ''}" id="boxDen12" aria-label="분모 입력 칸"${state.clue?.target === 'whole-window' ? ' aria-invalid="true"' : ''}>${state.den12 === null ? '?' : state.den12}</button>
+                <button type="button" class="mini-step" data-step="den12,1" aria-label="분모 더하기">+</button>
+              </div>
+            </div>
+          </div>
+          <div class="control-label" style="text-align:center;">${activeF === 'num12' ? '분자(위 · 겹친 칸 수)를 고르세요' : '분모(아래 · 전체 칸 수)를 고르세요'}</div>
+          <div class="quick-nums">
+            ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 16].map(n => `<button type="button" class="qnum-btn" data-qnum="${n}">${n}</button>`).join('')}
+          </div>
+        </div>
+        ${clueHtml}
+        <button type="button" class="hint-toggle" id="btnHint">${state.hintOpen ? '힌트 닫기' : '힌트 보기'}</button>
+        ${state.hintOpen ? `<div class="clue-box hint">창 전체 1은 가로 3칸, 세로 4칸이라 모두 3×4=12칸이에요. 그중 표시한 겹친 칸은 2×3=6칸이에요.</div>` : ''}
+      `;
+      document.getElementById('boxNum12').addEventListener('click', () => { state.focusedField = 'num12'; renderUI(); });
+      document.getElementById('boxDen12').addEventListener('click', () => { state.focusedField = 'den12'; renderUI(); });
+      body.querySelectorAll('[data-step]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const parts = btn.dataset.step.split(',');
+          state.focusedField = parts[0];
+          stepFractionValue(parts[0], Number(parts[1]));
+        });
+      });
+      body.querySelectorAll('[data-qnum]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const val = Number(btn.dataset.qnum);
+          const f = state.focusedField;
+          setFractionValue(f, val);
+          if (f === 'num12' && state.den12 === null) {
+            state.focusedField = 'den12';
+            renderUI();
+          }
+        });
+      });
+      document.getElementById('btnHint').addEventListener('click', () => {
+        state.hintOpen = !state.hintOpen;
+        saveStateNow();
+        renderUI();
+      });
+      footer.innerHTML = `<button type="button" class="primary-btn" id="btnCheckFrac12">분수 확인</button>`;
+      document.getElementById('btnCheckFrac12').addEventListener('click', checkFrac12Step);
+      return;
+    }
+
+    if (state.step === 'fracSimple') {
+      stepBadge.textContent = '단계 5 / 6 · 약분하기';
+      stepSubMeta.textContent = '6/12를 간단히';
+      const activeF = (state.focusedField === 'denSimple') ? 'denSimple' : 'numSimple';
+      state.focusedField = activeF;
+      body.innerHTML = `
+        <h2 class="mission-title">6/12를 가장 간단한 분수로 나타내요</h2>
+        <p class="mission-desc">전체 12칸 중 6칸은 전체의 얼마와 같을까요? 분자와 분모를 같은 수로 나누어 보세요.</p>
+        <div class="control-box">
+          <div class="eq-stage">
+            <span class="frac-static"><span>6</span><span class="f-bar"></span><span>12</span></span>
+            <span class="frac-op">=</span>
+            <div class="frac-editor">
+              <div class="frac-slot-row">
+                <button type="button" class="mini-step" data-step="numSimple,-1" aria-label="분자 빼기">−</button>
+                <button type="button" class="frac-box ${activeF === 'numSimple' ? 'focused' : ''}" id="boxNumS" aria-label="약분 분자 입력 칸">${state.numSimple === null ? '?' : state.numSimple}</button>
+                <button type="button" class="mini-step" data-step="numSimple,1" aria-label="분자 더하기">+</button>
+              </div>
+              <div class="frac-edit-bar"></div>
+              <div class="frac-slot-row">
+                <button type="button" class="mini-step" data-step="denSimple,-1" aria-label="분모 빼기">−</button>
+                <button type="button" class="frac-box ${activeF === 'denSimple' ? 'focused' : ''}" id="boxDenS" aria-label="약분 분모 입력 칸">${state.denSimple === null ? '?' : state.denSimple}</button>
+                <button type="button" class="mini-step" data-step="denSimple,1" aria-label="분모 더하기">+</button>
+              </div>
+            </div>
+          </div>
+          <div class="control-label" style="text-align:center;">${activeF === 'numSimple' ? '약분한 분자(위)를 고르세요' : '약분한 분모(아래)를 고르세요'}</div>
+          <div class="quick-nums">
+            ${[1, 2, 3, 4, 6, 12].map(n => `<button type="button" class="qnum-btn" data-qnum="${n}">${n}</button>`).join('')}
+          </div>
+        </div>
+        ${clueHtml}
+        <button type="button" class="hint-toggle" id="btnHint" aria-pressed="${state.hintOpen}">${state.hintOpen ? '묶음 숨기기' : '같은 넓이 묶음 보기'}</button>
+        ${state.hintOpen ? `<div class="clue-box hint">테두리가 같은 묶음끼리 넓이를 비교해요.</div>` : ''}
+      `;
+      document.getElementById('boxNumS').addEventListener('click', () => { state.focusedField = 'numSimple'; renderUI(); });
+      document.getElementById('boxDenS').addEventListener('click', () => { state.focusedField = 'denSimple'; renderUI(); });
+      body.querySelectorAll('[data-step]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const parts = btn.dataset.step.split(',');
+          state.focusedField = parts[0];
+          stepFractionValue(parts[0], Number(parts[1]));
+        });
+      });
+      body.querySelectorAll('[data-qnum]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const val = Number(btn.dataset.qnum);
+          const f = state.focusedField;
+          setFractionValue(f, val);
+          if (f === 'numSimple' && state.denSimple === null) {
+            state.focusedField = 'denSimple';
+            renderUI();
+          }
+        });
+      });
+      document.getElementById('btnHint').addEventListener('click', () => {
+        state.hintOpen = !state.hintOpen;
+        saveStateNow();
+        renderUI();
+      });
+      footer.innerHTML = `<button type="button" class="primary-btn" id="btnCheckFracS">약분 확인</button>`;
+      document.getElementById('btnCheckFracS').addEventListener('click', checkFracSimpleStep);
+      return;
+    }
+
+    if (state.step === 'reason') {
+      stepBadge.textContent = '단계 5 / 6 · 까닭 확인';
+      stepSubMeta.textContent = '2/3 × 3/4 = 6/12 = 1/2';
+      body.innerHTML = `
+        <h2 class="mission-title">왜 겹친 부분이 6/12일까요?</h2>
+        <p class="mission-desc">알맞은 까닭을 고르면 만든 범위에 그늘이 생기고 솔이의 그림을 옮겨요.</p>
+        <div class="choice-list">
+          ${REASON_OPTIONS.map(opt => `
+            <button type="button" class="choice-btn ${state.reasonChoice === opt.id ? 'selected' : ''}" data-reason="${opt.id}">
+              ${escapeHtml(opt.text)}
+            </button>
+          `).join('')}
+        </div>
+        ${clueHtml}
+      `;
+      body.querySelectorAll('[data-reason]').forEach(btn => {
+        btn.addEventListener('click', () => selectReason(btn.dataset.reason));
+      });
+      footer.innerHTML = `<button type="button" class="primary-btn" id="btnCheckReason">그늘 만들고 그림 옮기기</button>`;
+      document.getElementById('btnCheckReason').addEventListener('click', checkReasonStep);
+      return;
+    }
+
+    stepBadge.textContent = '단계 6 / 6 · 완료';
+    stepSubMeta.textContent = '그림 보호 성공';
+    const medal = getMedalInfo();
+    body.innerHTML = `
+      <div class="result-banner">
+        <div class="medal-line">
+          <span class="medal-title">${medal.label}</span>
+          <span style="font-size:16px; color:var(--gold); letter-spacing:2px;">${medal.stars}</span>
+        </div>
+        <div class="formula-pill">2/3 × 3/4 = 6/12 = 1/2</div>
+        <p class="mission-desc" style="color:var(--text-main);">내가 만든 그늘로 솔이의 그림을 옮겼어요. ${medal.note}</p>
+      </div>
+      <div class="clue-box ${state.inspectMsg ? state.inspectMsg.type : ''}">
+        ${state.inspectMsg ? escapeHtml(state.inspectMsg.text) : '창문의 여러 칸을 눌러 두 겹 그늘과 햇빛 자리를 비교해 보세요.'}
+      </div>
+      <div class="cond-box">
+        <span class="cond-chip mint">그늘 범위 6/12 = 1/2</span>
+        <span class="cond-chip">다음 편 예고: 꽃비의 천 간판</span>
+      </div>
+    `;
+    footer.innerHTML = `
+      <button type="button" class="secondary-btn" id="btnReplayAnim">장면 다시 보기</button>
+      <button type="button" class="primary-btn" id="btnRestartDone">다시 도전</button>
+    `;
+    document.getElementById('btnReplayAnim').addEventListener('click', replayCompletionAnim);
+    document.getElementById('btnRestartDone').addEventListener('click', openResetModal);
+  }
+
+  /* =========================================================
+   * 11. Canvas 레이아웃 계산 및 드로잉
+   * ========================================================= */
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  let cw = 640;
+  let ch = 480;
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let layout = {};
+
+  function computeLayout() {
+    const padTop = Math.max(46, ch * 0.12);
+    const padBottom = Math.max(58, ch * 0.16);
+    const padLeft = Math.max(58, cw * 0.13);
+    const padRight = Math.max(92, cw * 0.21);
+
+    const availW = Math.max(140, cw - padLeft - padRight);
+    const availH = Math.max(140, ch - padTop - padBottom);
+    const winSize = Math.floor(Math.min(availW, availH));
+
+    const winX = Math.floor(padLeft + (availW - winSize) * 0.44);
+    const winY = Math.floor(padTop + (availH - winSize) * 0.42);
+    const cellW = winSize / COLS;
+    const cellH = winSize / ROWS;
+
+    const easelW = Math.max(48, Math.min(78, winSize * 0.24));
+    const easelH = easelW * 1.15;
+    const easelStartX = Math.min(cw - easelW * 0.58 - 6, winX + winSize + Math.max(24, (cw - (winX + winSize)) * 0.5));
+    const easelStartY = Math.min(ch - easelH * 0.58 - 18, winY + winSize - easelH * 0.34);
+
+    const chorokR = Math.max(16, Math.min(24, winSize * 0.074));
+    // 왼쪽 공간이 넉넉하면 창 왼쪽 아래, 좁으면 창 아래 원목 선반에 겹치지 않게 배치
+    const chorokHomeX = (winX >= 96)
+      ? Math.max(chorokR + 12, winX - chorokR - 34)
+      : Math.max(chorokR + 14, winX + winSize * 0.18);
+    const chorokHomeY = (winX >= 96)
+      ? Math.min(ch - chorokR - 22, winY + winSize - 4)
+      : Math.min(ch - chorokR - 20, winY + winSize + chorokR + 10);
+
+    layout = {
+      winX, winY, winSize, cellW, cellH,
+      easelW, easelH, easelStartX, easelStartY,
+      chorokHomeX, chorokHomeY, chorokR
+    };
+  }
+
+  function resizeCanvas() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    cw = Math.max(240, Math.floor(rect.width));
+    ch = Math.max(200, Math.floor(rect.height));
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(cw * dpr);
+    canvas.height = Math.floor(ch * dpr);
+    computeLayout();
+  }
+
+  function getHorizHandlePos() {
+    const x = layout.winX + (anim.hVisual / COLS) * layout.winSize;
+    const y = layout.winY + layout.winSize * 0.44;
+    return { x, y, r: Math.max(22, Math.min(28, layout.winSize * 0.085)) };
+  }
+
+  function getVertHandlePos() {
+    const x = layout.winX + layout.winSize * 0.82;
+    const y = layout.winY + (anim.vVisual / ROWS) * layout.winSize;
+    return { x, y, r: Math.max(22, Math.min(28, layout.winSize * 0.085)) };
+  }
+
+  function drawRoundedRect(c, x, y, w, h, r) {
+    const rr = Math.min(r, w / 2, h / 2);
+    c.beginPath();
+    c.moveTo(x + rr, y);
+    c.arcTo(x + w, y, x + w, y + h, rr);
+    c.arcTo(x + w, y + h, x, y + h, rr);
+    c.arcTo(x, y + h, x, y, rr);
+    c.arcTo(x, y, x + w, y, rr);
+    c.closePath();
+  }
+
+  function drawStudioWall() {
+    const wallGrad = ctx.createLinearGradient(0, 0, 0, ch);
+    wallGrad.addColorStop(0, '#2a223b');
+    wallGrad.addColorStop(0.65, '#221b31');
+    wallGrad.addColorStop(1, '#191426');
+    ctx.fillStyle = wallGrad;
+    ctx.fillRect(0, 0, cw, ch);
+
+    ctx.strokeStyle = 'rgba(255, 220, 190, 0.035)';
+    ctx.lineWidth = 1;
+    for (let y = 24; y < ch - 40; y += 34) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(cw, y);
+      ctx.stroke();
+    }
+
+    const sillY = layout.winY + layout.winSize + 14;
+    if (sillY < ch) {
+      const deskGrad = ctx.createLinearGradient(0, sillY, 0, ch);
+      deskGrad.addColorStop(0, '#4d3632');
+      deskGrad.addColorStop(0.18, '#3b2827');
+      deskGrad.addColorStop(1, '#261a1d');
+      ctx.fillStyle = deskGrad;
+      ctx.fillRect(0, sillY, cw, ch - sillY);
+
+      ctx.fillStyle = 'rgba(255, 200, 145, 0.14)';
+      ctx.fillRect(0, sillY, cw, 2);
+    }
+  }
+
+  function drawWindowExterior(now) {
+    const { winX, winY, winSize } = layout;
+    ctx.save();
+    drawRoundedRect(ctx, winX, winY, winSize, winSize, 8);
+    ctx.clip();
+
+    const sky = ctx.createLinearGradient(winX, winY, winX + winSize * 0.4, winY + winSize);
+    sky.addColorStop(0, '#ff9a62');
+    sky.addColorStop(0.42, '#ffb86c');
+    sky.addColorStop(0.78, '#ffd98a');
+    sky.addColorStop(1, '#ffe8ae');
+    ctx.fillStyle = sky;
+    ctx.fillRect(winX, winY, winSize, winSize);
+
+    const sunX = winX + winSize * 0.78;
+    const sunY = winY + winSize * 0.28;
+    const sunG = ctx.createRadialGradient(sunX, sunY, 4, sunX, sunY, winSize * 0.46);
+    sunG.addColorStop(0, 'rgba(255, 250, 224, 0.95)');
+    sunG.addColorStop(0.35, 'rgba(255, 214, 130, 0.48)');
+    sunG.addColorStop(1, 'rgba(255, 170, 100, 0)');
+    ctx.fillStyle = sunG;
+    ctx.fillRect(winX, winY, winSize, winSize);
+
+    ctx.fillStyle = 'rgba(92, 54, 78, 0.24)';
+    ctx.beginPath();
+    ctx.moveTo(winX, winY + winSize);
+    ctx.lineTo(winX, winY + winSize * 0.78);
+    ctx.lineTo(winX + winSize * 0.18, winY + winSize * 0.69);
+    ctx.lineTo(winX + winSize * 0.36, winY + winSize * 0.78);
+    ctx.lineTo(winX + winSize * 0.36, winY + winSize * 0.84);
+    ctx.lineTo(winX + winSize * 0.58, winY + winSize * 0.74);
+    ctx.lineTo(winX + winSize * 0.78, winY + winSize * 0.74);
+    ctx.lineTo(winX + winSize * 0.78, winY + winSize * 0.82);
+    ctx.lineTo(winX + winSize, winY + winSize * 0.76);
+    ctx.lineTo(winX + winSize, winY + winSize);
+    ctx.closePath();
+    ctx.fill();
+
+    // 노을 미술골목의 작은 네온 간판 실루엣
+    const nx = winX + winSize * 0.62;
+    const ny = winY + winSize * 0.8;
+    ctx.fillStyle = 'rgba(42, 28, 56, 0.45)';
+    drawRoundedRect(ctx, nx, ny, winSize * 0.14, winSize * 0.06, 4);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(107, 229, 184, 0.72)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    const pulse = REDUCED_MOTION ? 0.5 : (0.5 + 0.5 * Math.sin(now * 0.0014));
+    ctx.fillStyle = `rgba(255, 248, 210, ${0.14 + pulse * 0.06})`;
+    ctx.beginPath();
+    ctx.moveTo(winX + winSize * 0.55, winY);
+    ctx.lineTo(winX + winSize, winY);
+    ctx.lineTo(winX + winSize * 0.45, winY + winSize);
+    ctx.lineTo(winX + winSize * 0.05, winY + winSize);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(255, 252, 232, 0.55)';
+    for (const p of anim.dust) {
+      const t = REDUCED_MOTION ? 0 : now * 0.00018;
+      const dx = (p.x + t * p.sp * 14) % 1;
+      const dy = (p.y + Math.sin(now * 0.0008 + p.ph) * (REDUCED_MOTION ? 0 : 0.02) + 1) % 1;
+      ctx.beginPath();
+      ctx.arc(winX + dx * winSize, winY + dy * winSize, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  function drawShadeCloths(now) {
+    const { winX, winY, winSize, cellW, cellH } = layout;
+    const hW = (anim.hVisual / COLS) * winSize;
+    const vH = (anim.vVisual / ROWS) * winSize;
+
+    ctx.save();
+    drawRoundedRect(ctx, winX, winY, winSize, winSize, 8);
+    ctx.clip();
+
+    // 1) 가로 천 (산호빛 반투명 + 가로 결)
+    if (hW > 1) {
+      ctx.fillStyle = 'rgba(232, 98, 66, 0.46)';
+      ctx.fillRect(winX, winY, hW, winSize);
+
+      ctx.strokeStyle = 'rgba(255, 224, 200, 0.34)';
+      ctx.lineWidth = 1.5;
+      for (let y = winY + 7; y < winY + winSize; y += 11) {
+        ctx.beginPath();
+        ctx.moveTo(winX, y);
+        ctx.lineTo(winX + hW, y);
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = '#ffbfa8';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(winX + hW - 1, winY);
+      ctx.lineTo(winX + hW - 1, winY + winSize);
+      ctx.stroke();
+    }
+
+    // 2) 세로 천 (청록빛 반투명 + 세로 결)
+    if (vH > 1) {
+      ctx.fillStyle = 'rgba(38, 178, 174, 0.46)';
+      ctx.fillRect(winX, winY, winSize, vH);
+
+      ctx.strokeStyle = 'rgba(205, 252, 248, 0.34)';
+      ctx.lineWidth = 1.5;
+      for (let x = winX + 7; x < winX + winSize; x += 11) {
+        ctx.beginPath();
+        ctx.moveTo(x, winY);
+        ctx.lineTo(x, winY + vH);
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = '#a8f2eb';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(winX, winY + vH - 1);
+      ctx.lineTo(winX + winSize, winY + vH - 1);
+      ctx.stroke();
+    }
+
+    // 3) 두 겹 겹침 및 완료 시 학생이 만든 범위에만 그늘 생성
+    if (hW > 1 && vH > 1) {
+      if (state.completed) {
+        const bounds = getStudentShadeBounds();
+        const sp = anim.shadeProgress;
+        if (bounds) {
+          for (const k of bounds.cellSet) {
+            const { c, r } = parseCellKey(k);
+            const cx = winX + c * cellW;
+            const cy = winY + r * cellH;
+            ctx.fillStyle = `rgba(18, 30, 56, ${0.46 + sp * 0.36})`;
+            ctx.fillRect(cx, cy, cellW, cellH);
+
+            ctx.strokeStyle = `rgba(120, 232, 198, ${0.12 + sp * 0.12})`;
+            ctx.lineWidth = 1;
+            for (let gx = cx + 6; gx < cx + cellW; gx += 10) {
+              ctx.beginPath();
+              ctx.moveTo(gx, cy);
+              ctx.lineTo(gx, cy + cellH);
+              ctx.stroke();
+            }
+            for (let gy = cy + 6; gy < cy + cellH; gy += 10) {
+              ctx.beginPath();
+              ctx.moveTo(cx, gy);
+              ctx.lineTo(cx + cellW, gy);
+              ctx.stroke();
+            }
+          }
+
+          const sx = winX + bounds.minC * cellW;
+          const sy = winY + bounds.minR * cellH;
+          const sw = (bounds.maxC - bounds.minC + 1) * cellW;
+          const sh = (bounds.maxR - bounds.minR + 1) * cellH;
+          ctx.strokeStyle = `rgba(107, 229, 184, ${0.55 + sp * 0.4})`;
+          ctx.lineWidth = 3;
+          ctx.strokeRect(sx + 1.5, sy + 1.5, sw - 3, sh - 3);
+
+          // 그늘 범위 상단 라벨
+          if (sp > 0.5) {
+            ctx.save();
+            ctx.globalAlpha = Math.min(1, (sp - 0.5) * 2);
+            const lb = '두 겹 그늘 6/12 = 1/2';
+            ctx.font = '800 11px sans-serif';
+            const lw = ctx.measureText(lb).width + 14;
+            ctx.fillStyle = 'rgba(16, 36, 42, 0.88)';
+            drawRoundedRect(ctx, sx + sw / 2 - lw / 2, sy + 6, lw, 20, 999);
+            ctx.fill();
+            ctx.fillStyle = '#9cf8d6';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(lb, sx + sw / 2, sy + 16.5);
+            ctx.restore();
+          }
+        }
+
+        // 학생이 만든 범위 밖에는 노을빛이 계속 비침
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            if (!bounds || !bounds.cellSet.has(cellKey(c, r))) {
+              ctx.fillStyle = `rgba(255, 226, 140, ${0.24 * sp})`;
+              ctx.fillRect(winX + c * cellW, winY + r * cellH, cellW, cellH);
+            }
+          }
+        }
+      } else {
+        ctx.fillStyle = 'rgba(28, 42, 74, 0.44)';
+        ctx.fillRect(winX, winY, hW, vH);
+      }
+
+      // 단서 발생 시 겹침 경계선 및 누락 천 경계 강조
+      if (now < anim.boundaryPulseUntil || now < anim.overlapGlowUntil) {
+        const alpha = 0.45 + 0.45 * Math.sin(now * 0.012);
+        ctx.save();
+        ctx.setLineDash([7, 5]);
+        ctx.strokeStyle = `rgba(255, 222, 118, ${alpha})`;
+        ctx.lineWidth = 3.2;
+        ctx.strokeRect(winX + 2, winY + 2, hW - 4, vH - 4);
+        ctx.setLineDash([]);
+
+        if (anim.clueEdgeType === 'vert_edge') {
+          ctx.strokeStyle = `rgba(107, 245, 235, ${0.65 + alpha * 0.35})`;
+          ctx.lineWidth = 4.5;
+          ctx.beginPath();
+          ctx.moveTo(winX, winY + vH);
+          ctx.lineTo(winX + winSize, winY + vH);
+          ctx.stroke();
+        } else if (anim.clueEdgeType === 'horiz_edge') {
+          ctx.strokeStyle = `rgba(255, 168, 132, ${0.65 + alpha * 0.35})`;
+          ctx.lineWidth = 4.5;
+          ctx.beginPath();
+          ctx.moveTo(winX + hW, winY);
+          ctx.lineTo(winX + hW, winY + winSize);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
+    // 4) 격자선
+    const showHGrid = state.step !== 'intro';
+    const showVGrid = STEPS.indexOf(state.step) >= STEPS.indexOf('vert');
+
+    if (showHGrid) {
+      ctx.strokeStyle = 'rgba(255, 245, 232, 0.52)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([5, 5]);
+      for (let c = 1; c < COLS; c++) {
+        const x = winX + c * cellW;
+        ctx.beginPath();
+        ctx.moveTo(x, winY);
+        ctx.lineTo(x, winY + winSize);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+    }
+
+    if (showVGrid) {
+      ctx.strokeStyle = 'rgba(255, 245, 232, 0.52)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([5, 5]);
+      for (let r = 1; r < ROWS; r++) {
+        const y = winY + r * cellH;
+        ctx.beginPath();
+        ctx.moveTo(winX, y);
+        ctx.lineTo(winX + winSize, y);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+    }
+
+    // 5) 학생이 고른 겹친 칸 표시
+    if (STEPS.indexOf(state.step) >= STEPS.indexOf('overlap') && !state.completed) {
+      for (const k of state.selectedCells) {
+        const { c, r } = parseCellKey(k);
+        const cx = winX + c * cellW;
+        const cy = winY + r * cellH;
+        ctx.fillStyle = 'rgba(107, 229, 184, 0.24)';
+        ctx.fillRect(cx + 2, cy + 2, cellW - 4, cellH - 4);
+        ctx.strokeStyle = '#7bf0c4';
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(cx + 3, cy + 3, cellW - 6, cellH - 6);
+
+        const bx = cx + cellW / 2;
+        const by = cy + cellH / 2;
+        const br = Math.min(cellW, cellH) * 0.2;
+        ctx.fillStyle = 'rgba(22, 36, 48, 0.78)';
+        ctx.beginPath();
+        ctx.arc(bx, by, br, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#7bf0c4';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(bx - br * 0.45, by);
+        ctx.lineTo(bx - br * 0.1, by + br * 0.38);
+        ctx.lineTo(bx + br * 0.48, by - br * 0.35);
+        ctx.stroke();
+      }
+
+      if (state.step === 'fracSimple' && state.hintOpen) {
+        ctx.save();
+        ctx.lineWidth = 3;
+        // Each pair encloses the same number of cells, with one group inside the overlap.
+        for (const [x, y, cols, rows, pair] of [[0,0,1,3,0],[2,0,1,3,0],[1,0,1,3,1],[0,3,3,1,1]]) {
+          ctx.strokeStyle = pair ? '#adf5ec' : '#ffdf96';
+          ctx.setLineDash(pair ? [6, 4] : []);
+          ctx.strokeRect(winX + x * cellW + 3, winY + y * cellH + 3, cols * cellW - 6, rows * cellH - 6);
+        }
+        ctx.restore();
+      }
+    }
+
+    // 6) 호버 하이라이트
+    if (anim.hoverCell && (state.step === 'overlap' || state.step === 'complete')) {
+      const { c, r } = anim.hoverCell;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(winX + c * cellW + 2, winY + r * cellH + 2, cellW - 4, cellH - 4);
+    }
+
+    // 7) 오답 칸 흔들림 및 ? 표시
+    if (anim.wrongFlash && now < anim.wrongFlash.until) {
+      const { c, r, until } = anim.wrongFlash;
+      const remain = (until - now) / 1350;
+      const shake = REDUCED_MOTION ? 0 : Math.sin(remain * Math.PI * 8) * 4 * remain;
+      const cx = winX + c * cellW + shake;
+      const cy = winY + r * cellH;
+      ctx.fillStyle = `rgba(255, 122, 92, ${0.35 * remain})`;
+      ctx.fillRect(cx + 2, cy + 2, cellW - 4, cellH - 4);
+      ctx.strokeStyle = `rgba(255, 162, 130, ${0.9 * remain})`;
+      ctx.lineWidth = 3;
+      ctx.strokeRect(cx + 3, cy + 3, cellW - 6, cellH - 6);
+
+      ctx.fillStyle = `rgba(255, 245, 235, ${Math.min(1, remain * 1.4)})`;
+      ctx.font = `800 ${Math.max(16, Math.floor(Math.min(cellW, cellH) * 0.34))}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('?', cx + cellW / 2, cy + cellH / 2);
+    }
+
+    ctx.restore();
+  }
+
+  function drawWindowFrameAndRulers(now) {
+    const { winX, winY, winSize, cellW, cellH } = layout;
+
+    ctx.save();
+    ctx.strokeStyle = '#7a5241';
+    ctx.lineWidth = 10;
+    drawRoundedRect(ctx, winX - 5, winY - 5, winSize + 10, winSize + 10, 12);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#c48d6b';
+    ctx.lineWidth = 2;
+    drawRoundedRect(ctx, winX - 9, winY - 9, winSize + 18, winSize + 18, 14);
+    ctx.stroke();
+
+    const badgeW = 92;
+    const badgeH = 22;
+    const badgeX = winX + winSize / 2 - badgeW / 2;
+    const badgeY = Math.max(4, winY - 40);
+    ctx.fillStyle = 'rgba(26, 20, 38, 0.9)';
+    ctx.strokeStyle = 'rgba(255, 203, 107, 0.55)';
+    ctx.lineWidth = 1.5;
+    drawRoundedRect(ctx, badgeX, badgeY, badgeW, badgeH, 999);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffdf96';
+    ctx.font = '800 11.5px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('창 전체 1', badgeX + badgeW / 2, badgeY + badgeH / 2 + 0.5);
+
+    if (state.step !== 'intro') {
+      ctx.font = '700 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      const labelsH = ['0', '1/3', '2/3', '1'];
+      for (let c = 0; c <= COLS; c++) {
+        const x = winX + c * cellW;
+        const isCur = c === state.horizCols;
+        ctx.fillStyle = isCur ? '#ffaa8a' : '#d7cbe4';
+        ctx.fillText(labelsH[c], x, winY - 12);
+        ctx.strokeStyle = isCur ? '#f27a58' : 'rgba(215, 203, 228, 0.45)';
+        ctx.lineWidth = isCur ? 2.5 : 1.5;
+        ctx.beginPath();
+        ctx.moveTo(x, winY - 9);
+        ctx.lineTo(x, winY - 2);
+        ctx.stroke();
+      }
+    }
+
+    if (STEPS.indexOf(state.step) >= STEPS.indexOf('vert')) {
+      ctx.font = '700 12px sans-serif';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      const labelsV = ['0', '1/4', '2/4', '3/4', '1'];
+      for (let r = 0; r <= ROWS; r++) {
+        const y = winY + r * cellH;
+        const isCur = r === state.vertRows;
+        ctx.fillStyle = isCur ? '#7ef0e7' : '#d7cbe4';
+        ctx.fillText(labelsV[r], winX - 15, y);
+        ctx.strokeStyle = isCur ? '#3cc6bd' : 'rgba(215, 203, 228, 0.45)';
+        ctx.lineWidth = isCur ? 2.5 : 1.5;
+        ctx.beginPath();
+        ctx.moveTo(winX - 11, y);
+        ctx.lineTo(winX - 3, y);
+        ctx.stroke();
+      }
+    }
+
+    if (state.step === 'horiz') {
+      const h = getHorizHandlePos();
+      const pulse = REDUCED_MOTION ? 0 : Math.sin(now * 0.006) * 3;
+      ctx.save();
+      ctx.shadowColor = 'rgba(242, 122, 88, 0.55)';
+      ctx.shadowBlur = 12;
+      ctx.fillStyle = '#f27a58';
+      ctx.strokeStyle = '#fff3ec';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(h.x, h.y, h.r + pulse * 0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = '#fff';
+      ctx.font = '800 14px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('⇄', h.x, h.y);
+    }
+
+    if (state.step === 'vert') {
+      const v = getVertHandlePos();
+      const pulse = REDUCED_MOTION ? 0 : Math.sin(now * 0.006) * 3;
+      ctx.save();
+      ctx.shadowColor = 'rgba(60, 198, 189, 0.55)';
+      ctx.shadowBlur = 12;
+      ctx.fillStyle = '#3cc6bd';
+      ctx.strokeStyle = '#ecfffe';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(v.x, v.y, v.r + pulse * 0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = '#0d2b2a';
+      ctx.font = '800 14px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('⇅', v.x, v.y);
+    }
+
+    ctx.restore();
+  }
+
+  function drawPaintingAndCharacters(now) {
+    const { winX, winY, winSize, cellW, cellH, easelW, easelH, easelStartX, easelStartY, chorokHomeX, chorokHomeY, chorokR } = layout;
+
+    const bounds = getStudentShadeBounds();
+    let targetX = winX + cellW;
+    let targetY = winY + cellH * 1.5 + 8;
+    if (bounds) {
+      targetX = winX + ((bounds.minC + bounds.maxC + 1) / 2) * cellW;
+      targetY = winY + ((bounds.minR + bounds.maxR + 1) / 2) * cellH + 8;
+    }
+
+    const t = anim.moveProgress;
+    const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+    const paintX = easelStartX + (targetX - easelStartX) * ease;
+    const paintY = easelStartY + (targetY - easelStartY) * ease - Math.sin(ease * Math.PI) * 18;
+    const paintScale = 1 - ease * 0.08;
+
+    let chX = chorokHomeX;
+    let chY = chorokHomeY;
+    let carrying = false;
+    if (state.completed) {
+      if (t < 0.98) {
+        carrying = true;
+        chX = paintX - easelW * 0.42;
+        chY = paintY + easelH * 0.24;
+      } else {
+        chX = Math.max(chorokR + 14, targetX - easelW * 0.72);
+        chY = Math.min(ch - chorokR - 20, targetY + easelH * 0.28);
+      }
+    }
+
+    if (ease < 0.65) {
+      const glareAlpha = (1 - ease / 0.65) * 0.38;
+      ctx.save();
+      const g = ctx.createRadialGradient(paintX, paintY, 4, paintX, paintY, easelW * 1.15);
+      g.addColorStop(0, `rgba(255, 232, 145, ${glareAlpha})`);
+      g.addColorStop(1, 'rgba(255, 190, 100, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(paintX, paintY, easelW * 1.15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    drawSolPainting(paintX, paintY, easelW * paintScale, easelH * paintScale, ease, now);
+
+    const mood = (now < anim.moodUntil) ? anim.chorokMood : (state.completed ? 'happy' : 'curious');
+    drawChorok(chX, chY, chorokR, mood, carrying, now);
+
+    if (state.completed && anim.moveProgress > 0.75) {
+      const solAlpha = Math.min(1, (anim.moveProgress - 0.75) / 0.25);
+      const solR = Math.max(15, Math.min(21, winSize * 0.066));
+      const solX = Math.min(cw - solR - 14, winX + winSize + Math.max(26, (cw - (winX + winSize)) * 0.48));
+      const solY = Math.min(ch - solR - 22, winY + winSize - 10);
+      drawSolCharacter(solX, solY, solR, solAlpha, now);
+    }
+  }
+
+  function drawSolPainting(cx, cy, w, h, shadeEase, now) {
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    if (shadeEase < 0.2 || shadeEase > 0.9) {
+      ctx.strokeStyle = '#9c6d52';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-w * 0.34, h * 0.38);
+      ctx.lineTo(-w * 0.44, h * 0.6);
+      ctx.moveTo(w * 0.34, h * 0.38);
+      ctx.lineTo(w * 0.44, h * 0.6);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = 'rgba(10, 8, 22, 0.36)';
+    drawRoundedRect(ctx, -w / 2 + 3, -h / 2 + 5, w, h * 0.86, 6);
+    ctx.fill();
+
+    ctx.fillStyle = '#d4a373';
+    ctx.strokeStyle = '#7f5539';
+    ctx.lineWidth = 2;
+    drawRoundedRect(ctx, -w / 2, -h / 2, w, h * 0.86, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    const pad = 5;
+    const iw = w - pad * 2;
+    const ih = h * 0.86 - pad * 2;
+    const ix = -iw / 2;
+    const iy = -h / 2 + pad;
+
+    const pGrad = ctx.createLinearGradient(ix, iy, ix, iy + ih);
+    pGrad.addColorStop(0, '#ff9f68');
+    pGrad.addColorStop(0.55, '#ffd28e');
+    pGrad.addColorStop(0.56, '#588157');
+    pGrad.addColorStop(1, '#3a5a40');
+    ctx.fillStyle = pGrad;
+    ctx.fillRect(ix, iy, iw, ih);
+
+    const flowers = [
+      { x: ix + iw * 0.3, y: iy + ih * 0.66, c: '#ff6b6b' },
+      { x: ix + iw * 0.54, y: iy + ih * 0.6, c: '#ffe066' },
+      { x: ix + iw * 0.74, y: iy + ih * 0.69, c: '#f78fb3' }
+    ];
+    for (const fl of flowers) {
+      ctx.fillStyle = fl.c;
+      ctx.beginPath();
+      ctx.arc(fl.x, fl.y, Math.max(3, iw * 0.08), 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (shadeEase < 0.85) {
+      ctx.fillStyle = `rgba(255, 252, 230, ${(1 - shadeEase) * 0.42})`;
+      ctx.fillRect(ix, iy, iw, ih);
+    }
+
+    if (shadeEase > 0.85) {
+      const glow = 0.6 + 0.4 * Math.sin(now * 0.005);
+      ctx.strokeStyle = `rgba(107, 229, 184, ${0.5 + glow * 0.4})`;
+      ctx.lineWidth = 2.5;
+      drawRoundedRect(ctx, -w / 2 - 2, -h / 2 - 2, w + 4, h * 0.86 + 4, 8);
+      ctx.stroke();
+    }
+
+    ctx.font = '700 10px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    const tagText = shadeEase > 0.85 ? '그늘 속 그림' : '솔이의 그림';
+    const tagBg = shadeEase > 0.85 ? 'rgba(20, 46, 42, 0.88)' : 'rgba(60, 32, 24, 0.88)';
+    const tagFg = shadeEase > 0.85 ? '#96f7d2' : '#ffd8a8';
+    const tw = ctx.measureText(tagText).width + 12;
+    ctx.fillStyle = tagBg;
+    drawRoundedRect(ctx, -tw / 2, h * 0.42, tw, 16, 999);
+    ctx.fill();
+    ctx.fillStyle = tagFg;
+    ctx.fillText(tagText, 0, h * 0.42 + 3);
+
+    ctx.restore();
+  }
+
+  function drawChorok(x, y, r, mood, carrying, now) {
+    const bob = REDUCED_MOTION ? 0 : Math.sin(now * (mood === 'happy' ? 0.009 : 0.004)) * (mood === 'happy' ? 3 : 1.5);
+    ctx.save();
+    ctx.translate(x, y + bob);
+
+    ctx.fillStyle = 'rgba(10, 8, 22, 0.35)';
+    ctx.beginPath();
+    ctx.ellipse(0, r * 0.95 - bob * 0.4, r * 0.78, r * 0.28, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const wiggle = REDUCED_MOTION ? 0 : Math.sin(now * 0.006) * 0.14;
+    ctx.save();
+    ctx.translate(0, -r * 0.92);
+    ctx.rotate(-0.4 + wiggle);
+    ctx.fillStyle = '#7bf0a8';
+    ctx.beginPath();
+    ctx.ellipse(-r * 0.3, -r * 0.16, r * 0.32, r * 0.16, -0.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(0, -r * 0.92);
+    ctx.rotate(0.4 - wiggle);
+    ctx.fillStyle = '#52d68a';
+    ctx.beginPath();
+    ctx.ellipse(r * 0.3, -r * 0.16, r * 0.32, r * 0.16, 0.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    const bodyGrad = ctx.createRadialGradient(-r * 0.28, -r * 0.28, r * 0.1, 0, 0, r);
+    bodyGrad.addColorStop(0, '#8ff7be');
+    bodyGrad.addColorStop(0.65, '#42c786');
+    bodyGrad.addColorStop(1, '#269462');
+    ctx.fillStyle = bodyGrad;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#1b6645';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    ctx.fillStyle = '#42c786';
+    const armY = carrying ? -r * 0.18 : r * 0.18;
+    ctx.beginPath();
+    ctx.arc(-r * 0.92, armY, r * 0.26, 0, Math.PI * 2);
+    ctx.arc(r * 0.92, armY, r * 0.26, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(255, 165, 150, 0.55)';
+    ctx.beginPath();
+    ctx.ellipse(-r * 0.46, r * 0.14, r * 0.16, r * 0.1, 0, 0, Math.PI * 2);
+    ctx.ellipse(r * 0.46, r * 0.14, r * 0.16, r * 0.1, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#152e23';
+    ctx.fillStyle = '#152e23';
+    ctx.lineWidth = 2;
+    if (mood === 'happy') {
+      ctx.beginPath();
+      ctx.arc(-r * 0.3, -r * 0.05, r * 0.14, Math.PI, 0);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(r * 0.3, -r * 0.05, r * 0.14, Math.PI, 0);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0, r * 0.14, r * 0.18, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
+    } else {
+      ctx.beginPath();
+      ctx.arc(-r * 0.3, -r * 0.08, r * 0.12, 0, Math.PI * 2);
+      ctx.arc(r * 0.3, -r * 0.08, r * 0.12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(-r * 0.34, -r * 0.12, r * 0.045, 0, Math.PI * 2);
+      ctx.arc(r * 0.26, -r * 0.12, r * 0.045, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (mood === 'clue') {
+        ctx.strokeStyle = '#152e23';
+        ctx.beginPath();
+        ctx.arc(0, r * 0.22, r * 0.1, 0, Math.PI * 2);
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.arc(0, r * 0.14, r * 0.14, 0.2 * Math.PI, 0.8 * Math.PI);
+        ctx.stroke();
+      }
+    }
+
+    ctx.fillStyle = 'rgba(20, 16, 30, 0.78)';
+    drawRoundedRect(ctx, -20, r + 3, 40, 15, 999);
+    ctx.fill();
+    ctx.fillStyle = '#a8f9ce';
+    ctx.font = '700 10px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('초록이', 0, r + 11);
+
+    ctx.restore();
+  }
+
+  function drawSolCharacter(x, y, r, alpha, now) {
+    const bob = REDUCED_MOTION ? 0 : Math.sin(now * 0.007 + 1) * 2;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(x, y + bob);
+
+    ctx.fillStyle = 'rgba(10, 8, 22, 0.35)';
+    ctx.beginPath();
+    ctx.ellipse(0, r * 0.95, r * 0.72, r * 0.26, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#ffdfc4';
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.92, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#e76f51';
+    ctx.beginPath();
+    ctx.ellipse(-r * 0.06, -r * 0.72, r * 0.96, r * 0.42, -0.15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#b9482e';
+    ctx.beginPath();
+    ctx.arc(-r * 0.12, -r * 1.12, r * 0.14, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#3a231c';
+    ctx.lineWidth = 1.9;
+    ctx.beginPath();
+    ctx.arc(-r * 0.28, -r * 0.04, r * 0.13, Math.PI, 0);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(r * 0.28, -r * 0.04, r * 0.13, Math.PI, 0);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, r * 0.16, r * 0.18, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(20, 16, 30, 0.78)';
+    drawRoundedRect(ctx, -17, r + 3, 34, 15, 999);
+    ctx.fill();
+    ctx.fillStyle = '#ffd5b8';
+    ctx.font = '700 10px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('솔이', 0, r + 11);
+
+    ctx.restore();
+  }
+
+  function renderCanvas(now) {
+    const lerpSpeed = REDUCED_MOTION ? 1 : 0.22;
+    if (anim.dragging !== 'horiz') {
+      anim.hVisual += (state.horizCols - anim.hVisual) * lerpSpeed;
+      if (Math.abs(state.horizCols - anim.hVisual) < 0.005) anim.hVisual = state.horizCols;
+    }
+    if (anim.dragging !== 'vert') {
+      anim.vVisual += (state.vertRows - anim.vVisual) * lerpSpeed;
+      if (Math.abs(state.vertRows - anim.vVisual) < 0.005) anim.vVisual = state.vertRows;
+    }
+
+    if (state.completed) {
+      if (REDUCED_MOTION) {
+        anim.shadeProgress = 1;
+        anim.moveProgress = 1;
+      } else {
+        const elapsed = (now - anim.celebrateStart) / 1000;
+        anim.shadeProgress = Math.max(0, Math.min(1, elapsed / 0.7));
+        anim.moveProgress = Math.max(0, Math.min(1, (elapsed - 0.5) / 1.15));
+      }
+    }
+
+    ctx.save();
+    ctx.scale(dpr, dpr);
+
+    drawStudioWall();
+    drawWindowExterior(now);
+    drawShadeCloths(now);
+    drawWindowFrameAndRulers(now);
+    if (state.step === 'frac12' && state.clue?.target === 'whole-window') {
+      const { winX, winY, winSize } = layout;
+      ctx.strokeStyle = '#ffdf96';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(winX + 2, winY + 2, winSize - 4, winSize - 4);
+    }
+    drawPaintingAndCharacters(now);
+
+    ctx.restore();
+    requestAnimationFrame(renderCanvas);
+  }
+
+  /* =========================================================
+   * 12. 터치 · 포인터 · 키보드 인터랙션
+   * ========================================================= */
+  function getCanvasPoint(e) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: e.clientX - rect.left,
+      y: e.clientY - rect.top
+    };
+  }
+
+  function hitCell(px, py) {
+    const { winX, winY, winSize, cellW, cellH } = layout;
+    if (px < winX || px >= winX + winSize || py < winY || py >= winY + winSize) return null;
+    const c = Math.min(COLS - 1, Math.max(0, Math.floor((px - winX) / cellW)));
+    const r = Math.min(ROWS - 1, Math.max(0, Math.floor((py - winY) / cellH)));
+    return { c, r };
+  }
+
+  function updateHorizDrag(px, isTap) {
+    const ratio = (px - layout.winX) / layout.winSize;
+    if (isTap) {
+      const snapped = ratio <= 0.02 ? 0 : Math.min(COLS, Math.max(1, Math.ceil(ratio * COLS)));
+      anim.hVisual = snapped;
+      if (snapped !== state.horizCols) {
+        state.horizCols = snapped;
+        state.clue = null;
+        playClothSound(snapped);
+        renderUI();
+      }
+      return;
+    }
+    anim.hVisual = Math.max(0, Math.min(COLS, ratio * COLS));
+    const snapped = Math.round(anim.hVisual);
+    if (snapped !== state.horizCols) {
+      state.horizCols = snapped;
+      state.clue = null;
+      playClothSound(snapped);
+      renderUI();
+    }
+  }
+
+  function updateVertDrag(py, isTap) {
+    const ratio = (py - layout.winY) / layout.winSize;
+    if (isTap) {
+      const snapped = ratio <= 0.02 ? 0 : Math.min(ROWS, Math.max(1, Math.ceil(ratio * ROWS)));
+      anim.vVisual = snapped;
+      if (snapped !== state.vertRows) {
+        state.vertRows = snapped;
+        state.clue = null;
+        playClothSound(snapped);
+        renderUI();
+      }
+      return;
+    }
+    anim.vVisual = Math.max(0, Math.min(ROWS, ratio * ROWS));
+    const snapped = Math.round(anim.vVisual);
+    if (snapped !== state.vertRows) {
+      state.vertRows = snapped;
+      state.clue = null;
+      playClothSound(snapped);
+      renderUI();
+    }
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (anim.dragging || (e.pointerType === 'touch' && !e.isPrimary)) return;
+    ensureAudio();
+    const pt = getCanvasPoint(e);
+
+    if (state.step === 'horiz') {
+      const h = getHorizHandlePos();
+      const nearHandle = Math.hypot(pt.x - h.x, pt.y - h.y) <= Math.max(40, h.r + 16);
+      const insideWin = pt.x >= layout.winX - 24 && pt.x <= layout.winX + layout.winSize + 24 &&
+        pt.y >= layout.winY - 24 && pt.y <= layout.winY + layout.winSize + 24;
+      if (nearHandle || insideWin) {
+        anim.dragging = 'horiz';
+        anim.dragPointerId = e.pointerId;
+        anim.dragStartPt = pt;
+        anim.dragMoved = nearHandle;
+        anim.dragStartSnap = captureSnapshot();
+        canvas.setPointerCapture(e.pointerId);
+        updateHorizDrag(pt.x, !nearHandle);
+      }
+      return;
+    }
+
+    if (state.step === 'vert') {
+      const v = getVertHandlePos();
+      const nearHandle = Math.hypot(pt.x - v.x, pt.y - v.y) <= Math.max(40, v.r + 16);
+      const insideWin = pt.x >= layout.winX - 24 && pt.x <= layout.winX + layout.winSize + 24 &&
+        pt.y >= layout.winY - 24 && pt.y <= layout.winY + layout.winSize + 24;
+      if (nearHandle || insideWin) {
+        anim.dragging = 'vert';
+        anim.dragPointerId = e.pointerId;
+        anim.dragStartPt = pt;
+        anim.dragMoved = nearHandle;
+        anim.dragStartSnap = captureSnapshot();
+        canvas.setPointerCapture(e.pointerId);
+        updateVertDrag(pt.y, !nearHandle);
+      }
+      return;
+    }
+
+    if (state.step === 'overlap' || state.step === 'complete') {
+      const cell = hitCell(pt.x, pt.y);
+      if (cell) handleCellTap(cell.c, cell.r);
+    }
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    const pt = getCanvasPoint(e);
+    if (anim.dragging === 'horiz' && e.pointerId === anim.dragPointerId) {
+      if (!anim.dragMoved && anim.dragStartPt && Math.hypot(pt.x - anim.dragStartPt.x, pt.y - anim.dragStartPt.y) > 8) {
+        anim.dragMoved = true;
+      }
+      if (anim.dragMoved) updateHorizDrag(pt.x, false);
+      return;
+    }
+    if (anim.dragging === 'vert' && e.pointerId === anim.dragPointerId) {
+      if (!anim.dragMoved && anim.dragStartPt && Math.hypot(pt.x - anim.dragStartPt.x, pt.y - anim.dragStartPt.y) > 8) {
+        anim.dragMoved = true;
+      }
+      if (anim.dragMoved) updateVertDrag(pt.y, false);
+      return;
+    }
+    if (state.step === 'overlap' || state.step === 'complete') {
+      anim.hoverCell = hitCell(pt.x, pt.y);
+    } else {
+      anim.hoverCell = null;
+    }
+  });
+
+  function finishDrag(e) {
+    if (!anim.dragging || e.pointerId !== anim.dragPointerId) return;
+    if (anim.dragStartSnap && !snapshotsEqual(anim.dragStartSnap, captureSnapshot())) {
+      pushUndo(anim.dragStartSnap);
+      saveStateNow();
+      renderUI();
+    }
+    anim.dragging = null;
+    anim.dragPointerId = null;
+    anim.dragStartPt = null;
+    anim.dragMoved = false;
+    anim.dragStartSnap = null;
+  }
+
+  canvas.addEventListener('pointerup', finishDrag);
+  canvas.addEventListener('pointercancel', finishDrag);
+  canvas.addEventListener('pointerleave', () => { anim.hoverCell = null; });
+
+  window.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+      e.preventDefault();
+      performUndo();
+      return;
+    }
+    if (state.step === 'horiz') {
+      if (e.key === 'ArrowRight') { e.preventDefault(); setHorizCols(state.horizCols + 1, true); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); setHorizCols(state.horizCols - 1, true); }
+      if (e.key === 'Enter') { e.preventDefault(); checkHorizStep(); }
+    } else if (state.step === 'vert') {
+      if (e.key === 'ArrowDown') { e.preventDefault(); setVertRows(state.vertRows + 1, true); }
+      if (e.key === 'ArrowUp') { e.preventDefault(); setVertRows(state.vertRows - 1, true); }
+      if (e.key === 'Enter') { e.preventDefault(); checkVertStep(); }
+    } else if (state.step === 'frac12' || state.step === 'fracSimple') {
+      const f = state.focusedField;
+      if (/^[0-9]$/.test(e.key)) {
+        const cur = state[f] === null ? '' : String(state[f]);
+        const nextNum = Number((cur + e.key).slice(-2));
+        if (nextNum <= 24) setFractionValue(f, nextNum);
+      } else if (e.key === 'Backspace') {
+        const cur = state[f] === null ? '' : String(state[f]);
+        const nextStr = cur.slice(0, -1);
+        pushUndo();
+        state[f] = nextStr === '' ? null : Number(nextStr);
+        saveStateNow();
+        renderUI();
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (state.step === 'frac12') checkFrac12Step();
+        else checkFracSimpleStep();
+      }
+    }
+  });
+
+  /* =========================================================
+   * 13. 상단 버튼 · 모달 · 재접속 저장 이벤트 연결
+   * ========================================================= */
+  document.getElementById('btnUndo').addEventListener('click', performUndo);
+
+  document.getElementById('btnSound').addEventListener('click', () => {
+    state.soundOn = !state.soundOn;
+    if (state.soundOn) playTone(520, 0.08, 'sine', 0.06, 0);
+    saveStateNow();
+    renderUI();
+  });
+
+  const resetModal = document.getElementById('resetModal');
+  function openResetModal() {
+    resetModal.classList.add('open');
+  }
+  function closeResetModal() {
+    resetModal.classList.remove('open');
+  }
+
+  document.getElementById('btnReset').addEventListener('click', openResetModal);
+  document.getElementById('btnCancelReset').addEventListener('click', closeResetModal);
+  document.getElementById('btnConfirmReset').addEventListener('click', () => {
+    closeResetModal();
+    resetAll();
+  });
+  resetModal.addEventListener('click', (e) => {
+    if (e.target === resetModal) closeResetModal();
+  });
+
+  window.addEventListener('pagehide', saveStateNow);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') saveStateNow();
+  });
+
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(resizeCanvas).observe(canvas.parentElement);
+  }
+  window.addEventListener('resize', resizeCanvas);
+  window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 120));
+
+  /* =========================================================
+   * 14. 초기화 실행
+   * ========================================================= */
+  resizeCanvas();
+  renderUI();
+  if (loaded.restored) {
+    showToast('이전 작업을 불러왔어요. 이어서 진행할 수 있어요.');
+  }
+  requestAnimationFrame(renderCanvas);
+})();
+</script>
+</body>
+</html>

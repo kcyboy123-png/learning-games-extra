@@ -6,13 +6,17 @@ const asset=path=>new URL(path,import.meta.url).href;
 let entryFilmWatched=false;
 
 export function entryOpening(onDone,sound){
-  const dialog=el('dialog','entry-opening'),video=el('video','entry-film');
+  const dialog=el('dialog','entry-opening postal-opening'),video=el('video','entry-film');
+  const motion=matchMedia('(prefers-reduced-motion: reduce)');let filmRequested=!motion.matches;
   dialog.setAttribute('aria-label','도토리마을 독도우체국 오프닝');
   video.src=asset('./assets/video/momo-request.mp4');video.poster=asset('./assets/video/momo-request.webp');
-  video.muted=true;video.autoplay=true;video.playsInline=true;video.preload='auto';video.setAttribute('aria-label','모모가 바다빛 컵을 들어 보여요');
+  video.muted=true;video.autoplay=filmRequested;video.playsInline=true;video.preload=filmRequested?'auto':'none';video.setAttribute('aria-label','모모가 바다빛 컵을 들어 보여요');
   dialog.style.setProperty('--entry-poster',`url("${video.poster}")`);
-  const skip=el('button','entry-skip','건너뛰기'),resume=el('button','entry-play','▶ 오프닝 재생'),title=el('strong','entry-title','도토리마을 독도우체국');
-  skip.type=resume.type='button';resume.hidden=true;dialog.append(video,title,skip,resume);document.body.append(dialog);
+  const skip=el('button','entry-skip','마을로 들어가기 →'),resume=el('button','entry-play','▶ 오프닝 재생'),title=el('strong','entry-title','도토리마을 독도우체국');
+  skip.type=resume.type='button';resume.hidden=true;const postcard=el('section','entry-postcard'),picture=el('div','postcard-picture'),address=el('div','postcard-address');
+  const stamp=art(asset('./assets/gift-polish/cup.webp'),'postcard-stamp');
+  const heading=el('div','postcard-heading');heading.append(title,el('span','postcard-route','모모의 바다빛 컵을 독도로 보내요.'));
+  picture.append(video,resume);address.append(stamp,heading,skip);postcard.append(picture,address);dialog.append(postcard);document.body.append(dialog);
   const events=new AbortController();let done=false,timer;
   const music=el('button','entry-music','♪ 음악 켜기');music.type='button';music.hidden=true;dialog.append(music);
   const startMusic=async()=>{if(sound){const ok=await sound.unlock();if(!done)music.hidden=ok;}};
@@ -22,14 +26,14 @@ export function entryOpening(onDone,sound){
   const finish=()=>{if(done)return;done=true;clearTimeout(timer);events.abort();video.pause();video.removeAttribute('src');video.load();dialog.close();dialog.remove();onDone();};
   const blocked=()=>{clearTimeout(timer);if(!done){resume.hidden=false;resume.textContent='▶ 오프닝 재생';}};
   async function play(){if(done||document.hidden)return;resume.hidden=true;clearTimeout(timer);timer=setTimeout(blocked,10000);try{await video.play();if(done||document.hidden)video.pause();}catch{blocked();}}
-  skip.onclick=finish;resume.onclick=()=>{if(video.error)video.load();play();};
+  skip.onclick=finish;resume.onclick=()=>{filmRequested=true;if(video.error)video.load();play();};
   dialog.addEventListener('keydown',e=>e.stopPropagation(),{signal:events.signal});
   dialog.addEventListener('cancel',e=>{e.preventDefault();finish();},{signal:events.signal});
   video.addEventListener('ended',()=>{entryFilmWatched=true;finish();},{signal:events.signal});video.addEventListener('error',blocked,{signal:events.signal});
   video.addEventListener('playing',()=>{clearTimeout(timer);resume.hidden=true;},{signal:events.signal});
   video.addEventListener('waiting',()=>{clearTimeout(timer);timer=setTimeout(blocked,10000);},{signal:events.signal});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(timer);video.pause();}else play();},{signal:events.signal});
-  dialog.showModal();skip.focus({preventScroll:true});play();startMusic();
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(timer);video.pause();}else if(filmRequested)play();},{signal:events.signal});
+  dialog.showModal();skip.focus({preventScroll:true});if(filmRequested)play();else resume.hidden=false;startMusic();
 }
 
 export function welcomeLetter(){

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>도토리마을 우체국 · 둥근 등불 배달</title>
+  <link rel="preload" as="image" href="assets/resident-0.png">
+  <link rel="preload" as="image" href="assets/circle-art/wheel.png">
+  <link rel="stylesheet" href="post.css">
+  <link rel="stylesheet" href="circle-post.css?v=20261206d">
+</head>
+<body>
+  <canvas id="world" aria-label="도토리마을 입체 지도"></canvas>
+
+  <header>
+    <div class="brand">
+      <small>6학년 2학기 5단원 · 원의 둘레와 넓이</small>
+      <b>도토리마을 우체국 · 둥근 등불 배달</b>
+    </div>
+    <nav>
+      <button id="follow" type="button">내 위치</button>
+      <button id="soundToggle" type="button" aria-pressed="true">♪ 소리</button>
+      <button id="menu" type="button">☰ 메뉴</button>
+    </nav>
+  </header>
+
+  <div id="markers">
+    <button id="stopPin" class="pin" type="button" hidden></button>
+  </div>
+
+  <div id="harborLanternHud" hidden aria-hidden="true">
+    <img src="assets/circle-art/lantern-prop.png" alt="">
+    <img src="assets/circle-art/lantern-prop.png" alt="">
+    <img src="assets/circle-art/lantern-prop.png" alt="">
+    <img src="assets/circle-art/lantern-prop.png" alt="">
+  </div>
+
+  <aside id="task">
+    <img id="taskPortrait" class="task-resident" src="assets/resident-0.png" alt="모모">
+    <small id="eyebrow">첫 번째 부탁</small>
+    <h1 id="title">마을을 준비하고 있어요</h1>
+    <p id="hint">잠시만 기다려 주세요.</p>
+    <div id="actions"></div>
+  </aside>
+
+  <div id="fieldPad" hidden aria-hidden="true"><span></span></div>
+
+  <div id="movement">
+    <button id="stick" type="button" aria-label="자유 걷기: 누른 채 원하는 방향으로 밀어요">
+      <span id="stickKnob" aria-hidden="true">✦</span>
+    </button>
+    <small>땅 톡 · 밀어서 걷기</small>
+  </div>
+
+  <footer>
+    <span id="saved" role="status">자동 저장 준비됨</span>
+    <span>만든이 창용쌤 · 방향키 / WASD · 땅 눌러 걷기</span>
+  </footer>
+
+  <dialog id="dialog" aria-labelledby="panelTitle">
+    <button id="close" type="button" aria-label="닫기">×</button>
+    <div id="dialogBody"></div>
+    <div id="dragGhost" class="drag-ghost" hidden aria-hidden="true"></div>
+  </dialog>
+
+  <p id="live" class="sr" aria-live="polite"></p>
+  <script type="module" src="circle-post.mjs?v=20261206e"></script>
+</body>
+</html>

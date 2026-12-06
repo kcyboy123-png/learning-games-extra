@@ -1,0 +1,3024 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>토리의 겨울 매듭집 · 반디 별빛포구 (6-2 1단원)</title>
+<style>
+  :root {
+    --sky-top: #0d1729;
+    --sky-mid: #162642;
+    --sky-bot: #1f3557;
+    --wood-dark: #38261c;
+    --wood-mid: #543929;
+    --wood-light: #7c5840;
+    --mat-bg: #fbf6ec;
+    --mat-line: #e5d8c3;
+    --ink: #241c17;
+    --ink-soft: #5f5247;
+    --amber: #f4b942;
+    --amber-glow: #ffe394;
+    --crimson: #c9443a;
+    --crimson-dark: #962b23;
+    --teal: #1d7f74;
+    --teal-dark: #135951;
+    --gold: #cf8719;
+    --indigo-knot: #385a99;
+    --ok: #1f8a5b;
+    --ok-bg: #e7f6ee;
+    --warn: #c45b18;
+    --warn-bg: #fff2e6;
+    --panel-bg: rgba(20, 33, 56, 0.88);
+    --panel-border: rgba(244, 185, 66, 0.28);
+    --radius-lg: 20px;
+    --radius-md: 14px;
+    --radius-sm: 10px;
+    --font-main: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', system-ui, -apple-system, sans-serif;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 52%, var(--sky-bot) 100%);
+    color: #f9f4ea;
+    font-family: var(--font-main);
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* Ambient winter sky canvas */
+  .sky-backdrop {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+  }
+
+  .star {
+    position: absolute;
+    border-radius: 50%;
+    background: #fff7d6;
+    opacity: 0.7;
+    animation: twinkle var(--dur, 4s) ease-in-out infinite alternate;
+  }
+
+  .snow {
+    position: absolute;
+    top: -12px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.72);
+    animation: snowfall var(--fall, 12s) linear infinite;
+  }
+
+  @keyframes twinkle {
+    from { opacity: 0.25; transform: scale(0.85); }
+    to { opacity: 0.95; transform: scale(1.15); }
+  }
+
+  @keyframes snowfall {
+    0% { transform: translate3d(0, -10px, 0); opacity: 0; }
+    12% { opacity: 0.75; }
+    88% { opacity: 0.75; }
+    100% { transform: translate3d(var(--drift, 24px), 105vh, 0); opacity: 0; }
+  }
+
+  @keyframes floatSoft {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-5px); }
+  }
+
+  @keyframes swayLantern {
+    0%, 100% { transform: rotate(-4deg); }
+    50% { transform: rotate(4deg); }
+  }
+
+  @keyframes popIn {
+    from { opacity: 0; transform: scale(0.94) translateY(6px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .star, .snow, .swaying, .float-soft {
+      animation: none !important;
+    }
+  }
+
+  /* App Shell */
+  .app-shell {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    height: 100dvh;
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  /* Top Header Bar */
+  .top-bar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 12px;
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius-md);
+    backdrop-filter: blur(8px);
+  }
+
+  .brand-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .brand-badge {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: linear-gradient(145deg, #f6c453, #d1871d);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 2px 10px rgba(244, 185, 66, 0.35);
+  }
+
+  .brand-title {
+    font-size: clamp(14px, 2vw, 17px);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #fff8e8;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .brand-sub {
+    font-size: 12px;
+    color: #c8d6ec;
+    font-weight: 600;
+    margin-left: 4px;
+  }
+
+  /* Progress Stepper */
+  .stepper {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .step-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    background: rgba(255, 255, 255, 0.08);
+    color: #a9bddb;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    white-space: nowrap;
+  }
+
+  .step-pill.active {
+    background: rgba(244, 185, 66, 0.22);
+    color: var(--amber-glow);
+    border-color: rgba(244, 185, 66, 0.65);
+  }
+
+  .step-pill.done {
+    background: rgba(31, 138, 91, 0.28);
+    color: #a8f0cb;
+    border-color: rgba(74, 212, 146, 0.45);
+  }
+
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .save-dot {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #9fe0bd;
+    padding: 4px 8px;
+    border-radius: 999px;
+    background: rgba(31, 138, 91, 0.18);
+    border: 1px solid rgba(74, 212, 146, 0.28);
+    white-space: nowrap;
+  }
+
+  .save-dot::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #5ce09e;
+  }
+
+  .icon-btn {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 10px;
+    border-radius: 11px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.08);
+    color: #f6efe3;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    transition: background 0.15s, transform 0.1s;
+  }
+
+  .icon-btn:hover { background: rgba(255, 255, 255, 0.15); }
+  .icon-btn:active { transform: scale(0.96); }
+
+  /* One-Line Instruction Bar */
+  .instruction-bar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    background: #fff9ee;
+    color: var(--ink);
+    border-radius: var(--radius-md);
+    border: 2px solid #e6cfa6;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+  }
+
+  .tori-avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: #f2dfc0;
+    border: 2px solid #cf9f58;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .instruction-text {
+    font-size: clamp(16px, 2.2vw, 20px);
+    font-weight: 800;
+    line-height: 1.35;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    flex: 1;
+    min-width: 0;
+  }
+
+  .condition-chips {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 800;
+    background: #f2e5ce;
+    color: #4c3422;
+    border: 1px solid #d9bf94;
+  }
+
+  /* Stacked Math Fraction */
+  .frac {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    vertical-align: middle;
+    line-height: 1;
+    margin: 0 2px;
+    font-weight: 800;
+  }
+
+  .frac .num {
+    padding: 0 3px 2px;
+    border-bottom: 2px solid currentColor;
+    font-size: 0.84em;
+  }
+
+  .frac .den {
+    padding: 2px 3px 0;
+    font-size: 0.84em;
+  }
+
+  .frac.lg {
+    font-size: 1.25em;
+    margin: 0 4px;
+  }
+
+  .frac.xl {
+    font-size: 1.45em;
+    margin: 0 5px;
+  }
+
+  /* Main Workspace Container */
+  .main-area {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Visual Stage Card */
+  .stage-card {
+    flex: 1 1 auto;
+    min-height: 0;
+    position: relative;
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.34);
+    animation: popIn 0.25s ease-out;
+  }
+
+  .stage-card.workbench {
+    background: linear-gradient(180deg, #5d402e 0%, #462f22 100%);
+    padding: 12px;
+    border: 2px solid #7d5b44;
+  }
+
+  .stage-card.harbor {
+    background: linear-gradient(180deg, #0d182d 0%, #172b4d 54%, #10203a 100%);
+    border: 2px solid rgba(244, 185, 66, 0.38);
+  }
+
+  .mat-inner {
+    flex: 1 1 auto;
+    min-height: 0;
+    background: var(--mat-bg);
+    border-radius: 14px;
+    border: 2px solid #d9c4a3;
+    padding: 12px 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+    overflow: hidden;
+    color: var(--ink);
+  }
+
+  /* Subtle cutting mat grid lines */
+  .mat-inner::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(to right, rgba(168, 140, 102, 0.12) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(168, 140, 102, 0.12) 1px, transparent 1px);
+    background-size: 32px 32px;
+    pointer-events: none;
+  }
+
+  .mat-content {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+  }
+
+  /* Interactive SVG Ruler & Cord Area */
+  .svg-stage-wrap {
+    width: 100%;
+    max-width: 980px;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+
+  .cord-svg {
+    width: 100%;
+    height: 100%;
+    max-height: 360px;
+    display: block;
+    touch-action: none;
+    overflow: visible;
+  }
+
+  /* Control Dock (Bottom) */
+  .control-dock {
+    flex: 0 0 auto;
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius-lg);
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    backdrop-filter: blur(8px);
+  }
+
+  .dock-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .dock-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  /* Buttons (44px+ guaranteed touch targets) */
+  .btn {
+    min-height: 48px;
+    min-width: 48px;
+    padding: 10px 18px;
+    border-radius: 13px;
+    border: none;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    transition: transform 0.1s, filter 0.15s, background 0.15s, box-shadow 0.15s;
+    letter-spacing: -0.01em;
+  }
+
+  .btn:active:not(:disabled) { transform: scale(0.97); }
+  .btn:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+  }
+
+  .btn-primary {
+    background: linear-gradient(180deg, #f8c957 0%, #df9b22 100%);
+    color: #261808;
+    box-shadow: 0 4px 14px rgba(244, 185, 66, 0.36);
+  }
+  .btn-primary:hover:not(:disabled) { filter: brightness(1.05); }
+
+  .btn-secondary {
+    background: rgba(255, 255, 255, 0.12);
+    color: #f9f3e8;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+  }
+  .btn-secondary:hover:not(:disabled) { background: rgba(255, 255, 255, 0.2); }
+
+  .btn-undo {
+    background: #33486b;
+    color: #eef5ff;
+    border: 1px solid rgba(169, 200, 245, 0.36);
+  }
+  .btn-undo:hover:not(:disabled) { background: #3f5780; }
+
+  .btn-hint {
+    background: rgba(244, 185, 66, 0.16);
+    color: var(--amber-glow);
+    border: 1px solid rgba(244, 185, 66, 0.44);
+  }
+  .btn-hint:hover:not(:disabled) { background: rgba(244, 185, 66, 0.25); }
+
+  .btn-ok {
+    background: linear-gradient(180deg, #2fb377 0%, #1d8a5a 100%);
+    color: #ffffff;
+    box-shadow: 0 4px 14px rgba(31, 138, 91, 0.38);
+  }
+
+  /* Scale Toggle Buttons (Mission 2 Compare) */
+  .scale-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .scale-btn {
+    min-height: 48px;
+    min-width: 108px;
+    padding: 8px 14px;
+    border-radius: 12px;
+    border: 2px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.08);
+    color: #e6eefc;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    transition: all 0.15s;
+  }
+
+  .scale-btn.active {
+    background: #fff7e2;
+    color: #24190c;
+    border-color: var(--amber);
+    box-shadow: 0 0 0 3px rgba(244, 185, 66, 0.28);
+  }
+
+  .scale-slider-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 12px;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+  }
+
+  .scale-slider {
+    width: 140px;
+    height: 36px;
+    accent-color: var(--amber);
+    cursor: pointer;
+  }
+
+  /* Answer Choice Grid */
+  .choice-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    width: 100%;
+  }
+
+  .choice-btn {
+    min-height: 54px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    border: 2px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 18px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    transition: all 0.15s;
+  }
+
+  .choice-btn:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.18);
+    border-color: rgba(244, 185, 66, 0.6);
+  }
+
+  .choice-btn.wrong {
+    background: rgba(201, 68, 58, 0.22);
+    border-color: rgba(242, 120, 111, 0.65);
+    color: #ffc5bf;
+    opacity: 0.65;
+  }
+
+  .choice-btn.correct {
+    background: var(--ok);
+    border-color: #82f0bb;
+    color: #ffffff;
+    box-shadow: 0 0 0 3px rgba(74, 212, 146, 0.3);
+  }
+
+  /* Reason Choice List */
+  .reason-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .reason-btn {
+    min-height: 52px;
+    padding: 10px 16px;
+    border-radius: 13px;
+    border: 2px solid rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.09);
+    color: #faf5eb;
+    font-family: inherit;
+    font-size: clamp(15px, 1.9vw, 17px);
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: all 0.15s;
+  }
+
+  .reason-btn:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.17);
+    border-color: rgba(244, 185, 66, 0.6);
+  }
+
+  .reason-btn.wrong {
+    background: rgba(201, 68, 58, 0.2);
+    border-color: rgba(242, 120, 111, 0.6);
+    opacity: 0.65;
+  }
+
+  .reason-btn.correct {
+    background: var(--ok);
+    border-color: #82f0bb;
+    color: #fff;
+  }
+
+  .reason-badge {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.16);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+
+  /* Equation Display Box */
+  .equation-banner {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 20px;
+    background: #ffffff;
+    border: 2px solid #dcc49c;
+    border-radius: 14px;
+    color: var(--ink);
+    font-size: clamp(20px, 2.8vw, 26px);
+    font-weight: 800;
+    box-shadow: 0 3px 10px rgba(84, 57, 41, 0.1);
+  }
+
+  .eq-blank {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 48px;
+    height: 44px;
+    padding: 0 10px;
+    border-radius: 10px;
+    border: 2.5px dashed #cf8719;
+    background: #fff8e6;
+    color: #9e5d06;
+    font-weight: 900;
+  }
+
+  .eq-blank.filled {
+    border-style: solid;
+    border-color: var(--ok);
+    background: var(--ok-bg);
+    color: var(--ok);
+  }
+
+  /* Feedback & Hint Strip */
+  .feedback-strip {
+    padding: 9px 14px;
+    border-radius: 11px;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.4;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    animation: popIn 0.2s ease-out;
+  }
+
+  .feedback-strip.info {
+    background: rgba(244, 185, 66, 0.16);
+    border: 1px solid rgba(244, 185, 66, 0.45);
+    color: #ffe8a8;
+  }
+
+  .feedback-strip.warn {
+    background: rgba(224, 114, 52, 0.24);
+    border: 1px solid rgba(246, 152, 92, 0.55);
+    color: #ffd7bd;
+  }
+
+  .feedback-strip.ok {
+    background: rgba(31, 138, 91, 0.28);
+    border: 1px solid rgba(94, 224, 158, 0.55);
+    color: #c2fae0;
+  }
+
+  /* Harbor Scene & Knot Customizer (Mission 3) */
+  .harbor-svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+  }
+
+  .knot-builder {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .knot-options {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .opt-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255, 255, 255, 0.07);
+    padding: 5px 8px;
+    border-radius: 12px;
+  }
+
+  .opt-label {
+    font-size: 12px;
+    font-weight: 800;
+    color: #bdd0eb;
+    margin-right: 2px;
+  }
+
+  .pill-btn {
+    min-height: 44px;
+    padding: 6px 12px;
+    border-radius: 10px;
+    border: 2px solid transparent;
+    background: rgba(255, 255, 255, 0.1);
+    color: #f5efe5;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .pill-btn.active {
+    background: #fff6e0;
+    color: #24190c;
+    border-color: var(--amber);
+  }
+
+  .color-dot-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 3px solid rgba(255, 255, 255, 0.25);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.12s;
+  }
+
+  .color-dot-btn.active {
+    border-color: #ffffff;
+    box-shadow: 0 0 0 3px var(--amber);
+    transform: scale(1.06);
+  }
+
+  .knot-token-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .knot-drag-token {
+    min-width: 144px;
+    min-height: 54px;
+    padding: 6px 14px;
+    border-radius: 14px;
+    border: 2px solid var(--amber);
+    background: linear-gradient(180deg, #fff9ec 0%, #f5e4c3 100%);
+    color: #261808;
+    font-weight: 800;
+    font-size: 15px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: grab;
+    touch-action: none;
+    box-shadow: 0 4px 14px rgba(244, 185, 66, 0.35);
+  }
+
+  .knot-drag-token:active { cursor: grabbing; }
+  .knot-drag-token.selected {
+    box-shadow: 0 0 0 4px rgba(244, 185, 66, 0.55);
+  }
+
+  /* Floating Ghost during Drag */
+  .drag-ghost {
+    position: fixed;
+    z-index: 999;
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+    filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.45));
+  }
+
+  /* Intro & Complete Overlays inside Harbor Stage */
+  .intro-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    padding: 18px;
+    pointer-events: none;
+  }
+
+  .intro-card {
+    pointer-events: auto;
+    width: 100%;
+    max-width: 660px;
+    background: rgba(16, 28, 49, 0.9);
+    border: 2px solid rgba(244, 185, 66, 0.55);
+    border-radius: 20px;
+    padding: 18px 22px;
+    text-align: center;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    animation: popIn 0.3s ease-out;
+  }
+
+  .intro-title {
+    margin: 0 0 6px;
+    font-size: clamp(22px, 3.2vw, 30px);
+    font-weight: 900;
+    color: var(--amber-glow);
+    letter-spacing: -0.02em;
+  }
+
+  .intro-desc {
+    margin: 0 0 14px;
+    font-size: clamp(15px, 2vw, 18px);
+    color: #eff4fc;
+    font-weight: 700;
+    line-height: 1.45;
+  }
+
+  .intro-steps {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+
+  .intro-chip {
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    font-size: 13px;
+    font-weight: 700;
+    color: #dbe7fa;
+  }
+
+  .summary-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin: 12px 0 16px;
+    text-align: left;
+  }
+
+  .summary-box {
+    background: rgba(255, 255, 255, 0.09);
+    border: 1px solid rgba(244, 185, 66, 0.35);
+    border-radius: 13px;
+    padding: 10px 12px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #fff6e4;
+  }
+
+  .summary-sub {
+    display: block;
+    margin-top: 4px;
+    font-size: 13px;
+    color: #c5d7f2;
+    font-weight: 600;
+  }
+
+  /* View Harbor Toggle Button when Complete Overlay Hidden */
+  .show-summary-fab {
+    position: absolute;
+    bottom: 16px;
+    right: 16px;
+    z-index: 10;
+  }
+
+  /* Modal Dialog (Reset Confirm) */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: rgba(8, 14, 26, 0.72);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    backdrop-filter: blur(4px);
+  }
+
+  .modal-box {
+    width: 100%;
+    max-width: 400px;
+    background: #172742;
+    border: 2px solid rgba(244, 185, 66, 0.5);
+    border-radius: 18px;
+    padding: 20px;
+    text-align: center;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  }
+
+  .modal-box h3 {
+    margin: 0 0 8px;
+    font-size: 19px;
+    color: var(--amber-glow);
+  }
+
+  .modal-box p {
+    margin: 0 0 18px;
+    font-size: 15px;
+    color: #dce7f7;
+    line-height: 1.45;
+  }
+
+  .modal-actions {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .hidden { display: none !important; }
+
+  /* Responsive Tuning for Tablet Portrait & Compact Screens */
+  @media (max-width: 860px) {
+    .brand-sub { display: none; }
+    .stepper .step-label { display: none; }
+    .choice-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .summary-list { grid-template-columns: 1fr; }
+    .instruction-bar { padding: 8px 12px; gap: 10px; }
+    .condition-chips { display: none; }
+  }
+
+  @media (orientation: portrait) and (min-width: 600px) {
+    .app-shell { gap: 10px; padding: 12px 16px; }
+    .stage-card.workbench { padding: 16px; }
+    .mat-inner { padding: 18px; }
+    .control-dock { padding: 14px 16px; }
+    .condition-chips { display: flex; }
+  }
+
+  @media (max-height: 620px) {
+    html, body { overflow-y: auto; }
+    .app-shell { height: auto; min-height: 100dvh; }
+    .stage-card { min-height: 290px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="sky-backdrop" id="skyBackdrop" aria-hidden="true"></div>
+
+<div class="app-shell">
+  <!-- Top Header -->
+  <header class="top-bar">
+    <div class="brand-wrap">
+      <div class="brand-badge" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+          <path d="M12 2L14.4 7.4L20 9.5L14.4 11.6L12 17L9.6 11.6L4 9.5L9.6 7.4L12 2Z" fill="#2c1906"/>
+          <circle cx="12" cy="19.5" r="2.2" fill="#2c1906"/>
+        </svg>
+      </div>
+      <div>
+        <span class="brand-title">토리의 겨울 매듭집</span>
+        <span class="brand-sub">반디 별빛포구 · 6-2 1단원</span>
+      </div>
+    </div>
+
+    <nav class="stepper" aria-label="진행 단계">
+      <span class="step-pill" id="pill1">1<span class="step-label"> · 3/4 m 자르기</span></span>
+      <span class="step-pill" id="pill2">2<span class="step-label"> · 3/2 m 비교</span></span>
+      <span class="step-pill" id="pill3">3<span class="step-label"> · 등불 달기</span></span>
+    </nav>
+
+    <div class="top-actions">
+      <span class="save-dot" id="saveBadge" aria-live="polite">저장됨</span>
+      <button type="button" class="icon-btn" id="btnSound" aria-label="소리 켜고 끄기" title="소리 켜고 끄기">
+        <span id="soundIcon">소리 켜짐</span>
+      </button>
+      <button type="button" class="icon-btn" id="btnReset" aria-label="처음부터 다시 하기" title="처음부터 다시 하기">처음으로</button>
+    </div>
+  </header>
+
+  <!-- One-Line Instruction Bar -->
+  <section class="instruction-bar" id="instructionBar" aria-live="polite">
+    <div class="tori-avatar" aria-hidden="true">
+      <svg width="42" height="42" viewBox="0 0 64 64">
+        <circle cx="32" cy="36" r="20" fill="#a86a3d"/>
+        <circle cx="18" cy="21" r="7" fill="#8f552c"/>
+        <circle cx="46" cy="21" r="7" fill="#8f552c"/>
+        <circle cx="18" cy="21" r="4" fill="#d9a579"/>
+        <circle cx="46" cy="21" r="4" fill="#d9a579"/>
+        <path d="M16 24 C18 11, 46 11, 48 24 Z" fill="#c9443a"/>
+        <rect x="14" y="21" width="36" height="6" rx="3" fill="#fff3db"/>
+        <circle cx="32" cy="11" r="5" fill="#fff3db"/>
+        <ellipse cx="32" cy="40" rx="14" ry="11" fill="#f3d8b8"/>
+        <circle cx="25" cy="35" r="2.6" fill="#241913"/>
+        <circle cx="39" cy="35" r="2.6" fill="#241913"/>
+        <circle cx="26" cy="34" r="0.9" fill="#ffffff"/>
+        <circle cx="40" cy="34" r="0.9" fill="#ffffff"/>
+        <ellipse cx="32" cy="39" rx="3.2" ry="2.2" fill="#3a2318"/>
+        <path d="M29 43 Q32 46 35 43" stroke="#3a2318" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <path d="M16 52 Q32 58 48 52 L50 62 L14 62 Z" fill="#1d7f74"/>
+      </svg>
+    </div>
+    <div class="instruction-text" id="instructionText"></div>
+    <div class="condition-chips" id="conditionChips"></div>
+  </section>
+
+  <!-- Main Workspace -->
+  <main class="main-area" id="mainArea">
+    <div class="stage-card harbor" id="stageCard"></div>
+    <div class="control-dock hidden" id="controlDock"></div>
+  </main>
+</div>
+
+<!-- Reset Confirmation Modal -->
+<div class="modal-backdrop hidden" id="resetModal" role="dialog" aria-modal="true" aria-labelledby="resetModalTitle">
+  <div class="modal-box">
+    <h3 id="resetModalTitle">처음부터 다시 할까요?</h3>
+    <p>지금까지 저장한 매듭집 진행 기록을 비우고 첫 화면으로 돌아갑니다.</p>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-secondary" id="btnCancelReset">계속하기</button>
+      <button type="button" class="btn btn-primary" id="btnConfirmReset">처음부터 하기</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  const STORAGE_KEY = 'bandi_harbor_tori_knot_v1';
+  const VALID_STEPS = [
+    'intro',
+    'm1_brief', 'm1_cut', 'm1_answer', 'm1_reason',
+    'm2_brief', 'm2_compare', 'm2_cut', 'm2_answer', 'm2_reason',
+    'm3_hang', 'complete'
+  ];
+
+  const KNOT_STYLES = [
+    { id: 'butterfly', name: '나비매듭' },
+    { id: 'star', name: '별빛매듭' },
+    { id: 'ring', name: '가락지매듭' }
+  ];
+
+  const KNOT_COLORS = [
+    { id: 'crimson', name: '홍빛', hex: '#c9443a', dark: '#8d241c' },
+    { id: 'teal', name: '청빛', hex: '#1d7f74', dark: '#11544d' },
+    { id: 'gold', name: '금빛', hex: '#d9911e', dark: '#945d08' },
+    { id: 'indigo', name: '남빛', hex: '#3e62a8', dark: '#233b6e' }
+  ];
+
+  function createDefaultState() {
+    return {
+      version: 1,
+      step: 'intro',
+      soundOn: true,
+      // Mission 1: 3/4 m (6 eighths) cut into 1/4 m (2 eighths) pieces -> cuts at [2, 4]
+      m1Cuts: [],
+      m1CutPassed: false,
+      m1AnswerDone: false,
+      m1AnswerWrong: [],
+      m1ReasonDone: false,
+      m1ReasonWrong: [],
+      // Mission 2: 3/2 m (12 eighths) compared with 1/8 m ticks, cut into 3/8 m -> cuts at [3, 6, 9]
+      m2Scale: 2,          // 2 -> 1/2 m, 4 -> 1/4 m, 8 -> 1/8 m
+      m2ScaleHistory: [],
+      m2ConvertDone: false,
+      m2ConvertWrong: [],
+      m2Cuts: [],
+      m2GuidePos: 0,       // 0..9 eighths for draggable 3/8 m reference strip
+      m2CutPassed: false,
+      m2AnswerDone: false,
+      m2AnswerWrong: [],
+      m2ReasonDone: false,
+      m2ReasonWrong: [],
+      // Mission 3: Hang custom knots on 4 harbor lanterns
+      selectedStyle: 'butterfly',
+      selectedColor: 'crimson',
+      lanterns: [null, null, null, null], // each: { style, color } or null
+      hangOrder: [],       // undo stack of lantern indices (0..3)
+      hideSummary: false
+    };
+  }
+
+  function validateState(raw) {
+    const def = createDefaultState();
+    if (!raw || typeof raw !== 'object') return { state: def, hasSaved: false };
+    try {
+      const s = Object.assign({}, def);
+      if (VALID_STEPS.includes(raw.step)) s.step = raw.step;
+      if (typeof raw.soundOn === 'boolean') s.soundOn = raw.soundOn;
+
+      if (Array.isArray(raw.m1Cuts)) {
+        const clean = [];
+        for (const v of raw.m1Cuts) {
+          if (Number.isInteger(v) && v >= 1 && v <= 5 && !clean.includes(v)) clean.push(v);
+        }
+        s.m1Cuts = clean;
+      }
+      s.m1CutPassed = Boolean(raw.m1CutPassed);
+      s.m1AnswerDone = Boolean(raw.m1AnswerDone);
+      s.m1AnswerWrong = Array.isArray(raw.m1AnswerWrong) ? raw.m1AnswerWrong.filter(x => Number.isInteger(x)) : [];
+      s.m1ReasonDone = Boolean(raw.m1ReasonDone);
+      s.m1ReasonWrong = Array.isArray(raw.m1ReasonWrong) ? raw.m1ReasonWrong.filter(x => typeof x === 'string') : [];
+
+      if ([2, 4, 8].includes(raw.m2Scale)) s.m2Scale = raw.m2Scale;
+      if (Array.isArray(raw.m2ScaleHistory)) {
+        s.m2ScaleHistory = raw.m2ScaleHistory.filter(v => [2, 4, 8].includes(v)).slice(-10);
+      }
+      s.m2ConvertDone = Boolean(raw.m2ConvertDone);
+      s.m2ConvertWrong = Array.isArray(raw.m2ConvertWrong) ? raw.m2ConvertWrong.filter(x => Number.isInteger(x)) : [];
+
+      if (Array.isArray(raw.m2Cuts)) {
+        const clean2 = [];
+        for (const v of raw.m2Cuts) {
+          if (Number.isInteger(v) && v >= 1 && v <= 11 && !clean2.includes(v)) clean2.push(v);
+        }
+        s.m2Cuts = clean2;
+      }
+      if (Number.isInteger(raw.m2GuidePos) && raw.m2GuidePos >= 0 && raw.m2GuidePos <= 9) {
+        s.m2GuidePos = raw.m2GuidePos;
+      }
+      s.m2CutPassed = Boolean(raw.m2CutPassed);
+      s.m2AnswerDone = Boolean(raw.m2AnswerDone);
+      s.m2AnswerWrong = Array.isArray(raw.m2AnswerWrong) ? raw.m2AnswerWrong.filter(x => Number.isInteger(x)) : [];
+      s.m2ReasonDone = Boolean(raw.m2ReasonDone);
+      s.m2ReasonWrong = Array.isArray(raw.m2ReasonWrong) ? raw.m2ReasonWrong.filter(x => typeof x === 'string') : [];
+
+      if (KNOT_STYLES.some(k => k.id === raw.selectedStyle)) s.selectedStyle = raw.selectedStyle;
+      if (KNOT_COLORS.some(c => c.id === raw.selectedColor)) s.selectedColor = raw.selectedColor;
+
+      if (Array.isArray(raw.lanterns) && raw.lanterns.length === 4) {
+        s.lanterns = raw.lanterns.map(item => {
+          if (!item || typeof item !== 'object') return null;
+          const okStyle = KNOT_STYLES.some(k => k.id === item.style);
+          const okColor = KNOT_COLORS.some(c => c.id === item.color);
+          return okStyle && okColor ? { style: item.style, color: item.color } : null;
+        });
+      }
+      if (Array.isArray(raw.hangOrder)) {
+        s.hangOrder = raw.hangOrder.filter(idx => Number.isInteger(idx) && idx >= 0 && idx <= 3 && s.lanterns[idx] !== null);
+      }
+      const hasSaved = s.step !== 'intro' || s.m1Cuts.length > 0 || s.lanterns.some(Boolean);
+      return { state: s, hasSaved };
+    } catch (e) {
+      return { state: def, hasSaved: false };
+    }
+  }
+
+  function loadStorage() {
+    try {
+      const txt = localStorage.getItem(STORAGE_KEY);
+      if (!txt) return { state: createDefaultState(), hasSaved: false };
+      const parsed = JSON.parse(txt);
+      return validateState(parsed);
+    } catch (e) {
+      return { state: createDefaultState(), hasSaved: false };
+    }
+  }
+
+  let savedStepForResume = null;
+  const loaded = loadStorage();
+  let state = loaded.state;
+  if (loaded.hasSaved && state.step !== 'intro') {
+    savedStepForResume = state.step;
+    state.step = 'intro';
+  }
+
+  // Transient UI state (not persisted)
+  let uiFeedback = null; // { type: 'info'|'warn'|'ok', html: '...' }
+  let hintOpen = false;
+  let tapKnotSelected = false;
+  let saveTimer = null;
+
+  function saveState() {
+    try {
+      const toStore = Object.assign({}, state);
+      if (toStore.step === 'intro' && savedStepForResume) {
+        toStore.step = savedStepForResume;
+      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(toStore));
+      const badge = document.getElementById('saveBadge');
+      if (badge) {
+        badge.textContent = '저장됨';
+        badge.style.opacity = '1';
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(() => { badge.style.opacity = '0.82'; }, 900);
+      }
+    } catch (e) {
+      // Storage unavailable (private mode); keep running smoothly
+    }
+  }
+
+  /* ==================== Web Audio Effects ==================== */
+  let audioCtx = null;
+  function getAudioCtx() {
+    if (!state.soundOn) return null;
+    try {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    } catch (e) { return null; }
+  }
+
+  function playSnip() {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const bufferSize = Math.floor(ctx.sampleRate * 0.07);
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.28));
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(2600, now);
+    filter.Q.setValueAtTime(2.5, now);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.28, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+    noise.connect(filter).connect(gain).connect(ctx.destination);
+    noise.start(now);
+
+    const osc = ctx.createOscillator();
+    const og = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(1100, now);
+    osc.frequency.exponentialRampToValueAtTime(420, now + 0.05);
+    og.gain.setValueAtTime(0.12, now);
+    og.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+    osc.connect(og).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.06);
+  }
+
+  function playClick(freq = 520) {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, now);
+    g.gain.setValueAtTime(0.1, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+    osc.connect(g).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.065);
+  }
+
+  function playNudge() {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(250, now);
+    osc.frequency.linearRampToValueAtTime(195, now + 0.14);
+    g.gain.setValueAtTime(0.13, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+    osc.connect(g).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.17);
+  }
+
+  function playChime(big = false) {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const notes = big ? [523.25, 659.25, 783.99, 1046.5] : [523.25, 659.25, 783.99];
+    notes.forEach((f, idx) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      const t = now + idx * 0.08;
+      osc.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.14, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
+      osc.connect(g).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.36);
+    });
+  }
+
+  /* ==================== Fraction Helpers ==================== */
+  function frac(n, d, size = '') {
+    return `<span class="frac ${size}" aria-label="${d}분의 ${n}"><span class="num">${n}</span><span class="den">${d}</span></span>`;
+  }
+
+  function formatEighthsForM1(eighths) {
+    if (eighths % 2 === 0) return { n: eighths / 2, d: 4 };
+    return { n: eighths, d: 8 };
+  }
+
+  function getSegments(totalEighths, cuts) {
+    const sorted = [...cuts].sort((a, b) => a - b);
+    const pts = [0, ...sorted, totalEighths];
+    const segs = [];
+    for (let i = 0; i < pts.length - 1; i++) {
+      segs.push({ start: pts[i], end: pts[i + 1], len: pts[i + 1] - pts[i] });
+    }
+    return segs;
+  }
+
+  function colorObj(id) {
+    return KNOT_COLORS.find(c => c.id === id) || KNOT_COLORS[0];
+  }
+
+  /* ==================== SVG Generators ==================== */
+  function svgFracText(x, y, n, d, fill = '#241c17', fontSize = 14) {
+    return `
+      <g transform="translate(${x}, ${y})">
+        <text x="0" y="${-4}" text-anchor="middle" font-size="${fontSize}" font-weight="800" fill="${fill}">${n}</text>
+        <line x1="${-fontSize * 0.65}" y1="0" x2="${fontSize * 0.65}" y2="0" stroke="${fill}" stroke-width="2" stroke-linecap="round"/>
+        <text x="0" y="${fontSize + 1}" text-anchor="middle" font-size="${fontSize}" font-weight="800" fill="${fill}">${d}</text>
+      </g>
+    `;
+  }
+
+  function knotSvgPaths(style, colorId, scale = 1) {
+    const c = colorObj(colorId);
+    if (style === 'butterfly') {
+      return `
+        <g transform="scale(${scale})">
+          <path d="M-2,2 C-16,-14 -24,6 -6,8 C-20,16 -8,24 0,10 C8,24 20,16 6,8 C24,6 16,-14 2,2 Z" fill="${c.hex}" stroke="${c.dark}" stroke-width="2.2" stroke-linejoin="round"/>
+          <circle cx="0" cy="4" r="5" fill="#ffe299" stroke="${c.dark}" stroke-width="2"/>
+          <path d="M-4,11 L-9,28 M4,11 L9,28" stroke="${c.hex}" stroke-width="3.5" stroke-linecap="round"/>
+          <circle cx="-9" cy="29" r="3" fill="#f4b942"/>
+          <circle cx="9" cy="29" r="3" fill="#f4b942"/>
+        </g>
+      `;
+    }
+    if (style === 'star') {
+      return `
+        <g transform="scale(${scale})">
+          <polygon points="0,-16 5,-4 17,-4 7,4 11,16 0,9 -11,16 -7,4 -17,-4 -5,-4" fill="${c.hex}" stroke="${c.dark}" stroke-width="2.2" stroke-linejoin="round"/>
+          <circle cx="0" cy="1" r="4.5" fill="#ffe299" stroke="${c.dark}" stroke-width="1.8"/>
+          <path d="M0,12 L0,29" stroke="${c.hex}" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="0" cy="30" r="3.5" fill="#f4b942"/>
+        </g>
+      `;
+    }
+    // ring (가락지매듭)
+    return `
+      <g transform="scale(${scale})">
+        <circle cx="0" cy="2" r="13" fill="none" stroke="${c.dark}" stroke-width="8"/>
+        <circle cx="0" cy="2" r="13" fill="none" stroke="${c.hex}" stroke-width="5"/>
+        <circle cx="0" cy="2" r="13" fill="none" stroke="#ffe7ad" stroke-width="1.6" stroke-dasharray="5 5"/>
+        <path d="M-3,15 L-7,29 M3,15 L7,29" stroke="${c.hex}" stroke-width="3.5" stroke-linecap="round"/>
+        <circle cx="-7" cy="30" r="2.8" fill="#f4b942"/>
+        <circle cx="7" cy="30" r="2.8" fill="#f4b942"/>
+      </g>
+    `;
+  }
+
+  function renderHarborSvg({ interactive = false, allLit = false }) {
+    const lanternPositions = [185, 390, 610, 815];
+    const tiedCount = state.lanterns.filter(Boolean).length;
+
+    let lanternsMarkup = '';
+    lanternPositions.forEach((lx, idx) => {
+      const knot = state.lanterns[idx];
+      const lit = Boolean(knot) || allLit;
+      const glowOpacity = lit ? 0.92 : 0.22;
+      const swayClass = lit ? '' : 'swaying';
+      const hookHighlight = interactive && !knot;
+
+      lanternsMarkup += `
+        <g class="lantern-unit" data-lantern-idx="${idx}" transform="translate(${lx}, 105)">
+          <!-- Wooden Pier Post -->
+          <rect x="-7" y="10" width="14" height="235" rx="4" fill="#4f3626" stroke="#2c1d13" stroke-width="2"/>
+          <path d="M-7,16 L36,16 L36,24 L-7,24 Z" fill="#634532" stroke="#2c1d13" stroke-width="2"/>
+          <path d="M7,38 L24,24" stroke="#3c281c" stroke-width="4" stroke-linecap="round"/>
+
+          <!-- Hanging Lantern Assembly -->
+          <g transform="translate(26, 24)">
+            <g class="${swayClass}" style="transform-origin: 0px 0px; animation: ${lit ? 'none' : `swayLantern ${2.6 + idx * 0.25}s ease-in-out infinite`};">
+              <!-- Glow Halo -->
+              <circle cx="0" cy="48" r="${lit ? 58 : 26}" fill="url(#lanternGlow)" opacity="${glowOpacity}"/>
+              <!-- Top String -->
+              <line x1="0" y1="0" x2="0" y2="20" stroke="#d5b37c" stroke-width="2.5"/>
+              <!-- Lantern Cap -->
+              <path d="M-16,22 Q0,13 16,22 Z" fill="#2b1e16"/>
+              <rect x="-13" y="22" width="26" height="44" rx="8" fill="${lit ? '#ffdf85' : '#6b655a'}" stroke="#332318" stroke-width="2.5"/>
+              <rect x="-8" y="26" width="16" height="36" rx="5" fill="${lit ? '#fff6cf' : '#857d6e'}"/>
+              <!-- Lantern Ribs -->
+              <line x1="-13" y1="36" x2="13" y2="36" stroke="#332318" stroke-width="1.6"/>
+              <line x1="-13" y1="52" x2="13" y2="52" stroke="#332318" stroke-width="1.6"/>
+              <rect x="-15" y="65" width="30" height="6" rx="2" fill="#2b1e16"/>
+
+              <!-- Hook Ring & Knot Drop Target -->
+              <circle cx="0" cy="79" r="7" fill="none" stroke="${hookHighlight ? '#ffe082' : '#c9a66b'}" stroke-width="3"/>
+              ${hookHighlight ? `
+                <circle cx="0" cy="79" r="22" fill="rgba(244, 185, 66, 0.22)" stroke="#f8cc5c" stroke-width="2.2" stroke-dasharray="5 4"/>
+                <text x="0" y="114" text-anchor="middle" font-size="13" font-weight="800" fill="#ffe6a3">여기 달기</text>
+              ` : ''}
+
+              ${knot ? `
+                <g transform="translate(0, 88)">
+                  ${knotSvgPaths(knot.style, knot.color, 0.92)}
+                </g>
+              ` : ''}
+
+              ${interactive ? `
+                <!-- Large 44px+ Touch Target -->
+                <rect class="lantern-hit" data-hook-idx="${idx}" x="-38" y="20" width="76" height="106" rx="14" fill="transparent" style="cursor:pointer;"/>
+              ` : ''}
+            </g>
+          </g>
+
+          <!-- Water Reflection -->
+          ${lit ? `
+            <ellipse cx="26" cy="272" rx="28" ry="6" fill="#ffd970" opacity="0.45"/>
+            <ellipse cx="26" cy="292" rx="18" ry="4" fill="#ffd970" opacity="0.32"/>
+            <ellipse cx="26" cy="310" rx="11" ry="3" fill="#ffd970" opacity="0.22"/>
+          ` : ''}
+        </g>
+      `;
+    });
+
+    // Firefly particles when lanterns are lit
+    let fireflies = '';
+    if (tiedCount > 0 || allLit) {
+      const pts = [[140,95],[270,70],[455,82],[560,62],[720,88],[880,74],[330,130],[670,120]];
+      const showN = allLit ? pts.length : Math.min(pts.length, tiedCount * 2);
+      for (let i = 0; i < showN; i++) {
+        const [fx, fy] = pts[i];
+        fireflies += `<circle cx="${fx}" cy="${fy}" r="3.5" fill="#fff099" opacity="0.9">
+          <animate attributeName="cy" values="${fy};${fy-12};${fy}" dur="${2.4 + (i%3)*0.6}s" repeatCount="indefinite"/>
+          <animate attributeName="opacity" values="0.35;1;0.35" dur="${2.2 + (i%2)*0.7}s" repeatCount="indefinite"/>
+        </circle>`;
+      }
+    }
+
+    return `
+      <svg class="harbor-svg" id="harborSvg" viewBox="0 0 1000 440" preserveAspectRatio="xMidYMid slice" role="img" aria-label="반디 별빛포구 등불 장면">
+        <defs>
+          <linearGradient id="harborSky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#0a1426"/>
+            <stop offset="60%" stop-color="#172c4d"/>
+            <stop offset="100%" stop-color="#223e68"/>
+          </linearGradient>
+          <linearGradient id="harborSea" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#132948"/>
+            <stop offset="100%" stop-color="#0b172b"/>
+          </linearGradient>
+          <radialGradient id="lanternGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#fff4b8" stop-opacity="0.95"/>
+            <stop offset="45%" stop-color="#f4b942" stop-opacity="0.45"/>
+            <stop offset="100%" stop-color="#f4b942" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+
+        <!-- Sky -->
+        <rect x="0" y="0" width="1000" height="310" fill="url(#harborSky)"/>
+        <!-- Crescent Moon -->
+        <circle cx="885" cy="64" r="24" fill="#fff1b8" opacity="0.92"/>
+        <circle cx="895" cy="58" r="21" fill="#0f1e37"/>
+
+        <!-- Distant Winter Hills -->
+        <path d="M0,295 Q160,210 340,268 T720,252 T1000,270 L1000,315 L0,315 Z" fill="#182b47"/>
+        <path d="M0,295 Q160,215 340,272 T720,256 T1000,274" fill="none" stroke="rgba(230,242,255,0.22)" stroke-width="4"/>
+
+        <!-- Cozy Knot Workshop Silhouette on Far Left -->
+        <g transform="translate(18, 175)">
+          <rect x="10" y="42" width="108" height="82" rx="4" fill="#4e3425" stroke="#291a12" stroke-width="2.5"/>
+          <polygon points="0,46 64,6 128,46" fill="#7c352c" stroke="#291a12" stroke-width="2.5"/>
+          <path d="M2,46 Q64,8 126,46" fill="none" stroke="#f2f6ff" stroke-width="7" stroke-linecap="round"/>
+          <!-- Warm Window -->
+          <rect x="36" y="64" width="54" height="38" rx="6" fill="#ffda75" stroke="#291a12" stroke-width="2.5"/>
+          <line x1="63" y1="64" x2="63" y2="102" stroke="#4e3425" stroke-width="2.5"/>
+          <line x1="36" y1="83" x2="90" y2="83" stroke="#4e3425" stroke-width="2.5"/>
+          <text x="64" y="57" text-anchor="middle" font-size="11" font-weight="800" fill="#ffe7ad">겨울 매듭집</text>
+        </g>
+
+        <!-- Sea Water -->
+        <rect x="0" y="305" width="1000" height="135" fill="url(#harborSea)"/>
+        <path d="M0,330 Q120,324 240,330 T480,330 T720,330 T1000,330" stroke="rgba(255,255,255,0.12)" stroke-width="2" fill="none"/>
+        <path d="M40,368 Q180,362 320,368 T640,368 T960,368" stroke="rgba(255,255,255,0.09)" stroke-width="2" fill="none"/>
+
+        <!-- Wooden Pier Deck -->
+        <rect x="0" y="295" width="1000" height="24" fill="#5e402d" stroke="#2c1d13" stroke-width="2"/>
+        <line x1="0" y1="307" x2="1000" y2="307" stroke="#3b271b" stroke-width="2"/>
+
+        <!-- Lanterns -->
+        ${lanternsMarkup}
+
+        <!-- Tori Character Standing on Pier -->
+        <g transform="translate(88, 250)">
+          <ellipse cx="0" cy="48" rx="22" ry="6" fill="rgba(0,0,0,0.3)"/>
+          <!-- Coat -->
+          <path d="M-18,16 Q0,6 18,16 L22,46 L-22,46 Z" fill="#1d7f74" stroke="#114741" stroke-width="2"/>
+          <!-- Scarf -->
+          <rect x="-15" y="13" width="30" height="8" rx="4" fill="#c9443a"/>
+          <rect x="5" y="17" width="8" height="17" rx="3" fill="#c9443a"/>
+          <!-- Head -->
+          <circle cx="-11" cy="-14" r="6" fill="#8f552c"/>
+          <circle cx="11" cy="-14" r="6" fill="#8f552c"/>
+          <circle cx="0" cy="-2" r="17" fill="#a86a3d"/>
+          <ellipse cx="0" cy="2" rx="12" ry="9" fill="#f3d8b8"/>
+          <!-- Winter Hat -->
+          <path d="M-15,-10 C-13,-24 13,-24 15,-10 Z" fill="#c9443a"/>
+          <rect x="-16" y="-12" width="32" height="5" rx="2.5" fill="#fff3db"/>
+          <circle cx="0" cy="-23" r="4.5" fill="#fff3db"/>
+          <!-- Face -->
+          <circle cx="-6" cy="-2" r="2.2" fill="#241913"/>
+          <circle cx="6" cy="-2" r="2.2" fill="#241913"/>
+          <ellipse cx="0" cy="1.5" rx="2.6" ry="1.8" fill="#3a2318"/>
+          <path d="M-3,5 Q0,8 3,5" stroke="#3a2318" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+        </g>
+
+        <!-- Fireflies -->
+        ${fireflies}
+      </svg>
+    `;
+  }
+
+  function renderScissorsSvg(x, y, active = false) {
+    return `
+      <g id="scissorsHandle" transform="translate(${x}, ${y})" style="cursor: grab;">
+        <circle cx="0" cy="-16" r="26" fill="${active ? '#ffe394' : '#fff7e2'}" stroke="#c9443a" stroke-width="3"/>
+        <!-- Blades pointing down toward the cord -->
+        <path d="M-7,-6 L0,16 L7,-6" fill="none" stroke="#475569" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="0" cy="-5" r="2.5" fill="#1e293b"/>
+        <!-- Handles -->
+        <circle cx="-9" cy="-22" r="7" fill="none" stroke="#c9443a" stroke-width="3.2"/>
+        <circle cx="9" cy="-22" r="7" fill="none" stroke="#c9443a" stroke-width="3.2"/>
+        <line x1="-5" y1="-15" x2="0" y2="-5" stroke="#c9443a" stroke-width="3"/>
+        <line x1="5" y1="-15" x2="0" y2="-5" stroke="#c9443a" stroke-width="3"/>
+      </g>
+    `;
+  }
+
+  /* ==================== Mission 1 Workbench SVG ==================== */
+  function renderMission1Svg({ interactive = false, showPiecesResult = false }) {
+    const padL = 70;
+    const padR = 70;
+    const rulerW = 760; // total 1 m = 8 eighths -> 95px per eighth!
+    const unitPx = rulerW / 8; // 95px per 1/8 m, 190px per 1/4 m
+    const cordY = 148;
+    const rulerY = 202;
+
+    const segs = getSegments(6, state.m1Cuts); // cord is 3/4 m = 6 eighths
+
+    // Build braided cord segments
+    let cordMarkup = '';
+    segs.forEach((seg, idx) => {
+      const gap = state.m1Cuts.length > 0 ? 5 : 0;
+      const x1 = padL + seg.start * unitPx + (idx === 0 ? 0 : gap);
+      const x2 = padL + seg.end * unitPx - (idx === segs.length - 1 ? 0 : gap);
+      const w = Math.max(12, x2 - x1);
+      const isGood = seg.len === 2; // 2 eighths = 1/4 m
+      const strokeCol = (state.m1Cuts.length > 0 && !isGood) ? '#d97706' : '#c9443a';
+      const darkCol = (state.m1Cuts.length > 0 && !isGood) ? '#92400e' : '#8d241c';
+      const midX = (x1 + x2) / 2;
+      const f = formatEighthsForM1(seg.len);
+
+      cordMarkup += `
+        <g>
+          <rect x="${x1}" y="${cordY - 14}" width="${w}" height="28" rx="14" fill="${strokeCol}" stroke="${darkCol}" stroke-width="3"/>
+          <line x1="${x1 + 10}" y1="${cordY}" x2="${x2 - 10}" y2="${cordY}" stroke="#ffd7cf" stroke-width="3" stroke-dasharray="10 8" stroke-linecap="round" opacity="0.72"/>
+          ${(state.m1Cuts.length > 0 || showPiecesResult) ? `
+            <g transform="translate(${midX}, ${cordY - 36})">
+              <rect x="-34" y="-20" width="68" height="36" rx="10" fill="${isGood ? '#e7f6ee' : '#fff2e6'}" stroke="${isGood ? '#1f8a5b' : '#c45b18'}" stroke-width="2"/>
+              ${svgFracText(-10, -2, f.n, f.d, isGood ? '#145c3c' : '#9a3e0a', 13)}
+              <text x="14" y="4" font-size="13" font-weight="800" fill="${isGood ? '#145c3c' : '#9a3e0a'}">m</text>
+            </g>
+          ` : ''}
+        </g>
+      `;
+    });
+
+    // Ruler ticks (0 to 1 m = 8 eighths)
+    let ticksMarkup = '';
+    for (let i = 0; i <= 8; i++) {
+      const tx = padL + i * unitPx;
+      const isQuarter = i % 2 === 0;
+      const tickH = isQuarter ? 26 : 14;
+      const q = i / 2;
+      ticksMarkup += `
+        <line x1="${tx}" y1="${rulerY}" x2="${tx}" y2="${rulerY + tickH}" stroke="${isQuarter ? '#3c2b20' : '#9c866d'}" stroke-width="${isQuarter ? 3 : 2}"/>
+      `;
+      if (isQuarter) {
+        if (q === 0) {
+          ticksMarkup += `<text x="${tx}" y="${rulerY + 50}" text-anchor="middle" font-size="16" font-weight="800" fill="#241c17">0</text>`;
+        } else if (q === 4) {
+          ticksMarkup += `<text x="${tx}" y="${rulerY + 50}" text-anchor="middle" font-size="16" font-weight="800" fill="#241c17">1 m</text>`;
+        } else {
+          ticksMarkup += svgFracText(tx, rulerY + 46, q, 4, q === 3 ? '#c9443a' : '#241c17', 15);
+        }
+      }
+
+      // Interactive cut targets inside cord (1..5 eighths)
+      if (interactive && i >= 1 && i <= 5) {
+        const isCut = state.m1Cuts.includes(i);
+        ticksMarkup += `
+          <g class="cut-target" data-tick="${i}" style="cursor:pointer;">
+            <line x1="${tx}" y1="${cordY - 22}" x2="${tx}" y2="${rulerY}" stroke="${isCut ? '#1f8a5b' : (isQuarter ? 'rgba(201,68,58,0.45)' : 'rgba(130,110,90,0.25)')}" stroke-width="${isCut ? 3 : 2}" stroke-dasharray="${isCut ? '0' : '5 5'}"/>
+            ${!isCut ? `
+              <circle cx="${tx}" cy="${cordY + 28}" r="${isQuarter ? 9 : 6}" fill="${isQuarter ? '#fff7e2' : '#f4ebdc'}" stroke="${isQuarter ? '#c9443a' : '#a8947b'}" stroke-width="2"/>
+            ` : `
+              <circle cx="${tx}" cy="${cordY}" r="7" fill="#1f8a5b" stroke="#ffffff" stroke-width="2"/>
+            `}
+            <rect x="${tx - 24}" y="${cordY - 34}" width="48" height="90" fill="transparent"/>
+          </g>
+        `;
+      }
+    }
+
+    // 3/4 m end marker on brief
+    const endX = padL + 6 * unitPx;
+    const totalBracket = `
+      <line x1="${padL}" y1="74" x2="${endX}" y2="74" stroke="#7c5840" stroke-width="2.5"/>
+      <line x1="${padL}" y1="68" x2="${padL}" y2="82" stroke="#7c5840" stroke-width="2.5"/>
+      <line x1="${endX}" y1="68" x2="${endX}" y2="82" stroke="#7c5840" stroke-width="2.5"/>
+      <rect x="${(padL + endX)/2 - 58}" y="52" width="116" height="40" rx="10" fill="#fbf6ec" stroke="#d9c29e" stroke-width="1.5"/>
+      <text x="${(padL + endX)/2 - 22}" y="77" text-anchor="middle" font-size="14" font-weight="800" fill="#5f5247">전체</text>
+      ${svgFracText((padL + endX)/2 + 12, 72, 3, 4, '#c9443a', 14)}
+      <text x="${(padL + endX)/2 + 34}" y="77" font-size="14" font-weight="800" fill="#c9443a">m</text>
+    `;
+
+    // Sample 1/4 m reference knot strip on brief
+    const sampleStrip = !interactive && !showPiecesResult ? `
+      <g transform="translate(${padL}, 280)">
+        <rect x="0" y="-12" width="${2 * unitPx}" height="24" rx="12" fill="#e69f2c" stroke="#99610b" stroke-width="2.5"/>
+        <text x="${2 * unitPx + 14}" y="5" font-size="15" font-weight="800" fill="#5f4222">← 한 벌에 필요한 끈: 1/4 m</text>
+      </g>
+    ` : '';
+
+    // Draggable Scissors neutral resting dock at 0 m (no answer spoiler)
+    const scX = padL;
+    const scissorsMarkup = interactive ? `
+      <g id="scissorGuideGroup" opacity="0">
+        <line id="scissorGuideLine" x1="${scX}" y1="88" x2="${scX}" y2="${rulerY}" stroke="#c9443a" stroke-width="2.5" stroke-dasharray="6 4"/>
+        <rect id="scissorTipBox" x="${scX - 42}" y="40" width="84" height="30" rx="8" fill="#241c17"/>
+        <text id="scissorTipText" x="${scX}" y="60" text-anchor="middle" font-size="14" font-weight="800" fill="#ffe394">0 m</text>
+      </g>
+      <text x="${scX}" y="52" text-anchor="middle" font-size="12" font-weight="800" fill="#8d241c">가위 끌기</text>
+      ${renderScissorsSvg(scX, 100, false)}
+    ` : '';
+
+    return `
+      <svg class="cord-svg" id="m1Svg" viewBox="0 0 900 325" data-padl="${padL}" data-unit="${unitPx}" data-maxtick="5" data-mission="1" role="img" aria-label="4분의 3미터 끈 자르기 작업대">
+        ${!interactive ? totalBracket : ''}
+        <!-- Wooden Ruler Body -->
+        <rect x="${padL - 12}" y="${rulerY}" width="${rulerW + 24}" height="68" rx="10" fill="#f3e1be" stroke="#bfa06f" stroke-width="2.5"/>
+        ${ticksMarkup}
+        ${cordMarkup}
+        ${sampleStrip}
+        ${scissorsMarkup}
+      </svg>
+    `;
+  }
+
+  /* ==================== Mission 2 Workbench SVG ==================== */
+  function renderMission2Svg({ mode }) {
+    // mode: 'brief' | 'compare' | 'cut' | 'result'
+    const padL = 56;
+    const rulerW = 792; // 12 eighths = 3/2 m -> 66px per 1/8 m!
+    const unitPx = rulerW / 12; // 66px
+    const topCordY = mode === 'cut' ? 132 : 112;
+    const topRulerY = mode === 'cut' ? 184 : 152;
+    const botY = 274;
+
+    const scale = (mode === 'brief') ? 2 : (mode === 'cut' || mode === 'result' ? 8 : state.m2Scale);
+    const stepEighths = 8 / scale; // scale 2 -> 4, scale 4 -> 2, scale 8 -> 1
+
+    // Top Cord Segments (only split in cut/result modes)
+    const activeCuts = (mode === 'cut' || mode === 'result') ? state.m2Cuts : [];
+    const segs = getSegments(12, activeCuts);
+    let cordMarkup = '';
+    segs.forEach((seg, idx) => {
+      const gap = activeCuts.length > 0 ? 5 : 0;
+      const x1 = padL + seg.start * unitPx + (idx === 0 ? 0 : gap);
+      const x2 = padL + seg.end * unitPx - (idx === segs.length - 1 ? 0 : gap);
+      const w = Math.max(12, x2 - x1);
+      const isGood = seg.len === 3; // 3/8 m
+      const fillCol = (activeCuts.length > 0 && !isGood) ? '#d97706' : '#1d7f74';
+      const darkCol = (activeCuts.length > 0 && !isGood) ? '#92400e' : '#11544d';
+      const midX = (x1 + x2) / 2;
+
+      cordMarkup += `
+        <g>
+          <rect x="${x1}" y="${topCordY - 14}" width="${w}" height="28" rx="14" fill="${fillCol}" stroke="${darkCol}" stroke-width="3"/>
+          <line x1="${x1 + 10}" y1="${topCordY}" x2="${x2 - 10}" y2="${topCordY}" stroke="#b9f2ea" stroke-width="3" stroke-dasharray="10 8" stroke-linecap="round" opacity="0.65"/>
+          ${(activeCuts.length > 0) ? `
+            <g transform="translate(${midX}, ${topCordY - 35})">
+              <rect x="-34" y="-20" width="68" height="36" rx="10" fill="${isGood ? '#e7f6ee' : '#fff2e6'}" stroke="${isGood ? '#1f8a5b' : '#c45b18'}" stroke-width="2"/>
+              ${svgFracText(-10, -2, seg.len, 8, isGood ? '#145c3c' : '#9a3e0a', 13)}
+              <text x="15" y="4" font-size="13" font-weight="800" fill="${isGood ? '#145c3c' : '#9a3e0a'}">m</text>
+            </g>
+          ` : ''}
+        </g>
+      `;
+    });
+
+    // Top Ruler Ticks
+    let topTicks = '';
+    for (let i = 0; i <= 12; i += stepEighths) {
+      const tx = padL + i * unitPx;
+      const isHalf = i % 4 === 0;
+      const tickH = isHalf ? 24 : 15;
+      topTicks += `<line x1="${tx}" y1="${topRulerY}" x2="${tx}" y2="${topRulerY + tickH}" stroke="${isHalf ? '#2b2017' : '#735f4b'}" stroke-width="${isHalf ? 3 : 2}"/>`;
+
+      // Vertical alignment guide down to bottom ruler when scale is 8 in compare mode
+      if (mode === 'compare' && scale === 8 && i > 0 && i <= 12) {
+        topTicks += `<line x1="${tx}" y1="${topRulerY + 62}" x2="${tx}" y2="${botY - 26}" stroke="rgba(29, 127, 116, 0.28)" stroke-width="1.5" stroke-dasharray="4 4"/>`;
+      }
+
+      // Tick Labels
+      if (i === 0) {
+        topTicks += `<text x="${tx}" y="${topRulerY + 46}" text-anchor="middle" font-size="15" font-weight="800" fill="#241c17">0</text>`;
+      } else if (scale === 2) {
+        if (i === 4) topTicks += svgFracText(tx, topRulerY + 42, 1, 2, '#241c17', 14);
+        else if (i === 8) topTicks += `<text x="${tx}" y="${topRulerY + 46}" text-anchor="middle" font-size="15" font-weight="800" fill="#241c17">1 m</text>`;
+        else if (i === 12) topTicks += svgFracText(tx, topRulerY + 42, 3, 2, '#1d7f74', 15);
+      } else if (scale === 4) {
+        const q = i / 2;
+        if (q === 4) topTicks += `<text x="${tx}" y="${topRulerY + 46}" text-anchor="middle" font-size="15" font-weight="800" fill="#241c17">1</text>`;
+        else topTicks += svgFracText(tx, topRulerY + 42, q, 4, q === 6 ? '#1d7f74' : '#241c17', 13);
+      } else {
+        // scale === 8: show all eighths clearly
+        const isThird = i % 3 === 0;
+        topTicks += svgFracText(tx, topRulerY + 41, i, 8, i === 12 ? '#1d7f74' : (isThird ? '#241c17' : '#6d5e50'), 12);
+        // Milestone tag for 1/2, 1, 3/2 placed cleanly along the ruler bottom edge
+        if (i === 4) topTicks += `<text x="${tx}" y="${topRulerY + 74}" text-anchor="middle" font-size="12" font-weight="800" fill="#6b5742">(= 1/2 m)</text>`;
+        if (i === 8) topTicks += `<text x="${tx}" y="${topRulerY + 74}" text-anchor="middle" font-size="12" font-weight="800" fill="#6b5742">(= 1 m)</text>`;
+        if (i === 12) topTicks += `<text x="${tx}" y="${topRulerY + 74}" text-anchor="middle" font-size="12" font-weight="800" fill="#1d7f74">(= 3/2 m)</text>`;
+      }
+
+      // Interactive cut targets in cut mode (1..11 eighths)
+      if (mode === 'cut' && i >= 1 && i <= 11) {
+        const isCut = state.m2Cuts.includes(i);
+        topTicks += `
+          <g class="cut-target" data-tick="${i}" style="cursor:pointer;">
+            <line x1="${tx}" y1="${topCordY - 22}" x2="${tx}" y2="${topRulerY}" stroke="${isCut ? '#1f8a5b' : 'rgba(29,127,116,0.34)'}" stroke-width="${isCut ? 3 : 2}" stroke-dasharray="${isCut ? '0' : '4 4'}"/>
+            ${!isCut ? `
+              <circle cx="${tx}" cy="${topCordY + 26}" r="7" fill="#fff7e2" stroke="#1d7f74" stroke-width="2"/>
+            ` : `
+              <circle cx="${tx}" cy="${topCordY}" r="7" fill="#1f8a5b" stroke="#ffffff" stroke-width="2"/>
+            `}
+            <rect x="${tx - 24}" y="${topCordY - 34}" width="48" height="86" fill="transparent"/>
+          </g>
+        `;
+      }
+    }
+
+    // Bottom Reference 3/8 m Strip (Shown in brief, compare, and as draggable guide in cut!)
+    let bottomMarkup = '';
+    if (mode === 'brief' || mode === 'compare') {
+      let botTicks = '';
+      for (let i = 0; i <= 12; i++) {
+        const tx = padL + i * unitPx;
+        const isHighlight = i <= 3;
+        botTicks += `<line x1="${tx}" y1="${botY + 14}" x2="${tx}" y2="${botY + (i % 4 === 0 ? 32 : 24)}" stroke="${isHighlight ? '#945d08' : '#b8a58e'}" stroke-width="${isHighlight ? 2.5 : 1.6}"/>`;
+        if (i === 0 || i === 1 || i === 2 || i === 3 || i === 8 || i === 12) {
+          botTicks += i === 0
+            ? `<text x="${tx}" y="${botY + 50}" text-anchor="middle" font-size="13" font-weight="800" fill="#5f5247">0</text>`
+            : svgFracText(tx, botY + 47, i, 8, i === 3 ? '#b56d09' : '#8a7a68', 12);
+        }
+      }
+      bottomMarkup = `
+        <g>
+          <text x="${padL}" y="${botY - 22}" font-size="14" font-weight="800" fill="#8f5607">한 벌 기준끈 (1/8 m 눈금 3칸 = 3/8 m)</text>
+          <rect x="${padL}" y="${botY - 12}" width="${3 * unitPx}" height="24" rx="12" fill="#e09826" stroke="#8f5607" stroke-width="2.5"/>
+          <rect x="${padL - 12}" y="${botY + 14}" width="${rulerW + 24}" height="48" rx="8" fill="#f7eedf" stroke="#d9c4a3" stroke-width="2"/>
+          ${botTicks}
+        </g>
+      `;
+    } else if (mode === 'cut') {
+      const gx = padL + state.m2GuidePos * unitPx;
+      bottomMarkup = `
+        <g id="guideStripGroup" transform="translate(${gx}, 284)" style="cursor: grab;">
+          <rect x="0" y="-15" width="${3 * unitPx}" height="32" rx="12" fill="#f4b942" stroke="#99610b" stroke-width="2.5"/>
+          <line x1="${unitPx}" y1="-15" x2="${unitPx}" y2="17" stroke="#99610b" stroke-width="1.5" stroke-dasharray="4 3"/>
+          <line x1="${2 * unitPx}" y1="-15" x2="${2 * unitPx}" y2="17" stroke="#99610b" stroke-width="1.5" stroke-dasharray="4 3"/>
+          <text x="${1.5 * unitPx}" y="6" text-anchor="middle" font-size="14" font-weight="900" fill="#3a2304">↔ 3/8 m 기준끈 (3칸)</text>
+        </g>
+        <text x="${padL}" y="324" font-size="13" font-weight="700" fill="#6f5d4b">※ 노란 3/8 m 기준끈을 좌우로 끌어 3칸씩 재어 볼 수 있어요.</text>
+      `;
+    }
+
+    // Total Length Bracket on brief / compare
+    const topLabel = (mode === 'brief' || mode === 'compare') ? `
+      <line x1="${padL}" y1="56" x2="${padL + rulerW}" y2="56" stroke="#1d7f74" stroke-width="2.5"/>
+      <line x1="${padL}" y1="50" x2="${padL}" y2="62" stroke="#1d7f74" stroke-width="2.5"/>
+      <line x1="${padL + rulerW}" y1="50" x2="${padL + rulerW}" y2="62" stroke="#1d7f74" stroke-width="2.5"/>
+      <rect x="${padL + rulerW/2 - 96}" y="34" width="192" height="40" rx="10" fill="#fbf6ec" stroke="#b7d9d4" stroke-width="2"/>
+      <text x="${padL + rulerW/2 - 48}" y="59" text-anchor="middle" font-size="14" font-weight="800" fill="#135951">전체 끈</text>
+      ${svgFracText(padL + rulerW/2 - 2, 54, 3, 2, '#1d7f74', 14)}
+      <text x="${padL + rulerW/2 + 20}" y="59" font-size="14" font-weight="800" fill="#1d7f74">m</text>
+      ${scale === 8 ? `
+        <text x="${padL + rulerW/2 + 46}" y="59" font-size="14" font-weight="800" fill="#135951">=</text>
+        ${svgFracText(padL + rulerW/2 + 72, 54, state.m2ConvertDone ? 12 : '?', 8, '#c45b18', 14)}
+      ` : ''}
+    ` : '';
+
+    // Draggable Scissors neutral resting dock at 0 m in cut mode
+    const scX = padL;
+    const scissorsMarkup = mode === 'cut' ? `
+      <g id="scissorGuideGroup" opacity="0">
+        <line id="scissorGuideLine" x1="${scX}" y1="72" x2="${scX}" y2="${topRulerY}" stroke="#1d7f74" stroke-width="2.5" stroke-dasharray="6 4"/>
+        <rect id="scissorTipBox" x="${scX - 42}" y="24" width="84" height="30" rx="8" fill="#183834"/>
+        <text id="scissorTipText" x="${scX}" y="44" text-anchor="middle" font-size="14" font-weight="800" fill="#ffe394">0 m</text>
+      </g>
+      <text x="${scX}" y="38" text-anchor="middle" font-size="12" font-weight="800" fill="#135951">가위 끌기</text>
+      ${renderScissorsSvg(scX, 84, false)}
+    ` : '';
+
+    return `
+      <svg class="cord-svg" id="m2Svg" viewBox="0 0 904 342" data-padl="${padL}" data-unit="${unitPx}" data-maxtick="11" data-mission="2" role="img" aria-label="2분의 3미터 끈 눈금 비교와 자르기 작업대">
+        ${topLabel}
+        <rect x="${padL - 12}" y="${topRulerY}" width="${rulerW + 24}" height="62" rx="10" fill="#f3e1be" stroke="#bfa06f" stroke-width="2.5"/>
+        ${topTicks}
+        ${cordMarkup}
+        ${bottomMarkup}
+        ${scissorsMarkup}
+      </svg>
+    `;
+  }
+
+  /* ==================== Navigation & Step Logic ==================== */
+  function goStep(nextStep) {
+    state.step = nextStep;
+    savedStepForResume = null;
+    uiFeedback = null;
+    hintOpen = false;
+    tapKnotSelected = false;
+    saveState();
+    render();
+  }
+
+  function updateStepper() {
+    const p1 = document.getElementById('pill1');
+    const p2 = document.getElementById('pill2');
+    const p3 = document.getElementById('pill3');
+    const idx = VALID_STEPS.indexOf(state.step);
+
+    [p1, p2, p3].forEach(el => el.classList.remove('active', 'done'));
+    if (idx >= 1 && idx <= 4) {
+      p1.classList.add('active');
+    } else if (idx >= 5 && idx <= 9) {
+      p1.classList.add('done');
+      p2.classList.add('active');
+    } else if (idx === 10) {
+      p1.classList.add('done');
+      p2.classList.add('done');
+      p3.classList.add('active');
+    } else if (idx === 11) {
+      p1.classList.add('done');
+      p2.classList.add('done');
+      p3.classList.add('done');
+    }
+  }
+
+  /* ==================== Drag & Tap Interactions ==================== */
+  function bindScissorsAndTicks(svgEl) {
+    if (!svgEl) return;
+    const mission = Number(svgEl.dataset.mission);
+    const padL = Number(svgEl.dataset.padl);
+    const unitPx = Number(svgEl.dataset.unit);
+    const maxTick = Number(svgEl.dataset.maxtick);
+    const cutsArr = mission === 1 ? state.m1Cuts : state.m2Cuts;
+
+    function toggleOrAddCut(tick) {
+      if (tick < 1 || tick > maxTick) return;
+      if (cutsArr.includes(tick)) {
+        uiFeedback = { type: 'info', html: '이미 자른 눈금이에요. 되돌리기로 취소할 수 있어요.' };
+        playClick(380);
+        render();
+        return;
+      }
+      cutsArr.push(tick);
+      if (mission === 1) state.m1CutPassed = false;
+      else state.m2CutPassed = false;
+      uiFeedback = null;
+      playSnip();
+      saveState();
+      render();
+    }
+
+    // 1) Tap on tick targets
+    svgEl.querySelectorAll('.cut-target').forEach(el => {
+      el.addEventListener('click', () => {
+        const tick = Number(el.dataset.tick);
+        toggleOrAddCut(tick);
+      });
+    });
+
+    // 2) Drag scissors handle
+    const handle = svgEl.querySelector('#scissorsHandle');
+    const guideGroup = svgEl.querySelector('#scissorGuideGroup');
+    const guideLine = svgEl.querySelector('#scissorGuideLine');
+    const tipBox = svgEl.querySelector('#scissorTipBox');
+    const tipText = svgEl.querySelector('#scissorTipText');
+
+    if (handle) {
+      let dragging = false;
+      let moved = false;
+      let startClientX = 0;
+      let currentTick = 0;
+      const baseY = mission === 1 ? 100 : 84;
+
+      function clientToSvgX(clientX) {
+        const rect = svgEl.getBoundingClientRect();
+        const vb = svgEl.viewBox.baseVal;
+        return ((clientX - rect.left) / rect.width) * vb.width;
+      }
+
+      function updatePreview(svgX) {
+        let tick = Math.round((svgX - padL) / unitPx);
+        tick = Math.max(1, Math.min(maxTick, tick));
+        currentTick = tick;
+        const snapX = padL + tick * unitPx;
+        handle.setAttribute('transform', `translate(${snapX}, ${baseY + 8})`);
+        if (guideGroup) {
+          guideGroup.setAttribute('opacity', '1');
+          guideLine.setAttribute('x1', snapX);
+          guideLine.setAttribute('x2', snapX);
+          tipBox.setAttribute('x', snapX - 42);
+          tipText.setAttribute('x', snapX);
+          if (mission === 1) {
+            const f = formatEighthsForM1(tick);
+            tipText.textContent = `${f.n}/${f.d} m`;
+          } else {
+            tipText.textContent = `${tick}/8 m`;
+          }
+        }
+      }
+
+      handle.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        dragging = true;
+        moved = false;
+        startClientX = e.clientX;
+        currentTick = 0;
+        handle.setPointerCapture(e.pointerId);
+        handle.style.cursor = 'grabbing';
+        playClick(620);
+      });
+
+      handle.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        e.preventDefault();
+        if (Math.abs(e.clientX - startClientX) > 10) moved = true;
+        if (moved) updatePreview(clientToSvgX(e.clientX));
+      });
+
+      const endDrag = (e) => {
+        if (!dragging) return;
+        dragging = false;
+        handle.style.cursor = 'grab';
+        try { handle.releasePointerCapture(e.pointerId); } catch (_) {}
+        if (!moved || currentTick < 1) {
+          uiFeedback = { type: 'info', html: '가위를 원하는 눈금 위로 끌어다 놓거나, 눈금을 바로 눌러 잘라 보세요.' };
+          render();
+          return;
+        }
+        toggleOrAddCut(currentTick);
+      };
+
+      handle.addEventListener('pointerup', endDrag);
+      handle.addEventListener('pointercancel', () => {
+        dragging = false;
+        if (guideGroup) guideGroup.setAttribute('opacity', '0');
+      });
+    }
+
+    // 3) Draggable 3/8 m measuring guide strip (Mission 2 cut)
+    const guideStrip = svgEl.querySelector('#guideStripGroup');
+    if (guideStrip && mission === 2) {
+      let gDrag = false;
+      let startOffset = 0;
+
+      function clientToSvgX(clientX) {
+        const rect = svgEl.getBoundingClientRect();
+        const vb = svgEl.viewBox.baseVal;
+        return ((clientX - rect.left) / rect.width) * vb.width;
+      }
+
+      guideStrip.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        gDrag = true;
+        guideStrip.setPointerCapture(e.pointerId);
+        const curX = padL + state.m2GuidePos * unitPx;
+        startOffset = clientToSvgX(e.clientX) - curX;
+        playClick(460);
+      });
+
+      guideStrip.addEventListener('pointermove', (e) => {
+        if (!gDrag) return;
+        e.preventDefault();
+        const rawX = clientToSvgX(e.clientX) - startOffset;
+        const pos = Math.max(0, Math.min(9, Math.round((rawX - padL) / unitPx)));
+        if (pos !== state.m2GuidePos) {
+          state.m2GuidePos = pos;
+          guideStrip.setAttribute('transform', `translate(${padL + pos * unitPx}, 284)`);
+          playClick(500 + pos * 20);
+        }
+      });
+
+      const stopGuide = (e) => {
+        if (!gDrag) return;
+        gDrag = false;
+        try { guideStrip.releasePointerCapture(e.pointerId); } catch (_) {}
+        saveState();
+      };
+      guideStrip.addEventListener('pointerup', stopGuide);
+      guideStrip.addEventListener('pointercancel', stopGuide);
+    }
+  }
+
+  function bindLanternInteractions() {
+    const svg = document.getElementById('harborSvg');
+    const token = document.getElementById('knotDragToken');
+    if (!svg) return;
+
+    function attachKnotToHook(idx) {
+      if (idx < 0 || idx > 3) return;
+      state.lanterns[idx] = { style: state.selectedStyle, color: state.selectedColor };
+      state.hangOrder = state.hangOrder.filter(i => i !== idx);
+      state.hangOrder.push(idx);
+      tapKnotSelected = false;
+      playChime(state.lanterns.every(Boolean));
+      saveState();
+      render();
+    }
+
+    // Tap directly on any lantern hook to tie current custom knot
+    svg.querySelectorAll('.lantern-hit').forEach(hit => {
+      hit.addEventListener('click', () => {
+        const idx = Number(hit.dataset.hookIdx);
+        attachKnotToHook(idx);
+      });
+    });
+
+    // Drag knot token onto a lantern hook (or tap to highlight)
+    if (token) {
+      let dragging = false;
+      let moved = false;
+      let startX = 0, startY = 0;
+      let ghost = null;
+
+      token.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        dragging = true;
+        moved = false;
+        startX = e.clientX;
+        startY = e.clientY;
+        token.setPointerCapture(e.pointerId);
+      });
+
+      token.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const dist = Math.hypot(e.clientX - startX, e.clientY - startY);
+        if (!moved && dist > 8) {
+          moved = true;
+          ghost = document.createElement('div');
+          ghost.className = 'drag-ghost';
+          ghost.innerHTML = `<svg width="64" height="72" viewBox="-32 -24 64 72">${knotSvgPaths(state.selectedStyle, state.selectedColor, 1.15)}</svg>`;
+          document.body.appendChild(ghost);
+        }
+        if (ghost) {
+          ghost.style.left = `${e.clientX}px`;
+          ghost.style.top = `${e.clientY}px`;
+        }
+      });
+
+      const finishDrag = (e) => {
+        if (!dragging) return;
+        dragging = false;
+        try { token.releasePointerCapture(e.pointerId); } catch (_) {}
+        if (ghost) {
+          ghost.remove();
+          ghost = null;
+        }
+        if (!moved) {
+          tapKnotSelected = !tapKnotSelected;
+          playClick(580);
+          render();
+          return;
+        }
+        // Check drop target against lantern hooks
+        let bestIdx = -1;
+        let bestDist = 86;
+        svg.querySelectorAll('.lantern-hit').forEach(hit => {
+          const r = hit.getBoundingClientRect();
+          const cx = r.left + r.width / 2;
+          const cy = r.top + r.height / 2;
+          const d = Math.hypot(e.clientX - cx, e.clientY - cy);
+          if (d < bestDist) {
+            bestDist = d;
+            bestIdx = Number(hit.dataset.hookIdx);
+          }
+        });
+        if (bestIdx >= 0) {
+          attachKnotToHook(bestIdx);
+        } else {
+          uiFeedback = { type: 'info', html: '등불 아래 고리 가까이 놓거나 고리를 바로 눌러 달아 주세요.' };
+          playNudge();
+          render();
+        }
+      };
+
+      token.addEventListener('pointerup', finishDrag);
+      token.addEventListener('pointercancel', () => {
+        dragging = false;
+        if (ghost) { ghost.remove(); ghost = null; }
+      });
+    }
+  }
+
+  /* ==================== Main Render Function ==================== */
+  function render() {
+    updateStepper();
+
+    const instBar = document.getElementById('instructionBar');
+    const instText = document.getElementById('instructionText');
+    const chipsEl = document.getElementById('conditionChips');
+    const stageCard = document.getElementById('stageCard');
+    const dock = document.getElementById('controlDock');
+
+    document.getElementById('soundIcon').textContent = state.soundOn ? '소리 켜짐' : '소리 꺼짐';
+
+    // Default resets
+    chipsEl.innerHTML = '';
+    dock.innerHTML = '';
+    instBar.classList.remove('hidden');
+
+    /* ---------- 1. INTRO ---------- */
+    if (state.step === 'intro') {
+      instBar.classList.add('hidden');
+      dock.classList.add('hidden');
+      stageCard.className = 'stage-card harbor';
+
+      const hasResume = Boolean(savedStepForResume);
+      stageCard.innerHTML = `
+        ${renderHarborSvg({ interactive: false, allLit: false })}
+        <div class="intro-overlay">
+          <div class="intro-card">
+            <h1 class="intro-title">토리의 겨울 매듭집</h1>
+            <p class="intro-desc">겨울 바닷바람에 반디 별빛포구 등불이 흔들려요. 끈을 알맞게 잘라 등불 매듭을 함께 만들어 주세요.</p>
+            <div class="intro-steps">
+              <span class="intro-chip">1. ${frac(3,4)} m를 ${frac(1,4)} m씩 자르기</span>
+              <span class="intro-chip">2. ${frac(3,2)} m를 ${frac(1,8)} m 눈금으로 비교</span>
+              <span class="intro-chip">3. 포구 등불에 내 매듭 달기</span>
+            </div>
+            <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
+              ${hasResume ? `
+                <button type="button" class="btn btn-primary" id="btnResume">이어서 하기</button>
+                <button type="button" class="btn btn-secondary" id="btnFreshStart">처음부터 하기</button>
+              ` : `
+                <button type="button" class="btn btn-primary" id="btnStart">매듭집 들어가기</button>
+              `}
+            </div>
+          </div>
+        </div>
+      `;
+
+      if (hasResume) {
+        document.getElementById('btnResume').addEventListener('click', () => {
+          playChime(false);
+          goStep(savedStepForResume);
+        });
+        document.getElementById('btnFreshStart').addEventListener('click', () => {
+          playClick(500);
+          const soundKeep = state.soundOn;
+          state = createDefaultState();
+          state.soundOn = soundKeep;
+          savedStepForResume = null;
+          goStep('m1_brief');
+        });
+      } else {
+        document.getElementById('btnStart').addEventListener('click', () => {
+          playChime(false);
+          goStep('m1_brief');
+        });
+      }
+      return;
+    }
+
+    /* ---------- 2. MISSION 1 BRIEF ---------- */
+    if (state.step === 'm1_brief') {
+      instText.innerHTML = `첫 번째 부탁이에요. 홍빛 끈 ${frac(3,4)} m를 ${frac(1,4)} m씩 자르면 매듭 몇 벌이 될까요?`;
+      chipsEl.innerHTML = `<span class="chip">전체 ${frac(3,4)} m</span><span class="chip">한 벌 ${frac(1,4)} m</span>`;
+      stageCard.className = 'stage-card workbench';
+      stageCard.innerHTML = `<div class="mat-inner"><div class="mat-content"><div class="svg-stage-wrap">${renderMission1Svg({ interactive: false })}</div></div></div>`;
+
+      dock.classList.remove('hidden');
+      dock.innerHTML = `
+        <div class="dock-row">
+          <span style="font-size:15px; color:#d7e3f7; font-weight:700;">전체 끈 길이와 한 벌 길이를 확인한 뒤 가위를 들어 보세요.</span>
+          <button type="button" class="btn btn-primary" id="btnNextM1Cut">가위 들기 →</button>
+        </div>
+      `;
+      document.getElementById('btnNextM1Cut').addEventListener('click', () => {
+        playClick(580);
+        goStep('m1_cut');
+      });
+      return;
+    }
+
+    /* ---------- 3. MISSION 1 CUT ---------- */
+    if (state.step === 'm1_cut') {
+      instText.innerHTML = `가위를 끌거나 눈금을 눌러 ${frac(3,4)} m 끈을 ${frac(1,4)} m씩 잘라 보세요.`;
+      chipsEl.innerHTML = `<span class="chip">목표: ${frac(1,4)} m씩 세 벌</span>`;
+      stageCard.className = 'stage-card workbench';
+      stageCard.innerHTML = `<div class="mat-inner"><div class="mat-content"><div class="svg-stage-wrap">${renderMission1Svg({ interactive: true })}</div></div></div>`;
+
+      const segs = getSegments(6, state.m1Cuts);
+      const exactThree = segs.length === 3 && segs.every(s => s.len === 2);
+      if (exactThree && !state.m1CutPassed) {
+        state.m1CutPassed = true;
+        uiFeedback = { type: 'ok', html: `딱 맞았어요! ${frac(1,4)} m 조각이 모두 3벌이 되었어요.` };
+        playChime(false);
+        saveState();
+      }
+
+      dock.classList.remove('hidden');
+      dock.innerHTML = `
+        ${uiFeedback ? `<div class="feedback-strip ${uiFeedback.type}">${uiFeedback.html}</div>` : ''}
+        ${hintOpen ? `<div class="feedback-strip info">힌트: 자의 ${frac(1,4)} m 눈금과 ${frac(2,4)} m 눈금을 한 번씩 잘라 보세요.</div>` : ''}
+        <div class="dock-row">
+          <div class="dock-group">
+            <button type="button" class="btn btn-undo" id="btnUndoM1" ${state.m1Cuts.length === 0 ? 'disabled' : ''}>되돌리기</button>
+            <button type="button" class="btn btn-hint" id="btnHintM1">${hintOpen ? '힌트 닫기' : '힌트 보기'}</button>
+          </div>
+          <div class="dock-group">
+            ${exactThree
+              ? `<button type="button" class="btn btn-ok" id="btnGoM1Ans">다음: 답 고르기 →</button>`
+              : `<button type="button" class="btn btn-primary" id="btnCheckM1Cut" ${state.m1Cuts.length === 0 ? 'disabled' : ''}>자르기 확인</button>`
+            }
+          </div>
+        </div>
+      `;
+
+      bindScissorsAndTicks(document.getElementById('m1Svg'));
+
+      document.getElementById('btnUndoM1').addEventListener('click', () => {
+        if (state.m1Cuts.length === 0) return;
+        state.m1Cuts.pop();
+        state.m1CutPassed = false;
+        uiFeedback = null;
+        playClick(420);
+        saveState();
+        render();
+      });
+
+      document.getElementById('btnHintM1').addEventListener('click', () => {
+        hintOpen = !hintOpen;
+        playClick(540);
+        render();
+      });
+
+      const btnCheck = document.getElementById('btnCheckM1Cut');
+      if (btnCheck) {
+        btnCheck.addEventListener('click', () => {
+          const hasOdd = segs.some(s => s.len % 2 !== 0);
+          const hasLong = segs.some(s => s.len > 2);
+          if (hasOdd) {
+            uiFeedback = { type: 'warn', html: `${frac(1,4)} m보다 작은 눈금에서 잘렸어요. 되돌리기를 눌러 ${frac(1,4)} m 눈금에 맞춰 보세요.` };
+          } else if (hasLong) {
+            uiFeedback = { type: 'warn', html: `아직 ${frac(2,4)} m인 긴 조각이 남아 있어요. 한 번 더 잘라 ${frac(1,4)} m씩 만들어 보세요.` };
+          }
+          playNudge();
+          render();
+        });
+      }
+
+      const btnGoAns = document.getElementById('btnGoM1Ans');
+      if (btnGoAns) {
+        btnGoAns.addEventListener('click', () => {
+          playClick(600);
+          goStep('m1_answer');
+        });
+      }
+      return;
+    }
+
+    /* ---------- 4. MISSION 1 ANSWER ---------- */
+    if (state.step === 'm1_answer') {
+      instText.innerHTML = `${frac(3,4)} m를 ${frac(1,4)} m씩 잘랐어요. 등불 매듭은 모두 몇 벌인가요?`;
+      chipsEl.innerHTML = `<span class="chip">${frac(3,4)} ÷ ${frac(1,4)}</span>`;
+      stageCard.className = 'stage-card workbench';
+      stageCard.innerHTML = `
+        <div class="mat-inner">
+          <div class="mat-content">
+            <div class="equation-banner">
+              ${frac(3,4,'lg')} <span>÷</span> ${frac(1,4,'lg')} <span>=</span>
+              <span class="eq-blank ${state.m1AnswerDone ? 'filled' : ''}">${state.m1AnswerDone ? '3' : '?'}</span>
+              <span style="font-size:0.8em; color:#5f5247;">벌</span>
+            </div>
+            <div class="svg-stage-wrap">${renderMission1Svg({ interactive: false, showPiecesResult: true })}</div>
+          </div>
+        </div>
+      `;
+
+      const options = [2, 3, 4, 6];
+      dock.classList.remove('hidden');
+      dock.innerHTML = `
+        ${uiFeedback ? `<div class="feedback-strip ${uiFeedback.type}">${uiFeedback.html}</div>` : ''}
+        ${hintOpen ? `<div class="feedback-strip info">힌트: 방금 자른 ${frac(1,4)} m 조각이 모두 몇 개인지 세어 보세요.</div>` : ''}
+        <div class="choice-grid">
+          ${options.map(val => {
+            const cls = state.m1AnswerDone && val === 3 ? 'correct' : (state.m1AnswerWrong.includes(val) ? 'wrong' : '');
+            return `<button type="button" class="choice-btn ${cls}" data-val="${val}" ${state.m1AnswerDone ? 'disabled' : ''}>${val}벌</button>`;
+          }).join('')}
+        </div>
+        <div class="dock-row">
+          <div class="dock-group">
+            <button type="button" class="btn btn-undo" id="btnBackM1Cut">← 다시 자르기</button>
+            <button type="button" class="btn btn-hint" id="btnHintM1Ans">${hintOpen ? '힌트 닫기' : '힌트 보기'}</button>
+          </div>
+          ${state.m1AnswerDone ? `<button type="button" class="btn btn-ok" id="btnGoM1Reason">다음: 이유 고르기 →</button>` : ''}
+        </div>
+      `;
+
+      dock.querySelectorAll('.choice-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const v = Number(btn.dataset.val);
+          if (v === 3) {
+            state.m1AnswerDone = true;
+            uiFeedback = { type: 'ok', html: `맞아요! ${frac(1,4)} m씩 세 조각이므로 3벌이에요.` };
+            playChime(false);
+          } else {
+            if (!state.m1AnswerWrong.includes(v)) state.m1AnswerWrong.push(v);
+            uiFeedback = { type: 'warn', html: `${v}벌이 아니에요. 위에 자른 ${frac(1,4)} m 조각 수를 다시 세어 보세요.` };
+            playNudge();
+          }
+          saveState();
+          render();
+        });
+      });
+
+      document.getElementById('btnBackM1Cut').addEventListener('click', () => { playClick(420); goStep('m1_cut'); });
+      document.getElementById('btnHintM1Ans').addEventListener('click', () => { hintOpen = !hintOpen; playClick(520); render(); });
+      const btnNext = document.getElementById('btnGoM1Reason');
+      if (btnNext) btnNext.addEventListener('click', () => { playClick(600); goStep('m1_reason'); });
+      return;
+    }
+
+    /* ---------- 5. MISSION 1 REASON ---------- */
+    if (state.step === 'm1_reason') {
+      instText.innerHTML = `왜 ${frac(3,4)} ÷ ${frac(1,4)} = 3인지 알맞은 이유를 골라 보세요.`;
+      chipsEl.innerHTML = `<span class="chip">${frac(3,4)} ÷ ${frac(1,4)} = 3</span>`;
+      stageCard.className = 'stage-card workbench';
+      stageCard.innerHTML = `
+        <div class="mat-inner">
+          <div class="mat-content">
+            <div class="equation-banner">
+              ${frac(3,4,'lg')} <span>÷</span> ${frac(1,4,'lg')} <span>=</span> <span>3</span>
+            </div>
+            <div style="display:flex; gap:18px; align-items:center; justify-content:center; flex-wrap:wrap; padding:8px;">
+              ${[1,2,3].map(n => `
+                <div style="display:flex; flex-direction:column; align-items:center; gap:6px; background:#fff; border:2px solid #e2cbb0; border-radius:14px; padding:10px 16px;">
+                  <svg width="56" height="60" viewBox="-28 -20 56 60">${knotSvgPaths('butterfly', 'crimson', 0.9)}</svg>
+                  <span style="font-size:14px; font-weight:800; color:#8d241c;">${n}벌 (${frac(1,4)} m)</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+
+      const reasons = [
+        { id: 'r1', label: 'A', html: `${frac(3,4)}은 ${frac(1,4)}이 3개이므로 분자끼리 3 ÷ 1 = 3이에요.`, ok: true },
+        { id: 'r2', label: 'B', html: `분모 4에서 분자 1을 빼서 3이에요.`, ok: false },
+        { id: 'r3', label: 'C', html: `전체 끈이 3 m라서 3벌이에요.`, ok: false }
+      ];
+
+      dock.classList.remove('hidden');
+      dock.innerHTML = `
+        ${uiFeedback ? `<div class="feedback-strip ${uiFeedback.type}">${uiFeedback.html}</div>` : ''}
+        <div class="reason-list">
+          ${reasons.map(r => {
+            const cls = state.m1ReasonDone && r.ok ? 'correct' : (state.m1ReasonWrong.includes(r.id) ? 'wrong' : '');
+            return `<button type="button" class="reason-btn ${cls}" data-rid="${r.id}" ${state.m1ReasonDone ? 'disabled' : ''}>
+              <span class="reason-badge">${r.label}</span><span>${r.html}</span>
+            </button>`;
+          }).join('')}
+        </div>
+        ${state.m1ReasonDone ? `
+          <div class="dock-row" style="justify-content:flex-end;">
+            <button type="button" class="btn btn-ok" id="btnGoM2">홍빛 매듭 3벌 완성! 다음 부탁 듣기 →</button>
+          </div>
+        ` : ''}
+      `;
+
+      dock.querySelectorAll('.reason-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const rid = btn.dataset.rid;
+          const item = reasons.find(r => r.id === rid);
+          if (item.ok) {
+            state.m1ReasonDone = true;
+            uiFeedback = { type: 'ok', html: '정확해요! 분모가 같을 때는 단위분수가 몇 개인지 분자끼리 나눠요.' };
+            playChime(true);
+          } else {
+            if (!state.m1ReasonWrong.includes(rid)) state.m1ReasonWrong.push(rid);
+            uiFeedback = { type: 'warn', html: '분모가 같은 4분의 1이 몇 개 들어 있는지 생각해 보세요.' };
+            playNudge();
+          }
+          saveState();
+          render();
+        });
+      });
+
+      const btnGoM2 = document.getElementById('btnGoM2');
+      if (btnGoM2) btnGoM2.addEventListener('click', () => { playClick(600); goStep('m2_brief'); });
+      return;
+    }
+
+    /* ---------- 6. MISSION 2 BRIEF ---------- */
+    if (state.step === 'm2_brief') {
+      instText.innerHTML = `두 번째 부탁이에요. 긴 청빛 끈 ${frac(3,2)} m를 ${frac(3,8)} m씩 자르려고 해요.`;
+      chipsEl.innerHTML = `<span class="chip">전체 ${frac(3,2)} m</span><span class="chip">한 벌 ${frac(3,8)} m</span>`;
+      stageCard.className = 'stage-card workbench';
+      stageCard.innerHTML = `<div class="mat-inner"><div class="mat-content"><div class="svg-stage-wrap">${renderMission2Svg({ mode: 'brief' })}</div></div></div>`;
+
+      dock.classList.remove('hidden');
+      dock.innerHTML = `
+        <div class="dock-row">
+          <span style="font-size:15px; color:#d7e3f7; font-weight:700;">위 자는 ${frac(1,2)} m 눈금이고 아래 자는 ${frac(1,8)} m 눈금이라 바로 재기 어려워요.</span>
+          <button type="button" class="btn btn-primary" id="btnGoM2Compare">눈금 맞추기 →</button>
+        </div>
+      `;
+      document.getElementById('btnGoM2Compare').addEventListener('click', () => { playClick(580); goStep('m2_compare'); });
+      return;
+    }
+
+    /* ---------- 7. MISSION 2 COMPARE (1/8 m 눈금으로 비교) ---------- */
+    if (state.step === 'm2_compare') {
+      const isEighth = state.m2Scale === 8;
+      instText.innerHTML = isEighth
+        ? `눈금이 맞았어요! ${frac(3,2)} m는 ${frac(1,8)} m가 모두 몇 칸인가요?`
+        : `위 자의 눈금을 ${frac(1,8)} m 눈금으로 바꿔 ${frac(3,2)} m와 ${frac(3,8)} m를 비교해 보세요.`;
+      chipsEl.innerHTML = `<span class="chip">전체 ${frac(3,2)} m</span><span class="chip">비교 단위 ${frac(1,8)} m</span>`;
+
+      stageCard.className = 'stage-card workbench';
+      stageCard.innerHTML = `<div class="mat-inner"><div class="mat-content"><div class="svg-stage-wrap">${renderMission2Svg({ mode: 'compare' })}</div></div></div>`;
+
+      const scaleValMap = { 2: 0, 4: 1, 8: 2 };
+      const sliderVal = scaleValMap[state.m2Scale] ?? 0;
+      const convChoices = [6, 8, 12, 16];
+
+      dock.classList.remove('hidden');
+      dock.innerHTML = `
+        ${uiFeedback ? `<div class="feedback-strip ${uiFeedback.type}">${uiFeedback.html}</div>` : ''}
+        ${hintOpen ? `<div class="feedback-strip info">힌트: 1 m가 ${frac(1,8)} m 8칸이고, ${frac(1,2)} m가 4칸 더 있어요. 위 자 끝의 눈금을 읽어 보세요.</div>` : ''}
+        <div class="scale-bar">
+          <button type="button" class="scale-btn ${state.m2Scale === 2 ? 'active' : ''}" data-scale="2">${frac(1,2)} m 눈금</button>
+          <button type="button" class="scale-btn ${state.m2Scale === 4 ? 'active' : ''}" data-scale="4">${frac(1,4)} m 눈금</button>
+          <button type="button" class="scale-btn ${state.m2Scale === 8 ? 'active' : ''}" data-scale="8">${frac(1,8)} m 눈금</button>
+          <div class="scale-slider-wrap">
+            <span style="font-size:13px; font-weight:700; color:#c8d8f0;">눈금 조절</span>
+            <input type="range" class="scale-slider" id="scaleSlider" min="0" max="2" step="1" value="${sliderVal}" aria-label="눈금 크기 조절"/>
+          </div>
+          <button type="button" class="btn btn-undo" id="btnUndoScale" ${state.m2ScaleHistory.length === 0 ? 'disabled' : ''}>되돌리기</button>
+        </div>
+        ${isEighth ? `
+          <div class="choice-grid">
+            ${convChoices.map(v => {
+              const cls = state.m2ConvertDone && v === 12 ? 'correct' : (state.m2ConvertWrong.includes(v) ? 'wrong' : '');
+              return `<button type="button" class="choice-btn ${cls}" data-conv="${v}" ${state.m2ConvertDone ? 'disabled' : ''}>${v}칸 (${frac(v,8)})</button>`;
+            }).join('')}
+          </div>
+          <div class="dock-row">
+            <button type="button" class="btn btn-hint" id="btnHintConv">${hintOpen ? '힌트 닫기' : '힌트 보기'}</button>
+            ${state.m2ConvertDone ? `<button type="button" class="btn btn-ok" id="btnGoM2Cut">다음: ${frac(3,8)} m씩 자르기 →</button>` : ''}
+          </div>
+        ` : ''}
+      `;
+
+      function setScale(newScale) {
+        if (newScale === state.m2Scale) return;
+        state.m2ScaleHistory.push(state.m2Scale);
+        state.m2Scale = newScale;
+        uiFeedback = newScale === 8
+          ? { type: 'info', html: `${frac(1,8)} m 눈금이 아래 기준끈과 나란히 맞았어요! 전체가 몇 칸인지 골라 보세요.` }
+          : null;
+        playClick(newScale === 8 ? 660 : 520);
+        saveState();
+        render();
+      }
+
+      dock.querySelectorAll('.scale-btn').forEach(btn => {
+        btn.addEventListener('click', () => setScale(Number(btn.dataset.scale)));
+      });
+
+      const slider = document.getElementById('scaleSlider');
+      if (slider) {
+        slider.addEventListener('input', (e) => {
+          const map = [2, 4, 8];
+          setScale(map[Number(e.target.value)]);
+        });
+      }
+
+      document.getElementById('btnUndoScale').addEventListener('click', () => {
+        if (state.m2ScaleHistory.length === 0) return;
+        state.m2Scale = state.m2ScaleHistory.pop();
+        uiFeedback = null;
+        playClick(420);
+        saveState();
+        render();
+      });
+
+      dock.querySelectorAll('[data-conv]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const v = Number(btn.dataset.conv);
+          if (v === 12) {
+            state.m2ConvertDone = true;
+            uiFeedback = { type: 'ok', html: `맞아요! ${frac(3,2)} m는 ${frac(1,8)} m 눈금 12칸, 즉 ${frac(12,8)} m와 같아요.` };
+            playChime(false);
+          } else {
+            if (!state.m2ConvertWrong.includes(v)) state.m2ConvertWrong.push(v);
+            uiFeedback = { type: 'warn', html: `${v}칸이 아니에요. 0부터 끈 끝까지 ${frac(1,8)} m 칸 수를 세어 보세요.` };
+            playNudge();
+          }
+          saveState();
+          render();
+        });
+      });
+
+      const btnHintConv = document.getElementById('btnHintConv');
+      if (btnHintConv) btnHintConv.addEventListener('click', () => { hintOpen = !hintOpen; playClick(520); render(); });
+      const btnGoM2Cut = document.getElementById('btnGoM2Cut');
+      if (btnGoM2Cut) btnGoM2Cut.addEventListener('click', () => { playClick(600); goStep('m2_cut'); });
+      return;
+    }
+
+    /* ---------- 8. MISSION 2 CUT (3/8 m씩 자르기) ---------- */
+    if (state.step === 'm2_cut') {
+      instText.innerHTML = `${frac(1,8)} m 눈금 3칸(${frac(3,8)} m)마다 가위로 잘라 보세요.`;
+      chipsEl.innerHTML = `<span class="chip">전체 ${frac(12,8)} m</span><span class="chip">한 벌 ${frac(3,8)} m</span>`;
+      stageCard.className = 'stage-card workbench';
+      stageCard.innerHTML = `<div class="mat-inner"><div class="mat-content"><div class="svg-stage-wrap">${renderMission2Svg({ mode: 'cut' })}</div></div></div>`;
+
+      const segs = getSegments(12, state.m2Cuts);
+      const exactFour = segs.length === 4 && segs.every(s => s.len === 3);
+      if (exactFour && !state.m2CutPassed) {
+        state.m2CutPassed = true;
+        uiFeedback = { type: 'ok', html: `완벽해요! ${frac(3,8)} m씩 딱 4벌로 잘렸어요.` };
+        playChime(false);
+        saveState();
+      }
+
+      dock.classList.remove('hidden');
+      dock.innerHTML = `
+        ${uiFeedback ? `<div class="feedback-strip ${uiFeedback.type}">${uiFeedback.html}</div>` : ''}
+        ${hintOpen ? `<div class="feedback-strip info">힌트: 3칸씩 세어 ${frac(3,8)} m, ${frac(6,8)} m, ${frac(9,8)} m 눈금을 잘라 보세요.</div>` : ''}
+        <div class="dock-row">
+          <div class="dock-group">
+            <button type="button" class="btn btn-undo" id="btnUndoM2" ${state.m2Cuts.length === 0 ? 'disabled' : ''}>되돌리기</button>
+            <button type="button" class="btn btn-hint" id="btnHintM2">${hintOpen ? '힌트 닫기' : '힌트 보기'}</button>
+          </div>
+          <div class="dock-group">
+            ${exactFour
+              ? `<button type="button" class="btn btn-ok" id="btnGoM2Ans">다음: 답 고르기 →</button>`
+              : `<button type="button" class="btn btn-primary" id="btnCheckM2Cut" ${state.m2Cuts.length === 0 ? 'disabled' : ''}>자르기 확인</button>`
+            }
+          </div>
+        </div>
+      `;
+
+      bindScissorsAndTicks(document.getElementById('m2Svg'));
+
+      document.getElementById('btnUndoM2').addEventListener('click', () => {
+        if (state.m2Cuts.length === 0) return;
+        state.m2Cuts.pop();
+        state.m2CutPassed = false;
+        uiFeedback = null;
+        playClick(420);
+        saveState();
+        render();
+      });
+
+      document.getElementById('btnHintM2').addEventListener('click', () => {
+        hintOpen = !hintOpen;
+        playClick(540);
+        render();
+      });
+
+      const btnCheck = document.getElementById('btnCheckM2Cut');
+      if (btnCheck) {
+        btnCheck.addEventListener('click', () => {
+          const badSmall = segs.find(s => s.len < 3);
+          const badLong = segs.find(s => s.len > 3);
+          if (badSmall) {
+            uiFeedback = { type: 'warn', html: `${frac(badSmall.len, 8)} m 조각은 ${frac(3,8)} m보다 짧아요. 되돌리기를 눌러 3칸 간격으로 맞춰 보세요.` };
+          } else if (badLong) {
+            uiFeedback = { type: 'warn', html: `아직 ${frac(badLong.len, 8)} m인 긴 조각이 있어요. ${frac(3,8)} m씩 되게 더 잘라 보세요.` };
+          }
+          playNudge();
+          render();
+        });
+      }
+
+      const btnGoAns = document.getElementById('btnGoM2Ans');
+      if (btnGoAns) btnGoAns.addEventListener('click', () => { playClick(600); goStep('m2_answer'); });
+      return;
+    }
+
+    /* ---------- 9. MISSION 2 ANSWER ---------- */
+    if (state.step === 'm2_answer') {
+      instText.innerHTML = `${frac(3,2)} m를 ${frac(3,8)} m씩 자르면 등불 매듭은 모두 몇 벌인가요?`;
+      chipsEl.innerHTML = `<span class="chip">${frac(3,2)} ÷ ${frac(3,8)}</span>`;
+      stageCard.className = 'stage-card workbench';
+      stageCard.innerHTML = `
+        <div class="mat-inner">
+          <div class="mat-content">
+            <div class="equation-banner">
+              ${frac(3,2,'lg')} <span>÷</span> ${frac(3,8,'lg')} <span>=</span>
+              ${frac(12,8,'lg')} <span>÷</span> ${frac(3,8,'lg')} <span>=</span>
+              <span class="eq-blank ${state.m2AnswerDone ? 'filled' : ''}">${state.m2AnswerDone ? '4' : '?'}</span>
+              <span style="font-size:0.8em; color:#5f5247;">벌</span>
+            </div>
+            <div class="svg-stage-wrap">${renderMission2Svg({ mode: 'result' })}</div>
+          </div>
+        </div>
+      `;
+
+      const options = [2, 3, 4, 6];
+      dock.classList.remove('hidden');
+      dock.innerHTML = `
+        ${uiFeedback ? `<div class="feedback-strip ${uiFeedback.type}">${uiFeedback.html}</div>` : ''}
+        ${hintOpen ? `<div class="feedback-strip info">힌트: ${frac(1,8)} m 눈금 12칸을 3칸씩 나눈 조각 수를 세어 보세요.</div>` : ''}
+        <div class="choice-grid">
+          ${options.map(v => {
+            const cls = state.m2AnswerDone && v === 4 ? 'correct' : (state.m2AnswerWrong.includes(v) ? 'wrong' : '');
+            return `<button type="button" class="choice-btn ${cls}" data-val="${v}" ${state.m2AnswerDone ? 'disabled' : ''}>${v}벌</button>`;
+          }).join('')}
+        </div>
+        <div class="dock-row">
+          <div class="dock-group">
+            <button type="button" class="btn btn-undo" id="btnBackM2Cut">← 다시 자르기</button>
+            <button type="button" class="btn btn-hint" id="btnHintM2Ans">${hintOpen ? '힌트 닫기' : '힌트 보기'}</button>
+          </div>
+          ${state.m2AnswerDone ? `<button type="button" class="btn btn-ok" id="btnGoM2Reason">다음: 이유 고르기 →</button>` : ''}
+        </div>
+      `;
+
+      dock.querySelectorAll('.choice-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const v = Number(btn.dataset.val);
+          if (v === 4) {
+            state.m2AnswerDone = true;
+            uiFeedback = { type: 'ok', html: `맞아요! ${frac(12,8)} m를 ${frac(3,8)} m씩 자르면 4벌이에요.` };
+            playChime(false);
+          } else {
+            if (!state.m2AnswerWrong.includes(v)) state.m2AnswerWrong.push(v);
+            uiFeedback = { type: 'warn', html: `${v}벌이 아니에요. 위에서 자른 ${frac(3,8)} m 조각이 몇 개인지 확인해 보세요.` };
+            playNudge();
+          }
+          saveState();
+          render();
+        });
+      });
+
+      document.getElementById('btnBackM2Cut').addEventListener('click', () => { playClick(420); goStep('m2_cut'); });
+      document.getElementById('btnHintM2Ans').addEventListener('click', () => { hintOpen = !hintOpen; playClick(520); render(); });
+      const btnNext = document.getElementById('btnGoM2Reason');
+      if (btnNext) btnNext.addEventListener('click', () => { playClick(600); goStep('m2_reason'); });
+      return;
+    }
+
+    /* ---------- 10. MISSION 2 REASON ---------- */
+    if (state.step === 'm2_reason') {
+      instText.innerHTML = `${frac(1,8)} m 눈금으로 비교하면 어떤 나눗셈과 같은지 골라 보세요.`;
+      chipsEl.innerHTML = `<span class="chip">${frac(12,8)} ÷ ${frac(3,8)} = 4</span>`;
+      stageCard.className = 'stage-card workbench';
+      stageCard.innerHTML = `
+        <div class="mat-inner">
+          <div class="mat-content">
+            <div class="equation-banner">
+              ${frac(3,2,'lg')} <span>÷</span> ${frac(3,8,'lg')} <span>=</span> ${frac(12,8,'lg')} <span>÷</span> ${frac(3,8,'lg')} <span>=</span> <span>4</span>
+            </div>
+            <div style="display:flex; gap:14px; align-items:center; justify-content:center; flex-wrap:wrap; padding:8px;">
+              ${[1,2,3,4].map(n => `
+                <div style="display:flex; flex-direction:column; align-items:center; gap:5px; background:#fff; border:2px solid #b7d9d4; border-radius:14px; padding:10px 14px;">
+                  <svg width="52" height="56" viewBox="-28 -20 56 60">${knotSvgPaths('star', 'teal', 0.85)}</svg>
+                  <span style="font-size:13px; font-weight:800; color:#135951;">${n}벌 (${frac(3,8)} m)</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+
+      const reasons = [
+        { id: 'm2r1', label: 'A', html: `${frac(1,8)} m 12칸을 3칸씩 나누므로 12 ÷ 3 = 4예요.`, ok: true },
+        { id: 'm2r2', label: 'B', html: `분모 8을 분모 2로 나누므로 8 ÷ 2 = 4예요.`, ok: false, msg: '답은 4가 같지만, 분모를 나눈 게 아니라 1/8 m로 통분해 12칸을 3칸씩 나눈 거예요.' },
+        { id: 'm2r3', label: 'C', html: `분자가 둘 다 3이므로 3 ÷ 3 = 1이에요.`, ok: false, msg: '분모가 2와 8로 다르기 때문에 먼저 1/8 m 눈금으로 맞춰야 해요.' }
+      ];
+
+      dock.classList.remove('hidden');
+      dock.innerHTML = `
+        ${uiFeedback ? `<div class="feedback-strip ${uiFeedback.type}">${uiFeedback.html}</div>` : ''}
+        <div class="reason-list">
+          ${reasons.map(r => {
+            const cls = state.m2ReasonDone && r.ok ? 'correct' : (state.m2ReasonWrong.includes(r.id) ? 'wrong' : '');
+            return `<button type="button" class="reason-btn ${cls}" data-rid="${r.id}" ${state.m2ReasonDone ? 'disabled' : ''}>
+              <span class="reason-badge">${r.label}</span><span>${r.html}</span>
+            </button>`;
+          }).join('')}
+        </div>
+        ${state.m2ReasonDone ? `
+          <div class="dock-row" style="justify-content:flex-end;">
+            <button type="button" class="btn btn-ok" id="btnGoM3">청빛 매듭 4벌 완성! 등불에 달기 →</button>
+          </div>
+        ` : ''}
+      `;
+
+      dock.querySelectorAll('.reason-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const rid = btn.dataset.rid;
+          const item = reasons.find(r => r.id === rid);
+          if (item.ok) {
+            state.m2ReasonDone = true;
+            uiFeedback = { type: 'ok', html: '훌륭해요! 분모가 다를 때는 통분해 같은 단위 눈금으로 바꾼 뒤 분자끼리 나눠요.' };
+            playChime(true);
+          } else {
+            if (!state.m2ReasonWrong.includes(rid)) state.m2ReasonWrong.push(rid);
+            uiFeedback = { type: 'warn', html: item.msg };
+            playNudge();
+          }
+          saveState();
+          render();
+        });
+      });
+
+      const btnGoM3 = document.getElementById('btnGoM3');
+      if (btnGoM3) btnGoM3.addEventListener('click', () => { playClick(600); goStep('m3_hang'); });
+      return;
+    }
+
+    /* ---------- 11. MISSION 3 HANG CUSTOM KNOTS ---------- */
+    if (state.step === 'm3_hang') {
+      const hungCount = state.lanterns.filter(Boolean).length;
+      instText.innerHTML = hungCount === 4
+        ? '포구 등불 네 개에 내 매듭을 모두 달았어요! 별빛포구를 완성해 볼까요?'
+        : '모양과 색을 고른 뒤, 내 매듭을 등불 고리로 끌거나 고리를 눌러 달아 주세요.';
+      chipsEl.innerHTML = `<span class="chip">달린 등불 ${hungCount} / 4</span>`;
+
+      stageCard.className = 'stage-card harbor';
+      stageCard.innerHTML = renderHarborSvg({ interactive: true, allLit: false });
+
+      dock.classList.remove('hidden');
+      dock.innerHTML = `
+        ${uiFeedback ? `<div class="feedback-strip ${uiFeedback.type}">${uiFeedback.html}</div>` : ''}
+        <div class="knot-builder">
+          <div class="knot-options">
+            <div class="opt-group">
+              <span class="opt-label">매듭</span>
+              ${KNOT_STYLES.map(k => `
+                <button type="button" class="pill-btn ${state.selectedStyle === k.id ? 'active' : ''}" data-style="${k.id}">${k.name}</button>
+              `).join('')}
+            </div>
+            <div class="opt-group">
+              <span class="opt-label">실 색</span>
+              ${KNOT_COLORS.map(c => `
+                <button type="button" class="color-dot-btn ${state.selectedColor === c.id ? 'active' : ''}" data-color="${c.id}" style="background:${c.hex};" aria-label="${c.name}" title="${c.name}"></button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="knot-token-wrap">
+            <div class="knot-drag-token ${tapKnotSelected ? 'selected' : ''}" id="knotDragToken" role="button" tabindex="0" aria-label="내 매듭 끌어다 달기">
+              <svg width="34" height="38" viewBox="-26 -20 52 58">${knotSvgPaths(state.selectedStyle, state.selectedColor, 0.82)}</svg>
+              <span>내 매듭 끌기</span>
+            </div>
+            <button type="button" class="btn btn-undo" id="btnUndoHang" ${state.hangOrder.length === 0 ? 'disabled' : ''}>되돌리기</button>
+            ${hungCount === 4 ? `<button type="button" class="btn btn-ok" id="btnFinish">별빛포구 완성 →</button>` : ''}
+          </div>
+        </div>
+      `;
+
+      dock.querySelectorAll('[data-style]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedStyle = btn.dataset.style;
+          playClick(560);
+          saveState();
+          render();
+        });
+      });
+
+      dock.querySelectorAll('[data-color]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedColor = btn.dataset.color;
+          playClick(600);
+          saveState();
+          render();
+        });
+      });
+
+      document.getElementById('btnUndoHang').addEventListener('click', () => {
+        if (state.hangOrder.length === 0) return;
+        const lastIdx = state.hangOrder.pop();
+        state.lanterns[lastIdx] = null;
+        uiFeedback = null;
+        playClick(420);
+        saveState();
+        render();
+      });
+
+      const btnFinish = document.getElementById('btnFinish');
+      if (btnFinish) {
+        btnFinish.addEventListener('click', () => {
+          state.hideSummary = false;
+          playChime(true);
+          goStep('complete');
+        });
+      }
+
+      bindLanternInteractions();
+      return;
+    }
+
+    /* ---------- 12. COMPLETE ---------- */
+    if (state.step === 'complete') {
+      instBar.classList.add('hidden');
+      dock.classList.add('hidden');
+      stageCard.className = 'stage-card harbor';
+      stageCard.innerHTML = `
+        ${renderHarborSvg({ interactive: false, allLit: true })}
+        ${state.hideSummary ? `
+          <button type="button" class="btn btn-primary show-summary-fab" id="btnShowSummary">정리 카드 보기</button>
+        ` : `
+          <div class="intro-overlay">
+            <div class="intro-card">
+              <h2 class="intro-title">반디 별빛포구 등불이 환해졌어요!</h2>
+              <p class="intro-desc">토리가 겨울 바닷바람을 막아 준 매듭에 고마워하고 있어요.</p>
+              <div class="summary-list">
+                <div class="summary-box">
+                  ${frac(3,4)} ÷ ${frac(1,4)} = 3
+                  <span class="summary-sub">분모가 같을 때: ${frac(1,4)} m가 3개 (3 ÷ 1)</span>
+                </div>
+                <div class="summary-box">
+                  ${frac(3,2)} ÷ ${frac(3,8)} = ${frac(12,8)} ÷ ${frac(3,8)} = 4
+                  <span class="summary-sub">분모가 다를 때: ${frac(1,8)} m 눈금으로 통분 (12 ÷ 3)</span>
+                </div>
+              </div>
+              <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-secondary" id="btnHideSummary">등불 풍경 더 보기</button>
+                <button type="button" class="btn btn-secondary" id="btnEditKnots">매듭 다시 꾸미기</button>
+                <button type="button" class="btn btn-primary" id="btnReplay">처음부터 다시 하기</button>
+              </div>
+            </div>
+          </div>
+        `}
+      `;
+
+      const btnHide = document.getElementById('btnHideSummary');
+      if (btnHide) btnHide.addEventListener('click', () => { state.hideSummary = true; playClick(500); render(); });
+      const btnShow = document.getElementById('btnShowSummary');
+      if (btnShow) btnShow.addEventListener('click', () => { state.hideSummary = false; playClick(540); render(); });
+      const btnEdit = document.getElementById('btnEditKnots');
+      if (btnEdit) btnEdit.addEventListener('click', () => { playClick(560); goStep('m3_hang'); });
+      const btnReplay = document.getElementById('btnReplay');
+      if (btnReplay) btnReplay.addEventListener('click', () => { openResetModal(); });
+    }
+  }
+
+  /* ==================== Header & Sky Setup ==================== */
+  function initSkyBackdrop() {
+    const sky = document.getElementById('skyBackdrop');
+    if (!sky) return;
+    let html = '';
+    for (let i = 0; i < 36; i++) {
+      const left = ((i * 37) % 98) + 1;
+      const top = ((i * 23) % 58) + 2;
+      const sz = (i % 3) + 2;
+      const dur = 2.6 + (i % 4) * 0.9;
+      html += `<span class="star" style="left:${left}%;top:${top}%;width:${sz}px;height:${sz}px;--dur:${dur}s;"></span>`;
+    }
+    for (let i = 0; i < 18; i++) {
+      const left = ((i * 53) % 96) + 2;
+      const sz = (i % 3) + 3;
+      const fall = 9 + (i % 5) * 2.5;
+      const delay = -(i * 1.1);
+      const drift = (i % 2 === 0 ? 1 : -1) * (16 + (i % 4) * 8);
+      html += `<span class="snow" style="left:${left}%;width:${sz}px;height:${sz}px;--fall:${fall}s;animation-delay:${delay}s;--drift:${drift}px;"></span>`;
+    }
+    sky.innerHTML = html;
+  }
+
+  const resetModal = document.getElementById('resetModal');
+  function openResetModal() { resetModal.classList.remove('hidden'); }
+  function closeResetModal() { resetModal.classList.add('hidden'); }
+
+  document.getElementById('btnSound').addEventListener('click', () => {
+    state.soundOn = !state.soundOn;
+    if (state.soundOn) playClick(620);
+    saveState();
+    render();
+  });
+
+  document.getElementById('btnReset').addEventListener('click', () => {
+    playClick(460);
+    openResetModal();
+  });
+
+  document.getElementById('btnCancelReset').addEventListener('click', () => {
+    playClick(500);
+    closeResetModal();
+  });
+
+  document.getElementById('btnConfirmReset').addEventListener('click', () => {
+    const keepSound = state.soundOn;
+    state = createDefaultState();
+    state.soundOn = keepSound;
+    savedStepForResume = null;
+    uiFeedback = null;
+    hintOpen = false;
+    try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+    closeResetModal();
+    playClick(520);
+    render();
+  });
+
+  initSkyBackdrop();
+  render();
+})();
+</script>
+</body>
+</html>

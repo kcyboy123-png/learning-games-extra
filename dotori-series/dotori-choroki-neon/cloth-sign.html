@@ -1,0 +1,2760 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>꽃비의 천 간판 · 5-2 소수의 곱셈</title>
+  <style>
+    :root {
+      --bg: #f6f1e7;
+      --bg-soft: #efe8da;
+      --card: #fffdf9;
+      --card-border: #d9cfc0;
+      --ink: #222b25;
+      --ink-sub: #536158;
+      --primary: #2f6b4f;
+      --primary-hover: #25573f;
+      --primary-soft: #e4f0e9;
+      --accent: #d4654a;
+      --accent-soft: #fcebe6;
+      --warn: #b45309;
+      --warn-soft: #fef3c7;
+      --ok: #1f6f4a;
+      --ok-soft: #e3f5ec;
+      --err: #b83232;
+      --err-soft: #fdecec;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --shadow: 0 6px 20px rgba(34, 43, 37, 0.07);
+      --font: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, -apple-system, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font);
+      line-height: 1.45;
+      min-height: 100dvh;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+    }
+
+    button, input {
+      font-family: inherit;
+    }
+
+    /* 상단 바 */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(255, 253, 249, 0.95);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--card-border);
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      font-weight: 800;
+      font-size: 16px;
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--ink-sub);
+      white-space: nowrap;
+    }
+
+    .stepper {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .step-pill {
+      min-height: 44px;
+      min-width: 44px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1.5px solid var(--card-border);
+      background: var(--card);
+      color: var(--ink-sub);
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+
+    .step-pill[disabled] {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .step-pill.is-active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .step-pill.is-done {
+      background: var(--primary-soft);
+      border-color: #9dc2ae;
+      color: var(--primary);
+    }
+
+    .step-num {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.08);
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .step-pill.is-active .step-num {
+      background: rgba(255, 255, 255, 0.24);
+      color: #fff;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      min-height: 44px;
+      min-width: 44px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1.5px solid var(--card-border);
+      background: var(--card);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .icon-btn:hover {
+      background: var(--bg-soft);
+    }
+
+    .icon-btn:active {
+      transform: translateY(1px);
+    }
+
+    /* 반응형 메인 배치: 가로 스플릿 / 세로 스택 */
+    .workspace {
+      flex: 1;
+      width: 100%;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 14px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+
+    @media (min-width: 860px), (orientation: landscape) and (min-width: 700px) {
+      .workspace {
+        grid-template-columns: minmax(0, 1.24fr) minmax(320px, 0.92fr);
+        padding: 16px 20px;
+        gap: 18px;
+        align-items: stretch;
+      }
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1.5px solid var(--card-border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .stage-panel {
+      background: #fbf8f1;
+      position: relative;
+      justify-content: space-between;
+    }
+
+    .stage-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .badge.warm {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .badge.neutral {
+      background: var(--bg-soft);
+      color: var(--ink-sub);
+    }
+
+    .stage-canvas-wrap {
+      width: 100%;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 250px;
+      position: relative;
+    }
+
+    .stage-svg {
+      width: 100%;
+      height: auto;
+      max-height: 540px;
+      display: block;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .grid-interactive {
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .drag-handle {
+      cursor: nwse-resize;
+      touch-action: none;
+    }
+
+    .drag-handle-x {
+      cursor: ew-resize;
+      touch-action: none;
+    }
+
+    .drag-handle-y {
+      cursor: ns-resize;
+      touch-action: none;
+    }
+
+    .stage-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-top: 8px;
+      border-top: 1px dashed var(--card-border);
+      font-size: 13px;
+      color: var(--ink-sub);
+    }
+
+    .helper-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip-btn {
+      min-height: 44px;
+      min-width: 44px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1.5px solid var(--card-border);
+      background: var(--card);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .chip-btn.is-on {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    /* 조작 카드 */
+    .control-panel {
+      justify-content: space-between;
+    }
+
+    .control-body {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .step-title {
+      margin: 0;
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.3;
+    }
+
+    .step-lead {
+      margin: 0;
+      font-size: 15px;
+      color: var(--ink-sub);
+    }
+
+    .cond-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .cond-box {
+      background: var(--bg);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+    }
+
+    .cond-label {
+      font-size: 12px;
+      color: var(--ink-sub);
+      font-weight: 700;
+    }
+
+    .cond-val {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--ink);
+      margin-top: 2px;
+    }
+
+    .speech-card {
+      background: var(--accent-soft);
+      border: 1.5px solid #ecc4b9;
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      font-size: 15px;
+      color: #4f251b;
+      font-weight: 600;
+    }
+
+    .dim-controls {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .dim-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-md);
+      padding: 8px 10px;
+    }
+
+    .dim-meta {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .dim-name {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--ink-sub);
+    }
+
+    .dim-target {
+      font-size: 12px;
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .stepper-ctrl {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .adj-btn {
+      min-width: 44px;
+      min-height: 44px;
+      border-radius: 10px;
+      border: 1.5px solid var(--card-border);
+      background: var(--card);
+      color: var(--ink);
+      font-size: 20px;
+      font-weight: 800;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .adj-btn:hover {
+      background: var(--bg-soft);
+    }
+
+    .dim-readout {
+      min-width: 72px;
+      text-align: center;
+      font-size: 19px;
+      font-weight: 800;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 입력 및 단위 선택 */
+    .substep-card {
+      background: var(--bg);
+      border: 1.5px solid var(--card-border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .substep-card.is-solved {
+      background: var(--ok-soft);
+      border-color: #9fd0b7;
+    }
+
+    .substep-q {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .input-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .num-input {
+      width: 112px;
+      min-height: 46px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 2px solid #b9c3bc;
+      background: #fff;
+      font-size: 20px;
+      font-weight: 800;
+      text-align: center;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .num-input:focus,
+    .num-input.is-keypad-target {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(47, 107, 79, 0.16);
+    }
+
+    .unit-group {
+      display: inline-flex;
+      border-radius: 10px;
+      border: 1.5px solid var(--card-border);
+      overflow: hidden;
+      background: #fff;
+    }
+
+    .unit-btn {
+      min-width: 54px;
+      min-height: 46px;
+      border: none;
+      background: transparent;
+      color: var(--ink-sub);
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      padding: 0 12px;
+    }
+
+    .unit-btn + .unit-btn {
+      border-left: 1px solid var(--card-border);
+    }
+
+    .unit-btn.is-selected {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .formula-preview {
+      background: #fff;
+      border: 1.5px dashed #b7c6bc;
+      border-radius: 10px;
+      padding: 10px 12px;
+      text-align: center;
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .formula-preview .hl {
+      color: var(--primary);
+    }
+
+    /* 터치 숫자패드 */
+    .keypad-wrap {
+      background: #fff;
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-md);
+      padding: 8px;
+    }
+
+    .keypad-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--ink-sub);
+      margin-bottom: 6px;
+      font-weight: 700;
+    }
+
+    .keypad-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .key-btn {
+      min-height: 44px;
+      min-width: 44px;
+      border-radius: 9px;
+      border: 1.5px solid var(--card-border);
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 17px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .key-btn:active {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+    }
+
+    .key-btn.del {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: #eabbb0;
+    }
+
+    /* 이유 선택 */
+    .choice-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .choice-btn {
+      min-height: 48px;
+      width: 100%;
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 11px;
+      border: 1.5px solid var(--card-border);
+      background: #fff;
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      line-height: 1.4;
+    }
+
+    .choice-btn.is-correct {
+      background: var(--ok-soft);
+      border-color: var(--ok);
+      color: var(--ok);
+    }
+
+    .choice-btn.is-wrong {
+      background: var(--err-soft);
+      border-color: var(--err);
+      color: var(--err);
+    }
+
+    /* 피드백 및 힌트 */
+    .feedback {
+      border-radius: var(--radius-md);
+      padding: 11px 13px;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.45;
+      display: none;
+    }
+
+    .feedback.show {
+      display: block;
+    }
+
+    .feedback.ok {
+      background: var(--ok-soft);
+      border: 1.5px solid #96cbaf;
+      color: #184e34;
+    }
+
+    .feedback.err {
+      background: var(--err-soft);
+      border: 1.5px solid #e6aaaa;
+      color: #7c1f1f;
+    }
+
+    .feedback.warn {
+      background: var(--warn-soft);
+      border: 1.5px solid #e6c677;
+      color: #78350f;
+    }
+
+    .hint-box {
+      background: #fff;
+      border: 1.5px solid #d5c7a1;
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      font-size: 13.5px;
+      color: var(--ink);
+      display: none;
+    }
+
+    .hint-box.show {
+      display: block;
+    }
+
+    /* 꾸미기 컨트롤 */
+    .custom-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .custom-label {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--ink-sub);
+    }
+
+    .swatch-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .swatch-btn {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 11px;
+      border-radius: 10px;
+      border: 2px solid var(--card-border);
+      background: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .swatch-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 1px solid rgba(0, 0, 0, 0.16);
+      flex-shrink: 0;
+    }
+
+    .swatch-btn.is-selected {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .text-input {
+      width: 100%;
+      min-height: 46px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 2px solid #b9c3bc;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink);
+      background: #fff;
+    }
+
+    .text-input:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    /* 주요 행동 버튼 */
+    .action-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-top: 8px;
+      border-top: 1px solid var(--bg-soft);
+    }
+
+    .btn-primary {
+      flex: 1;
+      min-height: 48px;
+      padding: 10px 16px;
+      border-radius: 12px;
+      border: none;
+      background: var(--primary);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-primary[disabled] {
+      background: #b8c4bc;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      min-height: 48px;
+      min-width: 44px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1.5px solid var(--card-border);
+      background: var(--card);
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover {
+      background: var(--bg-soft);
+    }
+
+    /* 다음 예정 미션 안내 */
+    .roadmap-box {
+      background: var(--bg);
+      border: 1px dashed var(--card-border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .roadmap-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--ink-sub);
+    }
+
+    .roadmap-items {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .roadmap-item {
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 7px 9px;
+      font-size: 12.5px;
+      color: var(--ink-sub);
+      font-weight: 700;
+    }
+
+    .footer-note {
+      text-align: center;
+      padding: 6px 12px 14px;
+      font-size: 12px;
+      color: var(--ink-sub);
+    }
+
+    /* 토스트 및 확인 모달 */
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(34, 43, 37, 0.92);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 50;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 28, 23, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+
+    .modal-backdrop.show {
+      display: flex;
+    }
+
+    .modal-card {
+      background: var(--card);
+      border: 1.5px solid var(--card-border);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      max-width: 360px;
+      width: 100%;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-card h3 {
+      margin: 0;
+      font-size: 18px;
+    }
+
+    .modal-card p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--ink-sub);
+    }
+
+    @keyframes signSway {
+      0%, 100% { transform: rotate(-1.2deg); }
+      50% { transform: rotate(1.2deg); }
+    }
+
+    .hung-sign-group {
+      transform-origin: 260px 118px;
+      animation: signSway 4.2s ease-in-out infinite;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .hung-sign-group {
+        animation: none;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .topbar {
+        padding: 8px 10px;
+      }
+      .step-pill {
+        padding: 6px 9px;
+        font-size: 12px;
+      }
+      .step-label {
+        display: none;
+      }
+      .step-pill.is-active .step-label {
+        display: inline;
+      }
+      .panel {
+        padding: 13px;
+      }
+      .step-title {
+        font-size: 19px;
+      }
+      .keypad-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">천</div>
+      <div class="brand-text">
+        <div class="brand-title">꽃비의 천 간판</div>
+        <div class="brand-sub">5-2 소수의 곱셈 · 핵심 구간</div>
+      </div>
+    </div>
+
+    <nav class="stepper" aria-label="활동 단계">
+      <button type="button" class="step-pill" data-step="intro">
+        <span class="step-num">1</span><span class="step-label">부탁</span>
+      </button>
+      <button type="button" class="step-pill" data-step="unfold">
+        <span class="step-num">2</span><span class="step-label">천 펼치기</span>
+      </button>
+      <button type="button" class="step-pill" data-step="calc">
+        <span class="step-num">3</span><span class="step-label">넓이 식</span>
+      </button>
+      <button type="button" class="step-pill" data-step="hang">
+        <span class="step-num">4</span><span class="step-label">간판 걸기</span>
+      </button>
+    </nav>
+
+    <div class="topbar-actions">
+      <button type="button" class="icon-btn" id="btnSound" aria-pressed="true">소리 켬</button>
+      <button type="button" class="icon-btn" id="btnReset">처음부터</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="panel stage-panel" aria-label="활동 화면">
+      <div class="stage-head">
+        <span class="badge" id="stageBadge">1단계 · 꽃비의 부탁</span>
+        <span class="badge neutral" id="stageMeta">모눈 1칸 = 0.1 m × 0.1 m</span>
+      </div>
+
+      <div class="stage-canvas-wrap" id="stageContainer"></div>
+
+      <div class="stage-foot" id="stageFooter"></div>
+    </section>
+
+    <section class="panel control-panel" aria-label="활동 조작">
+      <div class="control-body" id="controlBody"></div>
+      <div class="action-bar" id="actionBar"></div>
+    </section>
+  </main>
+
+  <footer class="footer-note">
+    로컬 독립 실행용 핵심 실행본(cloth-sign.html) · 공개 배포 금지 · 독립 저장키 적용
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <div class="modal-backdrop" id="resetModal" role="dialog" aria-modal="true" aria-labelledby="resetModalTitle">
+    <div class="modal-card">
+      <h3 id="resetModalTitle">처음부터 다시 시작할까요?</h3>
+      <p>지금까지 펼친 천, 입력한 넓이 식, 꾸민 간판 기록을 이 기기에서 지우고 1단계로 돌아갑니다.</p>
+      <div class="action-bar" style="border-top:none; padding-top:0;">
+        <button type="button" class="btn-secondary" id="btnResetCancel">취소</button>
+        <button type="button" class="btn-primary" id="btnResetConfirm">초기화하기</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =========================================================
+         독립 저장키 및 핵심 상수 (공개 배포 금지 · 로컬 독립 실행)
+         ========================================================= */
+      const STORAGE_KEY = 'changyong_math52_cloth_sign_core_v1';
+      const TARGET_COLS = 12; // 1.2 m (0.1 m × 12)
+      const TARGET_ROWS = 8;  // 0.8 m (0.1 m × 8)
+      const MAX_COLS = 15;    // 1.5 m
+      const MAX_ROWS = 12;    // 1.2 m
+      const STEPS = ['intro', 'unfold', 'calc', 'hang'];
+
+      const FABRIC_COLORS = [
+        { id: 'peach', label: '살구 꽃비', fill: '#f2c6b4', weave: '#e5ac96', stroke: '#b9694f', text: '#4a2317' },
+        { id: 'sage', label: '들풀 민트', fill: '#cbe1d3', weave: '#aecdb9', stroke: '#3c7154', text: '#1d3c2b' },
+        { id: 'cream', label: '햇살 크림', fill: '#f4e8c8', weave: '#e5d4a6', stroke: '#9f7f38', text: '#4a3813' },
+        { id: 'sky', label: '쪽빛 하늘', fill: '#cde0ee', weave: '#aecbe0', stroke: '#3d6b8e', text: '#1a364d' },
+        { id: 'lilac', label: '연보라 꽃', fill: '#dfd3eb', weave: '#c8b5dc', stroke: '#6c518c', text: '#35224c' }
+      ];
+
+      const TRIM_STYLES = [
+        { id: 'stitch', label: '기본 박음질' },
+        { id: 'petal', label: '꽃잎 테두리' },
+        { id: 'wave', label: '물결 레이스' },
+        { id: 'tassel', label: '깃발 술' }
+      ];
+
+      const STAMP_OPTIONS = [
+        { id: 'blossom', label: '벚꽃' },
+        { id: 'sunflower', label: '해바라기' },
+        { id: 'leaf', label: '새잎' },
+        { id: 'ribbon', label: '리본' }
+      ];
+
+      const PRESET_TITLES = ['꽃비 꽃집', '봄바람 천가게', '풀잎 공방', '햇살 화원'];
+
+      const GRID_GEOM = {
+        ox: 64,
+        oy: 52,
+        cell: 30,
+        vbW: 548,
+        vbH: 452
+      };
+
+      function createDefaultState() {
+        return {
+          version: 1,
+          step: 'intro',
+          maxUnlockedStep: 0,
+          soundOn: true,
+          unfold: {
+            cols: 4,
+            rows: 4,
+            matched: false
+          },
+          calc: {
+            cellsInput: '',
+            cellsSolved: false,
+            unitAreaInput: '',
+            unitAreaUnit: '',
+            totalAreaInput: '',
+            totalAreaUnit: '',
+            eqSolved: false,
+            reasonChoice: '',
+            reasonSolved: false,
+            hintCellsOpen: false,
+            hintEqOpen: false,
+            visualMode: 'normal',
+            distinctWrongKeys: [],
+            lastWrongSignature: ''
+          },
+          sign: {
+            colorId: 'peach',
+            trimId: 'petal',
+            stamps: ['blossom'],
+            title: '꽃비 꽃집',
+            isHung: false
+          },
+          coreCompleted: false
+        };
+      }
+
+      /* =========================================================
+         안전한 데이터 정제 및 독립 저장소 읽기/쓰기
+         ========================================================= */
+      function sanitizeTitle(str) {
+        if (typeof str !== 'string') return '꽃비 꽃집';
+        return str.replace(/[\r\n\t<>]/g, '').slice(0, 12);
+      }
+
+      function clampInt(val, min, max, fallback) {
+        const n = Number(val);
+        if (!Number.isFinite(n)) return fallback;
+        return Math.max(min, Math.min(max, Math.round(n)));
+      }
+
+      function sanitizeNumString(str) {
+        if (typeof str !== 'string') return '';
+        let cleaned = str.replace(/[^0-9.]/g, '');
+        const firstDot = cleaned.indexOf('.');
+        if (firstDot !== -1) {
+          cleaned = cleaned.slice(0, firstDot + 1) + cleaned.slice(firstDot + 1).replace(/\./g, '');
+        }
+        return cleaned.slice(0, 8);
+      }
+
+      function loadState() {
+        const def = createDefaultState();
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) return { state: def, restored: false };
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== 'object') return { state: def, restored: false };
+
+          const s = createDefaultState();
+          s.soundOn = typeof parsed.soundOn === 'boolean' ? parsed.soundOn : true;
+
+          if (parsed.unfold && typeof parsed.unfold === 'object') {
+            s.unfold.cols = clampInt(parsed.unfold.cols, 1, MAX_COLS, 4);
+            s.unfold.rows = clampInt(parsed.unfold.rows, 1, MAX_ROWS, 4);
+            s.unfold.matched = Boolean(parsed.unfold.matched) && s.unfold.cols === TARGET_COLS && s.unfold.rows === TARGET_ROWS;
+          }
+
+          if (parsed.calc && typeof parsed.calc === 'object') {
+            s.calc.cellsInput = sanitizeNumString(parsed.calc.cellsInput);
+            s.calc.cellsSolved = Boolean(parsed.calc.cellsSolved) && Math.abs(Number(s.calc.cellsInput) - 96) < 1e-9;
+            s.calc.unitAreaInput = sanitizeNumString(parsed.calc.unitAreaInput);
+            s.calc.unitAreaUnit = (parsed.calc.unitAreaUnit === 'm' || parsed.calc.unitAreaUnit === 'm2') ? parsed.calc.unitAreaUnit : '';
+            s.calc.totalAreaInput = sanitizeNumString(parsed.calc.totalAreaInput);
+            s.calc.totalAreaUnit = (parsed.calc.totalAreaUnit === 'm' || parsed.calc.totalAreaUnit === 'm2') ? parsed.calc.totalAreaUnit : '';
+            s.calc.eqSolved = Boolean(parsed.calc.eqSolved) &&
+              s.calc.cellsSolved &&
+              Math.abs(Number(s.calc.unitAreaInput) - 0.01) < 1e-9 &&
+              s.calc.unitAreaUnit === 'm2' &&
+              Math.abs(Number(s.calc.totalAreaInput) - 0.96) < 1e-9 &&
+              s.calc.totalAreaUnit === 'm2';
+            s.calc.reasonChoice = ['A', 'B', 'C'].includes(parsed.calc.reasonChoice) ? parsed.calc.reasonChoice : '';
+            s.calc.reasonSolved = Boolean(parsed.calc.reasonSolved) && s.calc.eqSolved && s.calc.reasonChoice === 'A';
+            s.calc.hintCellsOpen = Boolean(parsed.calc.hintCellsOpen);
+            s.calc.hintEqOpen = Boolean(parsed.calc.hintEqOpen);
+            s.calc.visualMode = ['normal', 'row', 'split', 'unit'].includes(parsed.calc.visualMode) ? parsed.calc.visualMode : 'normal';
+            if (Array.isArray(parsed.calc.distinctWrongKeys)) {
+              s.calc.distinctWrongKeys = parsed.calc.distinctWrongKeys
+                .filter(k => typeof k === 'string')
+                .slice(0, 40);
+            }
+          }
+
+          if (parsed.sign && typeof parsed.sign === 'object') {
+            if (FABRIC_COLORS.some(c => c.id === parsed.sign.colorId)) s.sign.colorId = parsed.sign.colorId;
+            if (TRIM_STYLES.some(t => t.id === parsed.sign.trimId)) s.sign.trimId = parsed.sign.trimId;
+            if (Array.isArray(parsed.sign.stamps)) {
+              s.sign.stamps = parsed.sign.stamps
+                .filter(id => STAMP_OPTIONS.some(o => o.id === id))
+                .slice(0, 2);
+            }
+            s.sign.title = sanitizeTitle(parsed.sign.title);
+            s.sign.isHung = Boolean(parsed.sign.isHung) && s.calc.reasonSolved;
+          }
+
+          let unlocked = 0;
+          if (parsed.maxUnlockedStep >= 1 || s.unfold.matched || s.calc.cellsSolved) unlocked = 1;
+          if (s.unfold.matched) unlocked = 2;
+          if (s.calc.reasonSolved) unlocked = 3;
+          s.maxUnlockedStep = unlocked;
+
+          const requestedStepIdx = STEPS.indexOf(parsed.step);
+          if (requestedStepIdx >= 0 && requestedStepIdx <= unlocked) {
+            s.step = STEPS[requestedStepIdx];
+          } else {
+            s.step = STEPS[unlocked];
+          }
+
+          s.coreCompleted = Boolean(parsed.coreCompleted) && s.sign.isHung;
+
+          const hasProgress = s.step !== 'intro' || s.maxUnlockedStep > 0 || s.unfold.cols !== 4 || s.unfold.rows !== 4;
+          return { state: s, restored: hasProgress };
+        } catch (e) {
+          return { state: def, restored: false };
+        }
+      }
+
+      function saveState() {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // 저장 제한 환경에서도 정상 진행
+        }
+      }
+
+      /* =========================================================
+         가벼운 Web Audio 효과음 (외부 파일 없음)
+         ========================================================= */
+      let audioCtx = null;
+      function playTone(type) {
+        if (!state.soundOn) return;
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          if (!audioCtx) audioCtx = new AC();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const now = audioCtx.currentTime;
+
+          const playNote = (freq, start, dur, gainVal, wave) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = wave || 'sine';
+            osc.frequency.setValueAtTime(freq, now + start);
+            gain.gain.setValueAtTime(0.001, now + start);
+            gain.gain.exponentialRampToValueAtTime(gainVal, now + start + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + start + dur);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + start);
+            osc.stop(now + start + dur + 0.02);
+          };
+
+          if (type === 'tick') {
+            playNote(520, 0, 0.045, 0.04, 'triangle');
+          } else if (type === 'ok') {
+            playNote(523.25, 0, 0.14, 0.08, 'sine');
+            playNote(659.25, 0.09, 0.18, 0.09, 'sine');
+          } else if (type === 'err') {
+            playNote(240, 0, 0.12, 0.06, 'triangle');
+            playNote(210, 0.09, 0.14, 0.05, 'triangle');
+          } else if (type === 'fanfare') {
+            playNote(523.25, 0, 0.15, 0.08, 'sine');
+            playNote(659.25, 0.1, 0.15, 0.08, 'sine');
+            playNote(783.99, 0.2, 0.22, 0.09, 'sine');
+            playNote(1046.5, 0.32, 0.32, 0.09, 'sine');
+          }
+        } catch (e) {
+          // 오디오 차단 환경 무시
+        }
+      }
+
+      /* =========================================================
+         DOM 참조 및 런타임 상태
+         ========================================================= */
+      const loaded = loadState();
+      let state = loaded.state;
+      let activeInputId = 'inputCells';
+      let transientFeedback = null;
+      let isDragging = false;
+      let dragMode = 'corner';
+      let activeDragSvg = null;
+
+      const els = {
+        stageBadge: document.getElementById('stageBadge'),
+        stageMeta: document.getElementById('stageMeta'),
+        stageContainer: document.getElementById('stageContainer'),
+        stageFooter: document.getElementById('stageFooter'),
+        controlBody: document.getElementById('controlBody'),
+        actionBar: document.getElementById('actionBar'),
+        btnSound: document.getElementById('btnSound'),
+        btnReset: document.getElementById('btnReset'),
+        toast: document.getElementById('toast'),
+        resetModal: document.getElementById('resetModal'),
+        btnResetCancel: document.getElementById('btnResetCancel'),
+        btnResetConfirm: document.getElementById('btnResetConfirm'),
+        stepPills: Array.from(document.querySelectorAll('.step-pill'))
+      };
+
+      let toastTimer = null;
+      function showToast(msg) {
+        els.toast.textContent = msg;
+        els.toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => els.toast.classList.remove('show'), 2400);
+      }
+
+      function fmtMeters(tenths) {
+        return (tenths / 10).toFixed(1);
+      }
+
+      function recordWrong(stageKey, signature) {
+        const key = stageKey + ':' + signature;
+        const isDuplicate = state.calc.lastWrongSignature === key;
+        state.calc.lastWrongSignature = key;
+        if (!state.calc.distinctWrongKeys.includes(key)) {
+          state.calc.distinctWrongKeys.push(key);
+        }
+        saveState();
+        return isDuplicate;
+      }
+
+      function escapeSvgText(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      /* =========================================================
+         SVG 렌더링 도우미
+         ========================================================= */
+      function renderStampSvg(stampId, cx, cy, scale) {
+        const s = scale || 1;
+        if (stampId === 'blossom') {
+          return `<g transform="translate(${cx},${cy}) scale(${s})">
+            <circle cx="0" cy="-9" r="6" fill="#f7a8b8"/>
+            <circle cx="8.5" cy="-2.8" r="6" fill="#f7a8b8"/>
+            <circle cx="5.2" cy="7.2" r="6" fill="#f7a8b8"/>
+            <circle cx="-5.2" cy="7.2" r="6" fill="#f7a8b8"/>
+            <circle cx="-8.5" cy="-2.8" r="6" fill="#f7a8b8"/>
+            <circle cx="0" cy="0" r="4.5" fill="#f6d155"/>
+          </g>`;
+        }
+        if (stampId === 'sunflower') {
+          return `<g transform="translate(${cx},${cy}) scale(${s})">
+            <g fill="#f0b429">
+              <ellipse cx="0" cy="-10" rx="3.4" ry="6"/>
+              <ellipse cx="0" cy="10" rx="3.4" ry="6"/>
+              <ellipse cx="-10" cy="0" rx="6" ry="3.4"/>
+              <ellipse cx="10" cy="0" rx="6" ry="3.4"/>
+              <ellipse cx="-7" cy="-7" rx="3.4" ry="5.5" transform="rotate(-45 -7 -7)"/>
+              <ellipse cx="7" cy="7" rx="3.4" ry="5.5" transform="rotate(-45 7 7)"/>
+              <ellipse cx="7" cy="-7" rx="3.4" ry="5.5" transform="rotate(45 7 -7)"/>
+              <ellipse cx="-7" cy="7" rx="3.4" ry="5.5" transform="rotate(45 -7 7)"/>
+            </g>
+            <circle cx="0" cy="0" r="6.2" fill="#6b4226"/>
+          </g>`;
+        }
+        if (stampId === 'leaf') {
+          return `<g transform="translate(${cx},${cy}) scale(${s})">
+            <path d="M-10,8 C-10,-6 2,-12 12,-10 C11,2 4,11 -10,8 Z" fill="#4f9468"/>
+            <path d="M-9,7 L7,-6" stroke="#e4f0e9" stroke-width="1.8" stroke-linecap="round"/>
+          </g>`;
+        }
+        if (stampId === 'ribbon') {
+          return `<g transform="translate(${cx},${cy}) scale(${s})">
+            <path d="M0,0 L-12,-7 L-10,7 Z" fill="#d4654a"/>
+            <path d="M0,0 L12,-7 L10,7 Z" fill="#d4654a"/>
+            <path d="M-2,2 L-7,12 L-2,10 Z" fill="#b84c33"/>
+            <path d="M2,2 L7,12 L2,10 Z" fill="#b84c33"/>
+            <circle cx="0" cy="0" r="3.8" fill="#f3a683"/>
+          </g>`;
+        }
+        return '';
+      }
+
+      function renderIntroSvg() {
+        return `
+        <svg class="stage-svg" viewBox="0 0 520 360" role="img" aria-label="꽃비가 천 간판 제작을 부탁하는 모습">
+          <defs>
+            <pattern id="introWeave" width="12" height="12" patternUnits="userSpaceOnUse">
+              <rect width="12" height="12" fill="#f2c6b4"/>
+              <path d="M0 6 H12 M6 0 V12" stroke="#e5ac96" stroke-width="1"/>
+            </pattern>
+          </defs>
+          <rect x="0" y="0" width="520" height="360" rx="14" fill="#f7f2e7"/>
+          <rect x="26" y="26" width="166" height="146" rx="10" fill="#dff0f5" stroke="#b9a88f" stroke-width="5"/>
+          <line x1="109" y1="26" x2="109" y2="172" stroke="#b9a88f" stroke-width="4"/>
+          <line x1="26" y1="99" x2="192" y2="99" stroke="#b9a88f" stroke-width="4"/>
+          <ellipse cx="72" cy="64" rx="22" ry="11" fill="#fff"/>
+          <ellipse cx="145" cy="56" rx="18" ry="9" fill="#fff"/>
+          <circle cx="155" cy="134" r="6" fill="#f4a8b8"/>
+          <circle cx="64" cy="142" r="5" fill="#f4a8b8"/>
+
+          <rect x="18" y="256" width="484" height="90" rx="10" fill="#d9c09e" stroke="#a68a64" stroke-width="3"/>
+          <rect x="18" y="256" width="484" height="18" rx="6" fill="#e6d1b3"/>
+
+          <g transform="translate(152, 160)">
+            <ellipse cx="0" cy="-16" rx="42" ry="44" fill="#4c382c"/>
+            <circle cx="-38" cy="-10" r="14" fill="#4c382c"/>
+            <circle cx="38" cy="-10" r="14" fill="#4c382c"/>
+            <path d="M-40,95 C-40,42 -26,26 0,26 C26,26 40,42 40,95 Z" fill="#f8efe2" stroke="#8a745c" stroke-width="2.5"/>
+            <path d="M-24,36 L24,36 L30,95 L-30,95 Z" fill="#3f7356"/>
+            <rect x="-14" y="64" width="28" height="20" rx="5" fill="#2f5a42"/>
+            <circle cx="0" cy="-8" r="32" fill="#ffe1c9"/>
+            <path d="M-32,-16 C-26,-42 26,-42 32,-16 C18,-26 -18,-26 -32,-16 Z" fill="#4c382c"/>
+            <g transform="translate(24, -30) scale(0.75)">
+              <circle cx="0" cy="-7" r="5" fill="#f291a3"/>
+              <circle cx="7" cy="0" r="5" fill="#f291a3"/>
+              <circle cx="0" cy="7" r="5" fill="#f291a3"/>
+              <circle cx="-7" cy="0" r="5" fill="#f291a3"/>
+              <circle cx="0" cy="0" r="3.6" fill="#f8d25a"/>
+            </g>
+            <circle cx="-11" cy="-6" r="3.4" fill="#2b211b"/>
+            <circle cx="11" cy="-6" r="3.4" fill="#2b211b"/>
+            <ellipse cx="-18" cy="2" rx="5" ry="3" fill="#f5a596" opacity="0.6"/>
+            <ellipse cx="18" cy="2" rx="5" ry="3" fill="#f5a596" opacity="0.6"/>
+            <path d="M-7,7 Q0,14 7,7" fill="none" stroke="#8d4b3c" stroke-width="2.6" stroke-linecap="round"/>
+          </g>
+
+          <g transform="translate(244, 152)">
+            <rect x="24" y="-62" width="212" height="132" rx="10" fill="#fffdf9" stroke="#bfb29c" stroke-width="2.5"/>
+            <text x="130" y="-36" text-anchor="middle" font-size="14" font-weight="800" fill="#2f6b4f">꽃비의 간판 주문서</text>
+            <rect x="74" y="-20" width="112" height="74" rx="5" fill="url(#introWeave)" stroke="#b9694f" stroke-width="2.5" stroke-dasharray="5 3"/>
+            <text x="130" y="22" text-anchor="middle" font-size="14" font-weight="800" fill="#4a2317">넓이 = ? m²</text>
+            <text x="130" y="-25" text-anchor="middle" font-size="12.5" font-weight="800" fill="#222b25">가로 1.2 m</text>
+            <text x="48" y="21" text-anchor="middle" font-size="12.5" font-weight="800" fill="#222b25">세로</text>
+            <text x="48" y="37" text-anchor="middle" font-size="12.5" font-weight="800" fill="#222b25">0.8 m</text>
+
+            <rect x="30" y="96" width="160" height="32" rx="16" fill="#e8b4a0" stroke="#a65f47" stroke-width="2.5"/>
+            <ellipse cx="38" cy="112" rx="9" ry="16" fill="#d9947b" stroke="#a65f47" stroke-width="2"/>
+            <path d="M98,112 L218,112 L206,136 L86,136 Z" fill="#f2c6b4" stroke="#b9694f" stroke-width="2"/>
+          </g>
+
+          <g transform="translate(34, 280)">
+            <rect x="0" y="0" width="216" height="52" rx="10" fill="#fffdf9" stroke="#c8beac" stroke-width="1.5"/>
+            <rect x="14" y="12" width="28" height="28" fill="#e4f0e9" stroke="#2f6b4f" stroke-width="2"/>
+            <text x="54" y="24" font-size="12.5" font-weight="800" fill="#222b25">작은 모눈 1칸</text>
+            <text x="54" y="41" font-size="12" font-weight="700" fill="#2f6b4f">0.1 m × 0.1 m = 0.01 m²</text>
+          </g>
+        </svg>`;
+      }
+
+      /* 2·3단계 동적 천 레이어만 따로 렌더링 (드래그 중 SVG 유지) */
+      function renderClothDynamicInner(cols, rows, interactive) {
+        const { ox, oy, cell } = GRID_GEOM;
+        const clothW = cols * cell;
+        const clothH = rows * cell;
+        const visualMode = interactive ? 'normal' : state.calc.visualMode;
+
+        let clothGrid = '';
+        for (let c = 1; c < cols; c++) {
+          const x = ox + c * cell;
+          clothGrid += `<line x1="${x}" y1="${oy}" x2="${x}" y2="${oy + clothH}" stroke="${c === 10 ? '#234d39' : '#9f614d'}" stroke-opacity="${c === 10 ? '0.65' : '0.32'}" stroke-width="${c === 10 ? 2 : 1}"/>`;
+        }
+        for (let r = 1; r < rows; r++) {
+          const y = oy + r * cell;
+          clothGrid += `<line x1="${ox}" y1="${y}" x2="${ox + clothW}" y2="${y}" stroke="${r === 10 ? '#234d39' : '#9f614d'}" stroke-opacity="${r === 10 ? '0.65' : '0.32'}" stroke-width="${r === 10 ? 2 : 1}"/>`;
+        }
+
+        let visualOverlay = '';
+        if (!interactive) {
+          if (visualMode === 'row') {
+            visualOverlay = `
+              <rect x="${ox}" y="${oy}" width="${12 * cell}" height="${cell}" fill="#2f6b4f" fill-opacity="0.28" stroke="#2f6b4f" stroke-width="2.5"/>
+              <rect x="${ox + 12 * cell + 8}" y="${oy + 2}" width="92" height="26" rx="6" fill="#2f6b4f"/>
+              <text x="${ox + 12 * cell + 54}" y="${oy + 19}" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">1줄 = 12칸</text>
+              <text x="${ox + 6 * cell}" y="${oy + 4.6 * cell}" text-anchor="middle" font-size="14" font-weight="800" fill="#234d39">모두 8줄</text>
+            `;
+          } else if (visualMode === 'split') {
+            visualOverlay = `
+              <rect x="${ox}" y="${oy}" width="${10 * cell}" height="${8 * cell}" fill="#2f6b4f" fill-opacity="0.22" stroke="#2f6b4f" stroke-width="2.4"/>
+              <rect x="${ox + 10 * cell}" y="${oy}" width="${2 * cell}" height="${8 * cell}" fill="#d4654a" fill-opacity="0.24" stroke="#d4654a" stroke-width="2.4"/>
+              <rect x="${ox + 85}" y="${oy + 100}" width="130" height="44" rx="8" fill="rgba(255,253,249,0.92)" stroke="#2f6b4f" stroke-width="1.5"/>
+              <text x="${ox + 150}" y="${oy + 119}" text-anchor="middle" font-size="13" font-weight="800" fill="#2f6b4f">10칸 × 8줄</text>
+              <text x="${ox + 150}" y="${oy + 136}" text-anchor="middle" font-size="12.5" font-weight="700" fill="#536158">(1.0 m × 0.8 m)</text>
+              <rect x="${ox + 10 * cell + 4}" y="${oy + 100}" width="52" height="44" rx="8" fill="rgba(255,253,249,0.94)" stroke="#d4654a" stroke-width="1.5"/>
+              <text x="${ox + 11 * cell}" y="${oy + 119}" text-anchor="middle" font-size="12.5" font-weight="800" fill="#b84c33">2×8</text>
+              <text x="${ox + 11 * cell}" y="${oy + 136}" text-anchor="middle" font-size="11" font-weight="700" fill="#536158">0.2 m</text>
+            `;
+          } else if (visualMode === 'unit') {
+            visualOverlay = `
+              <rect x="${ox}" y="${oy}" width="${cell}" height="${cell}" fill="#d4654a" fill-opacity="0.55" stroke="#9d2f18" stroke-width="2.8"/>
+              <line x1="${ox + cell}" y1="${oy + cell / 2}" x2="${ox + 72}" y2="${oy + 48}" stroke="#9d2f18" stroke-width="2"/>
+              <rect x="${ox + 72}" y="${oy + 22}" width="178" height="52" rx="9" fill="#fffdf9" stroke="#d4654a" stroke-width="2"/>
+              <text x="${ox + 161}" y="${oy + 43}" text-anchor="middle" font-size="13" font-weight="800" fill="#9d2f18">작은 모눈 1칸</text>
+              <text x="${ox + 161}" y="${oy + 62}" text-anchor="middle" font-size="12.5" font-weight="700" fill="#222b25">0.1 m × 0.1 m = 0.01 m²</text>
+            `;
+          }
+        }
+
+        const isTargetNow = cols === TARGET_COLS && rows === TARGET_ROWS;
+        const clothBorderColor = isTargetNow ? '#2f6b4f' : '#c06046';
+
+        // 가로 배지가 우측 밖으로 나가지 않도록 안전 클램프
+        const widthBadgeX = Math.max(ox, Math.min(ox + MAX_COLS * cell - 88, ox + clothW / 2 - 44));
+        const heightBadgeX = Math.min(GRID_GEOM.vbW - 82, ox + clothW + 8);
+        const heightBadgeY = Math.max(oy, Math.min(oy + MAX_ROWS * cell - 24, oy + clothH / 2 - 12));
+
+        const handles = interactive ? `
+          <g class="drag-handle-x" data-drag="x">
+            <rect x="${ox + clothW - 18}" y="${oy + clothH / 2 - 22}" width="36" height="44" rx="14" fill="transparent"/>
+            <rect x="${ox + clothW - 7}" y="${oy + clothH / 2 - 14}" width="14" height="28" rx="7" fill="#fff" stroke="${clothBorderColor}" stroke-width="2.5"/>
+          </g>
+          <g class="drag-handle-y" data-drag="y">
+            <rect x="${ox + clothW / 2 - 22}" y="${oy + clothH - 18}" width="44" height="36" rx="14" fill="transparent"/>
+            <rect x="${ox + clothW / 2 - 14}" y="${oy + clothH - 7}" width="28" height="14" rx="7" fill="#fff" stroke="${clothBorderColor}" stroke-width="2.5"/>
+          </g>
+          <g class="drag-handle" data-drag="corner">
+            <circle cx="${ox + clothW}" cy="${oy + clothH}" r="26" fill="transparent"/>
+            <circle cx="${ox + clothW}" cy="${oy + clothH}" r="14" fill="${clothBorderColor}" stroke="#fff" stroke-width="3"/>
+            <path d="M${ox + clothW - 4},${oy + clothH - 4} L${ox + clothW + 4},${oy + clothH + 4} M${ox + clothW + 4},${oy + clothH - 1} L${ox + clothW + 4},${oy + clothH + 4} L${ox + clothW - 1},${oy + clothH + 4}" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>
+        ` : '';
+
+        return `
+          <g filter="url(#clothShadow)">
+            <rect x="${ox}" y="${oy}" width="${clothW}" height="${clothH}" fill="url(#linenPat)" fill-opacity="0.92" stroke="${clothBorderColor}" stroke-width="3" rx="3"/>
+            <rect x="${ox + 4}" y="${oy + 4}" width="${Math.max(0, clothW - 8)}" height="${Math.max(0, clothH - 8)}" fill="none" stroke="#fff" stroke-opacity="0.6" stroke-width="1.5" stroke-dasharray="5 4"/>
+          </g>
+          ${clothGrid}
+          ${visualOverlay}
+          <g pointer-events="none">
+            <rect x="${widthBadgeX}" y="${oy + clothH + 8}" width="88" height="24" rx="12" fill="${clothBorderColor}"/>
+            <text x="${widthBadgeX + 44}" y="${oy + clothH + 24}" text-anchor="middle" font-size="12.5" font-weight="800" fill="#fff">가로 ${fmtMeters(cols)} m</text>
+          </g>
+          <g pointer-events="none">
+            <rect x="${heightBadgeX}" y="${heightBadgeY}" width="78" height="24" rx="12" fill="${clothBorderColor}"/>
+            <text x="${heightBadgeX + 39}" y="${heightBadgeY + 16}" text-anchor="middle" font-size="12.5" font-weight="800" fill="#fff">세로 ${fmtMeters(rows)} m</text>
+          </g>
+          ${handles}
+        `;
+      }
+
+      function renderGridSvg(interactive) {
+        const { ox, oy, cell, vbW, vbH } = GRID_GEOM;
+        const cols = interactive ? state.unfold.cols : TARGET_COLS;
+        const rows = interactive ? state.unfold.rows : TARGET_ROWS;
+        const gridW = MAX_COLS * cell;
+        const gridH = MAX_ROWS * cell;
+
+        let gridLines = '';
+        for (let c = 0; c <= MAX_COLS; c++) {
+          const x = ox + c * cell;
+          let stroke = '#cfd8d1';
+          let sw = 1;
+          let dash = '';
+          if (c === 10) { stroke = '#234d39'; sw = 2.4; }
+          else if (c === 5 || c === 15) { stroke = '#8da395'; sw = 1.4; dash = '4 3'; }
+          gridLines += `<line x1="${x}" y1="${oy}" x2="${x}" y2="${oy + gridH}" stroke="${stroke}" stroke-width="${sw}" ${dash ? `stroke-dasharray="${dash}"` : ''}/>`;
+        }
+        for (let r = 0; r <= MAX_ROWS; r++) {
+          const y = oy + r * cell;
+          let stroke = '#cfd8d1';
+          let sw = 1;
+          let dash = '';
+          if (r === 10) { stroke = '#234d39'; sw = 2.4; }
+          else if (r === 5) { stroke = '#8da395'; sw = 1.4; dash = '4 3'; }
+          gridLines += `<line x1="${ox}" y1="${y}" x2="${ox + gridW}" y2="${y}" stroke="${stroke}" stroke-width="${sw}" ${dash ? `stroke-dasharray="${dash}"` : ''}/>`;
+        }
+
+        let ticks = '';
+        for (let c = 0; c <= MAX_COLS; c++) {
+          const x = ox + c * cell;
+          ticks += `<line x1="${x}" y1="${oy - 6}" x2="${x}" y2="${oy}" stroke="${c === 10 ? '#234d39' : '#7b8c82'}" stroke-width="${c === 10 ? 2 : 1}"/>`;
+          if (c === 0 || c === 5 || c === 10 || c === 15) {
+            ticks += `<text x="${x}" y="${oy - 12}" text-anchor="middle" font-size="12.5" font-weight="${c === 10 ? 800 : 700}" fill="${c === 10 ? '#234d39' : '#536158'}">${fmtMeters(c)} m</text>`;
+          }
+        }
+        for (let r = 0; r <= MAX_ROWS; r++) {
+          const y = oy + r * cell;
+          ticks += `<line x1="${ox - 6}" y1="${y}" x2="${ox}" y2="${y}" stroke="${r === 10 ? '#234d39' : '#7b8c82'}" stroke-width="${r === 10 ? 2 : 1}"/>`;
+          if (r === 0 || r === 5 || r === 10 || r === 12) {
+            ticks += `<text x="${ox - 10}" y="${y + 4}" text-anchor="end" font-size="12.5" font-weight="${r === 10 ? 800 : 700}" fill="${r === 10 ? '#234d39' : '#536158'}">${fmtMeters(r)} m</text>`;
+          }
+        }
+
+        return `
+        <svg id="gridSvg" class="stage-svg ${interactive ? 'grid-interactive' : ''}" viewBox="0 0 ${vbW} ${vbH}" role="img" aria-label="0.1미터 모눈판 위 천 펼치기">
+          <defs>
+            <pattern id="linenPat" width="10" height="10" patternUnits="userSpaceOnUse">
+              <rect width="10" height="10" fill="#f3cbb8"/>
+              <path d="M0 5 H10 M5 0 V10" stroke="#e4b098" stroke-width="0.9"/>
+            </pattern>
+            <filter id="clothShadow" x="-5%" y="-5%" width="114%" height="114%">
+              <feDropShadow dx="2" dy="3" stdDeviation="3" flood-color="#222b25" flood-opacity="0.16"/>
+            </filter>
+          </defs>
+
+          <rect x="${ox}" y="${oy}" width="${gridW}" height="${gridH}" fill="#ffffff" stroke="#8da395" stroke-width="1.5"/>
+          <rect x="${ox}" y="${oy}" width="${10 * cell}" height="${10 * cell}" fill="#eef5f0" fill-opacity="0.55"/>
+
+          ${gridLines}
+          ${ticks}
+
+          <rect x="${ox}" y="${oy}" width="${10 * cell}" height="${10 * cell}" fill="none" stroke="#234d39" stroke-width="2.4"/>
+          <rect x="${ox + 10 * cell - 86}" y="${oy + 10 * cell + 8}" width="86" height="22" rx="6" fill="#e4f0e9" stroke="#9dc2ae" stroke-width="1"/>
+          <text x="${ox + 10 * cell - 43}" y="${oy + 10 * cell + 23}" text-anchor="middle" font-size="11.5" font-weight="800" fill="#234d39">1 m² (100칸)</text>
+
+          <g transform="translate(${ox + 10 * cell + 14}, ${oy + 10 * cell + 6})">
+            <rect x="0" y="0" width="136" height="46" rx="8" fill="#fffdf9" stroke="#c8beac" stroke-width="1.4"/>
+            <rect x="9" y="10" width="22" height="22" fill="#f3cbb8" stroke="#c06046" stroke-width="1.6"/>
+            <text x="38" y="21" font-size="11.5" font-weight="800" fill="#222b25">작은 1칸</text>
+            <text x="38" y="36" font-size="11" font-weight="700" fill="#2f6b4f">0.1×0.1 = 0.01 m²</text>
+          </g>
+
+          <g id="clothDynamicLayer">
+            ${renderClothDynamicInner(cols, rows, interactive)}
+          </g>
+        </svg>`;
+      }
+
+      function renderClothSignGraphic(x, y, w, h, colorObj, trimId, stamps, title) {
+        const safeTitle = escapeSvgText(title.trim() || '꽃비 꽃집');
+        let trimSvg = '';
+        if (trimId === 'stitch') {
+          trimSvg = `<rect x="${x + 7}" y="${y + 7}" width="${w - 14}" height="${h - 14}" rx="5" fill="none" stroke="${colorObj.stroke}" stroke-width="2" stroke-dasharray="7 5"/>`;
+        } else if (trimId === 'petal') {
+          let dots = '';
+          const step = 20;
+          for (let px = x + 14; px <= x + w - 14; px += step) {
+            dots += `<circle cx="${px}" cy="${y + 8}" r="3.4" fill="#fff" fill-opacity="0.82"/>`;
+            dots += `<circle cx="${px}" cy="${y + h - 8}" r="3.4" fill="#fff" fill-opacity="0.82"/>`;
+          }
+          for (let py = y + 22; py <= y + h - 22; py += step) {
+            dots += `<circle cx="${x + 8}" cy="${py}" r="3.4" fill="#fff" fill-opacity="0.82"/>`;
+            dots += `<circle cx="${x + w - 8}" cy="${py}" r="3.4" fill="#fff" fill-opacity="0.82"/>`;
+          }
+          trimSvg = `<rect x="${x + 12}" y="${y + 12}" width="${w - 24}" height="${h - 24}" rx="4" fill="none" stroke="${colorObj.stroke}" stroke-width="1.5" stroke-opacity="0.55"/>${dots}`;
+        } else if (trimId === 'wave') {
+          let pathD = `M ${x + 6} ${y + h}`;
+          const count = Math.max(6, Math.round(w / 22));
+          const seg = (w - 12) / count;
+          for (let i = 0; i < count; i++) {
+            const sx = x + 6 + i * seg;
+            pathD += ` Q ${sx + seg / 2} ${y + h + 11} ${sx + seg} ${y + h}`;
+          }
+          trimSvg = `<path d="${pathD}" fill="#fffdf9" stroke="${colorObj.stroke}" stroke-width="1.8"/>
+                     <rect x="${x + 7}" y="${y + 7}" width="${w - 14}" height="${h - 14}" rx="4" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="4 4"/>`;
+        } else if (trimId === 'tassel') {
+          let tassels = '';
+          const count = 7;
+          for (let i = 0; i < count; i++) {
+            const tx = x + 18 + (i * (w - 36)) / (count - 1);
+            tassels += `<line x1="${tx}" y1="${y + h}" x2="${tx}" y2="${y + h + 12}" stroke="${colorObj.stroke}" stroke-width="2.5"/>
+                        <circle cx="${tx}" cy="${y + h + 13}" r="3.5" fill="${colorObj.stroke}"/>`;
+          }
+          trimSvg = `<rect x="${x + 8}" y="${y + 8}" width="${w - 16}" height="${h - 16}" rx="4" fill="none" stroke="${colorObj.stroke}" stroke-width="2"/>${tassels}`;
+        }
+
+        let stampsSvg = '';
+        if (stamps[0]) {
+          stampsSvg += renderStampSvg(stamps[0], x + 32, y + h / 2, w > 220 ? 1.15 : 0.85);
+        }
+        if (stamps[1]) {
+          stampsSvg += renderStampSvg(stamps[1], x + w - 32, y + h / 2, w > 220 ? 1.15 : 0.85);
+        } else if (stamps[0]) {
+          stampsSvg += renderStampSvg(stamps[0], x + w - 32, y + h / 2, w > 220 ? 1.15 : 0.85);
+        }
+
+        const fontSize = safeTitle.length > 8 ? (w > 220 ? 22 : 17) : (w > 220 ? 27 : 21);
+
+        return `
+          <defs>
+            <pattern id="signWeave" width="10" height="10" patternUnits="userSpaceOnUse">
+              <rect width="10" height="10" fill="${colorObj.fill}"/>
+              <path d="M0 5 H10 M5 0 V10" stroke="${colorObj.weave}" stroke-width="0.9"/>
+            </pattern>
+          </defs>
+          <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="7" fill="url(#signWeave)" stroke="${colorObj.stroke}" stroke-width="3"/>
+          ${trimSvg}
+          ${stampsSvg}
+          <text x="${x + w / 2}" y="${y + h / 2 + 4}" text-anchor="middle" font-size="${fontSize}" font-weight="800" fill="${colorObj.text}">${safeTitle}</text>
+          <text x="${x + w / 2}" y="${y + h - 16}" text-anchor="middle" font-size="${w > 220 ? 12.5 : 10.5}" font-weight="700" fill="${colorObj.text}" opacity="0.78">1.2 m × 0.8 m = 0.96 m²</text>
+        `;
+      }
+
+      function renderHangSvg() {
+        const colorObj = FABRIC_COLORS.find(c => c.id === state.sign.colorId) || FABRIC_COLORS[0];
+
+        if (!state.sign.isHung) {
+          return `
+          <svg class="stage-svg" viewBox="0 0 520 360" role="img" aria-label="내 천 간판 꾸미기 미리보기">
+            <rect x="0" y="0" width="520" height="360" rx="14" fill="#f7f2e7"/>
+            <rect x="92" y="54" width="336" height="14" rx="7" fill="#9c7248" stroke="#6d4c2d" stroke-width="2"/>
+            <line x1="150" y1="68" x2="150" y2="86" stroke="#856544" stroke-width="3"/>
+            <line x1="370" y1="68" x2="370" y2="86" stroke="#856544" stroke-width="3"/>
+            <text x="260" y="42" text-anchor="middle" font-size="13.5" font-weight="800" fill="#2f6b4f">가로 1.2 m (12칸)</text>
+            <text x="58" y="186" text-anchor="middle" font-size="13" font-weight="800" fill="#2f6b4f">세로</text>
+            <text x="58" y="203" text-anchor="middle" font-size="13" font-weight="800" fill="#2f6b4f">0.8 m</text>
+            <g filter="drop-shadow(0px 6px 8px rgba(34,43,37,0.14))">
+              ${renderClothSignGraphic(110, 86, 300, 200, colorObj, state.sign.trimId, state.sign.stamps, state.sign.title)}
+            </g>
+            <rect x="148" y="312" width="224" height="30" rx="15" fill="#e4f0e9" stroke="#9dc2ae" stroke-width="1.5"/>
+            <text x="260" y="331" text-anchor="middle" font-size="13" font-weight="800" fill="#2f6b4f">96칸 × 0.01 m² = 0.96 m²</text>
+          </svg>`;
+        }
+
+        return `
+        <svg class="stage-svg" viewBox="0 0 520 380" role="img" aria-label="꽃비의 가게 처마에 완성된 천 간판이 걸린 장면">
+          <rect x="0" y="0" width="520" height="380" rx="14" fill="#dfeff5"/>
+          <ellipse cx="95" cy="52" rx="34" ry="14" fill="#fff" opacity="0.9"/>
+          <ellipse cx="428" cy="46" rx="38" ry="15" fill="#fff" opacity="0.9"/>
+
+          <rect x="48" y="114" width="424" height="236" rx="8" fill="#fbf5e8" stroke="#c7b59a" stroke-width="3"/>
+          <rect x="0" y="344" width="520" height="36" fill="#d9cebc"/>
+          <line x1="0" y1="344" x2="520" y2="344" stroke="#b3a38c" stroke-width="2"/>
+
+          <path d="M26,118 L56,56 L464,56 L494,118 Z" fill="#5b846b" stroke="#365743" stroke-width="3"/>
+          <rect x="26" y="108" width="468" height="16" rx="6" fill="#8b623f" stroke="#5d3f26" stroke-width="2.5"/>
+
+          <rect x="76" y="216" width="90" height="128" rx="6" fill="#c69b6d" stroke="#7d5833" stroke-width="2.5"/>
+          <rect x="88" y="230" width="66" height="58" rx="4" fill="#e5f3f7" stroke="#7d5833" stroke-width="2"/>
+          <circle cx="152" cy="296" r="4.5" fill="#f2d16b"/>
+
+          <rect x="342" y="232" width="104" height="78" rx="6" fill="#e5f3f7" stroke="#7d5833" stroke-width="2.5"/>
+          <rect x="348" y="294" width="92" height="16" rx="4" fill="#a8764c"/>
+          <circle cx="368" cy="285" r="8" fill="#f49fb1"/>
+          <circle cx="394" cy="282" r="9" fill="#f3c14b"/>
+          <circle cx="420" cy="285" r="8" fill="#6aa57d"/>
+
+          <g class="hung-sign-group">
+            <line x1="204" y1="120" x2="204" y2="144" stroke="#6d4c2d" stroke-width="3"/>
+            <line x1="316" y1="120" x2="316" y2="144" stroke="#6d4c2d" stroke-width="3"/>
+            <circle cx="204" cy="122" r="4.5" fill="#4f351e"/>
+            <circle cx="316" cy="122" r="4.5" fill="#4f351e"/>
+            <g filter="drop-shadow(0px 6px 8px rgba(34,43,37,0.18))">
+              ${renderClothSignGraphic(164, 144, 192, 128, colorObj, state.sign.trimId, state.sign.stamps, state.sign.title)}
+            </g>
+          </g>
+
+          <g transform="translate(260, 316) scale(0.62)">
+            <ellipse cx="0" cy="-16" rx="42" ry="44" fill="#4c382c"/>
+            <path d="M-40,76 C-40,32 -26,22 0,22 C26,22 40,32 40,76 Z" fill="#f8efe2" stroke="#8a745c" stroke-width="2.5"/>
+            <path d="M-24,34 L24,34 L28,76 L-28,76 Z" fill="#3f7356"/>
+            <circle cx="0" cy="-8" r="32" fill="#ffe1c9"/>
+            <path d="M-32,-16 C-26,-42 26,-42 32,-16 C18,-26 -18,-26 -32,-16 Z" fill="#4c382c"/>
+            <path d="M-16,-8 Q-11,-14 -6,-8" fill="none" stroke="#2b211b" stroke-width="3" stroke-linecap="round"/>
+            <path d="M6,-8 Q11,-14 16,-8" fill="none" stroke="#2b211b" stroke-width="3" stroke-linecap="round"/>
+            <path d="M-9,5 Q0,16 9,5" fill="none" stroke="#8d4b3c" stroke-width="3" stroke-linecap="round"/>
+          </g>
+
+          <g transform="translate(390, 68)">
+            <rect x="0" y="0" width="112" height="44" rx="10" fill="#fffdf9" stroke="#2f6b4f" stroke-width="2"/>
+            <text x="56" y="19" text-anchor="middle" font-size="12" font-weight="800" fill="#2f6b4f">간판 걸기 완료</text>
+            <text x="56" y="35" text-anchor="middle" font-size="11.5" font-weight="800" fill="#222b25">0.96 m²</text>
+          </g>
+        </svg>`;
+      }
+
+      /* =========================================================
+         화면 렌더링
+         ========================================================= */
+      function renderHeader() {
+        const curIdx = STEPS.indexOf(state.step);
+        els.stepPills.forEach((btn, idx) => {
+          btn.classList.toggle('is-active', idx === curIdx);
+          btn.classList.toggle('is-done', idx < state.maxUnlockedStep || (idx === 3 && state.sign.isHung));
+          btn.disabled = idx > state.maxUnlockedStep;
+        });
+
+        els.btnSound.textContent = state.soundOn ? '소리 켬' : '소리 끔';
+        els.btnSound.setAttribute('aria-pressed', String(state.soundOn));
+      }
+
+      function renderFeedbackHtml() {
+        if (!transientFeedback) return '';
+        return `<div class="feedback show ${transientFeedback.kind}" role="alert">${escapeSvgText(transientFeedback.msg)}</div>`;
+      }
+
+      function renderUnfoldActionAndFeedback() {
+        const colsReadout = document.getElementById('colsReadout');
+        const rowsReadout = document.getElementById('rowsReadout');
+        if (colsReadout) colsReadout.textContent = fmtMeters(state.unfold.cols) + ' m';
+        if (rowsReadout) rowsReadout.textContent = fmtMeters(state.unfold.rows) + ' m';
+
+        const fbWrap = document.getElementById('unfoldFeedbackWrap');
+        if (fbWrap) fbWrap.innerHTML = renderFeedbackHtml();
+
+        const isExact = state.unfold.cols === TARGET_COLS && state.unfold.rows === TARGET_ROWS;
+        els.actionBar.innerHTML = isExact && state.unfold.matched
+          ? `
+            <button type="button" class="btn-secondary" id="btnBackIntro">이전</button>
+            <button type="button" class="btn-primary" id="btnGoCalc">다음 · 넓이 식 입력하기</button>
+          `
+          : `
+            <button type="button" class="btn-secondary" id="btnBackIntro">이전</button>
+            <button type="button" class="btn-primary" id="btnCheckUnfold">천 크기 확인하기</button>
+          `;
+
+        document.getElementById('btnBackIntro').addEventListener('click', () => {
+          state.step = 'intro';
+          transientFeedback = null;
+          saveState();
+          render();
+        });
+        const btnCheck = document.getElementById('btnCheckUnfold');
+        if (btnCheck) btnCheck.addEventListener('click', verifyUnfold);
+        const btnGoCalc = document.getElementById('btnGoCalc');
+        if (btnGoCalc) {
+          btnGoCalc.addEventListener('click', () => {
+            playTone('tick');
+            state.maxUnlockedStep = Math.max(state.maxUnlockedStep, 2);
+            state.step = 'calc';
+            transientFeedback = null;
+            activeInputId = state.calc.cellsSolved ? 'inputUnitArea' : 'inputCells';
+            saveState();
+            render();
+          });
+        }
+        renderHeader();
+      }
+
+      function render() {
+        isDragging = false;
+        activeDragSvg = null;
+        renderHeader();
+
+        if (state.step === 'intro') {
+          els.stageBadge.textContent = '1단계 · 꽃비의 부탁';
+          els.stageBadge.className = 'badge warm';
+          els.stageMeta.textContent = '핵심 구간 (1.2 m × 0.8 m)';
+          els.stageContainer.innerHTML = renderIntroSvg();
+          els.stageFooter.innerHTML = `
+            <span>0.1 m 모눈을 이용해 소수 × 소수의 넓이를 직접 확인합니다.</span>
+            <span>작은 모눈 100칸 = 1 m²</span>
+          `;
+
+          els.controlBody.innerHTML = `
+            <h1 class="step-title">꽃비의 새 천 간판 넓이를 구해 주세요</h1>
+            <div class="speech-card">
+              “가게 앞에 걸 새 천 간판을 만들려고 해요. 가로 1.2 m, 세로 0.8 m로 천을 펼치면 넓이가 몇 m²일까요?”
+            </div>
+            <div class="cond-list">
+              <div class="cond-box">
+                <div class="cond-label">간판 가로</div>
+                <div class="cond-val">1.2 m</div>
+              </div>
+              <div class="cond-box">
+                <div class="cond-label">간판 세로</div>
+                <div class="cond-val">0.8 m</div>
+              </div>
+              <div class="cond-box">
+                <div class="cond-label">모눈 한 눈금</div>
+                <div class="cond-val">0.1 m</div>
+              </div>
+              <div class="cond-box">
+                <div class="cond-label">작은 모눈 1칸</div>
+                <div class="cond-val">0.01 m²</div>
+              </div>
+            </div>
+            <div class="roadmap-box">
+              <div class="roadmap-title">핵심 구간 완료 뒤 이어질 활동 (예정)</div>
+              <div class="roadmap-items">
+                <div class="roadmap-item">미션 2 · 같은 폭 3장 (준비 중)</div>
+                <div class="roadmap-item">미션 3 · 폭 절반 (준비 중)</div>
+              </div>
+            </div>
+          `;
+
+          els.actionBar.innerHTML = `
+            <button type="button" class="btn-primary" id="btnStartUnfold">0.1 m 모눈에 천 펼치기</button>
+          `;
+          document.getElementById('btnStartUnfold').addEventListener('click', () => {
+            playTone('tick');
+            state.maxUnlockedStep = Math.max(state.maxUnlockedStep, 1);
+            state.step = 'unfold';
+            transientFeedback = null;
+            saveState();
+            render();
+          });
+          return;
+        }
+
+        if (state.step === 'unfold') {
+          els.stageBadge.textContent = '2단계 · 천 펼치기';
+          els.stageBadge.className = 'badge';
+          els.stageMeta.textContent = '목표: 가로 1.2 m × 세로 0.8 m';
+          els.stageContainer.innerHTML = renderGridSvg(true);
+          els.stageFooter.innerHTML = `
+            <span>천의 모서리나 변 손잡이를 손가락으로 끌어 보세요.</span>
+            <span>굵은 선 안쪽이 1 m × 1 m입니다.</span>
+          `;
+          attachGridPointerEvents();
+
+          els.controlBody.innerHTML = `
+            <h2 class="step-title">가로 1.2 m, 세로 0.8 m까지 천을 펼치세요</h2>
+            <p class="step-lead">모눈판에서 손잡이를 끌거나 아래 버튼으로 0.1 m씩 조절할 수 있어요.</p>
+
+            <div class="dim-controls">
+              <div class="dim-row">
+                <div class="dim-meta">
+                  <span class="dim-name">가로 길이</span>
+                  <span class="dim-target">목표 1.2 m</span>
+                </div>
+                <div class="stepper-ctrl">
+                  <button type="button" class="adj-btn" id="btnColsDec" aria-label="가로 0.1미터 줄이기">−</button>
+                  <span class="dim-readout" id="colsReadout">${fmtMeters(state.unfold.cols)} m</span>
+                  <button type="button" class="adj-btn" id="btnColsInc" aria-label="가로 0.1미터 늘리기">+</button>
+                </div>
+              </div>
+
+              <div class="dim-row">
+                <div class="dim-meta">
+                  <span class="dim-name">세로 길이</span>
+                  <span class="dim-target">목표 0.8 m</span>
+                </div>
+                <div class="stepper-ctrl">
+                  <button type="button" class="adj-btn" id="btnRowsDec" aria-label="세로 0.1미터 줄이기">−</button>
+                  <span class="dim-readout" id="rowsReadout">${fmtMeters(state.unfold.rows)} m</span>
+                  <button type="button" class="adj-btn" id="btnRowsInc" aria-label="세로 0.1미터 늘리기">+</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="unfoldFeedbackWrap">${renderFeedbackHtml()}</div>
+          `;
+
+          document.getElementById('btnColsDec').addEventListener('click', () => updateUnfoldDims(state.unfold.cols - 1, state.unfold.rows));
+          document.getElementById('btnColsInc').addEventListener('click', () => updateUnfoldDims(state.unfold.cols + 1, state.unfold.rows));
+          document.getElementById('btnRowsDec').addEventListener('click', () => updateUnfoldDims(state.unfold.cols, state.unfold.rows - 1));
+          document.getElementById('btnRowsInc').addEventListener('click', () => updateUnfoldDims(state.unfold.cols, state.unfold.rows + 1));
+
+          renderUnfoldActionAndFeedback();
+          return;
+        }
+
+        if (state.step === 'calc') {
+          els.stageBadge.textContent = '3단계 · 넓이 식 입력';
+          els.stageBadge.className = 'badge';
+          els.stageMeta.textContent = '펼친 천: 1.2 m × 0.8 m';
+          els.stageContainer.innerHTML = renderGridSvg(false);
+          els.stageFooter.innerHTML = `
+            <div class="helper-chips" role="group" aria-label="모눈 관찰 도우미">
+              <button type="button" class="chip-btn ${state.calc.visualMode === 'normal' ? 'is-on' : ''}" data-vis="normal">기본 모눈</button>
+              <button type="button" class="chip-btn ${state.calc.visualMode === 'row' ? 'is-on' : ''}" data-vis="row">한 줄(12칸) 보기</button>
+              <button type="button" class="chip-btn ${state.calc.visualMode === 'split' ? 'is-on' : ''}" data-vis="split">10×8 + 2×8 나누기</button>
+              <button type="button" class="chip-btn ${state.calc.visualMode === 'unit' ? 'is-on' : ''}" data-vis="unit">작은 1칸 강조</button>
+            </div>
+          `;
+          els.stageFooter.querySelectorAll('[data-vis]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              playTone('tick');
+              state.calc.visualMode = btn.getAttribute('data-vis');
+              saveState();
+              render();
+            });
+          });
+
+          renderCalcControls();
+          return;
+        }
+
+        if (state.step === 'hang') {
+          els.stageBadge.textContent = state.sign.isHung ? '4단계 · 간판 걸기 완료' : '4단계 · 내 천 간판 꾸미기';
+          els.stageBadge.className = state.sign.isHung ? 'badge' : 'badge warm';
+          els.stageMeta.textContent = '1.2 m × 0.8 m = 0.96 m²';
+          els.stageContainer.innerHTML = renderHangSvg();
+          els.stageFooter.innerHTML = state.sign.isHung
+            ? `<span>꽃비의 가게 처마에 내가 만든 0.96 m² 천 간판이 걸렸어요.</span><span>비율 1.2 m : 0.8 m</span>`
+            : `<span>천 색, 테두리, 도장, 가게 이름을 골라 처마에 걸어 보세요.</span><span>비율 1.2 m : 0.8 m</span>`;
+
+          renderHangControls();
+        }
+      }
+
+      /* =========================================================
+         2단계: 끊김 없는 모눈 드래그 및 크기 검증
+         ========================================================= */
+      function updateUnfoldDims(rawCols, rawRows) {
+        const nextCols = clampInt(rawCols, 1, MAX_COLS, state.unfold.cols);
+        const nextRows = clampInt(rawRows, 1, MAX_ROWS, state.unfold.rows);
+        if (nextCols === state.unfold.cols && nextRows === state.unfold.rows) return;
+
+        state.unfold.cols = nextCols;
+        state.unfold.rows = nextRows;
+        state.unfold.matched = false;
+        transientFeedback = null;
+        playTone('tick');
+
+        if (nextCols === TARGET_COLS && nextRows === TARGET_ROWS) {
+          state.unfold.matched = true;
+          state.maxUnlockedStep = Math.max(state.maxUnlockedStep, 2);
+          transientFeedback = { kind: 'ok', msg: '딱 맞아요! 가로 1.2 m, 세로 0.8 m로 천을 펼쳤어요.' };
+          playTone('ok');
+        }
+
+        saveState();
+
+        // SVG 본체는 유지하고 천 레이어만 즉시 갱신 (터치 드래그 끊김 방지)
+        const dynLayer = document.getElementById('clothDynamicLayer');
+        if (dynLayer) {
+          dynLayer.innerHTML = renderClothDynamicInner(nextCols, nextRows, true);
+        }
+        renderUnfoldActionAndFeedback();
+      }
+
+      function verifyUnfold() {
+        const c = state.unfold.cols;
+        const r = state.unfold.rows;
+        if (c === TARGET_COLS && r === TARGET_ROWS) {
+          state.unfold.matched = true;
+          state.maxUnlockedStep = Math.max(state.maxUnlockedStep, 2);
+          transientFeedback = { kind: 'ok', msg: '정확해요! 가로 1.2 m, 세로 0.8 m로 펼쳤어요. 이제 넓이 식을 채워 봅시다.' };
+          playTone('ok');
+        } else if (c === TARGET_ROWS && r === TARGET_COLS) {
+          transientFeedback = { kind: 'warn', msg: '가로와 세로가 바뀌었어요. 가로를 1.2 m, 세로를 0.8 m로 맞춰 보세요.' };
+          playTone('err');
+        } else {
+          const parts = [];
+          if (c < TARGET_COLS) parts.push(`가로가 ${fmtMeters(TARGET_COLS - c)} m 부족해요.`);
+          else if (c > TARGET_COLS) parts.push(`가로가 ${fmtMeters(c - TARGET_COLS)} m 더 길어요.`);
+          if (r < TARGET_ROWS) parts.push(`세로가 ${fmtMeters(TARGET_ROWS - r)} m 부족해요.`);
+          else if (r > TARGET_ROWS) parts.push(`세로가 ${fmtMeters(r - TARGET_ROWS)} m 더 길어요.`);
+          transientFeedback = { kind: 'err', msg: parts.join(' ') };
+          playTone('err');
+        }
+        saveState();
+        renderUnfoldActionAndFeedback();
+      }
+
+      function pointToGridCells(svg, clientX, clientY) {
+        const rect = svg.getBoundingClientRect();
+        const scaleX = GRID_GEOM.vbW / rect.width;
+        const scaleY = GRID_GEOM.vbH / rect.height;
+        const svgX = (clientX - rect.left) * scaleX;
+        const svgY = (clientY - rect.top) * scaleY;
+        const col = Math.round((svgX - GRID_GEOM.ox) / GRID_GEOM.cell);
+        const row = Math.round((svgY - GRID_GEOM.oy) / GRID_GEOM.cell);
+        return {
+          col: clampInt(col, 1, MAX_COLS, state.unfold.cols),
+          row: clampInt(row, 1, MAX_ROWS, state.unfold.rows)
+        };
+      }
+
+      function attachGridPointerEvents() {
+        const svg = document.getElementById('gridSvg');
+        if (!svg) return;
+
+        svg.addEventListener('pointerdown', (e) => {
+          const targetDrag = e.target.closest('[data-drag]');
+          dragMode = targetDrag ? targetDrag.getAttribute('data-drag') : 'corner';
+          isDragging = true;
+          activeDragSvg = svg;
+          try { svg.setPointerCapture(e.pointerId); } catch (_) {}
+          const pos = pointToGridCells(svg, e.clientX, e.clientY);
+          const nextCols = dragMode === 'y' ? state.unfold.cols : pos.col;
+          const nextRows = dragMode === 'x' ? state.unfold.rows : pos.row;
+          updateUnfoldDims(nextCols, nextRows);
+        });
+      }
+
+      window.addEventListener('pointermove', (e) => {
+        if (!isDragging || !activeDragSvg || state.step !== 'unfold') return;
+        const pos = pointToGridCells(activeDragSvg, e.clientX, e.clientY);
+        const nextCols = dragMode === 'y' ? state.unfold.cols : pos.col;
+        const nextRows = dragMode === 'x' ? state.unfold.rows : pos.row;
+        updateUnfoldDims(nextCols, nextRows);
+      });
+
+      const stopWindowDrag = () => {
+        isDragging = false;
+        activeDragSvg = null;
+      };
+      window.addEventListener('pointerup', stopWindowDrag);
+      window.addEventListener('pointercancel', stopWindowDrag);
+
+      /* =========================================================
+         3단계: 96칸 × 0.01 m² = 0.96 m² 입력 (한 행동씩 열기)
+         ========================================================= */
+      function renderCalcControls() {
+        const c = state.calc;
+        let html = '';
+
+        if (!c.cellsSolved) {
+          activeInputId = 'inputCells';
+          html += `
+            <h2 class="step-title">먼저 작은 모눈 칸 수를 구해 볼까요?</h2>
+            <p class="step-lead">가로 1.2 m(12칸), 세로 0.8 m(8칸)로 펼친 천 안에 작은 모눈이 모두 몇 칸인지 적어 보세요.</p>
+
+            <div class="substep-card">
+              <p class="substep-q">1) 펼친 천 안의 작은 모눈은 모두 몇 칸인가요?</p>
+              <div class="input-line">
+                <input type="text" id="inputCells" class="num-input is-keypad-target" inputmode="decimal" autocomplete="off"
+                  value="${escapeSvgText(c.cellsInput)}" placeholder="칸 수" aria-label="작은 모눈 칸 수 입력">
+                <span style="font-size:18px; font-weight:800;">칸</span>
+                <button type="button" class="btn-secondary" id="btnToggleHintCells" style="min-height:44px; padding:6px 12px;">
+                  ${c.hintCellsOpen ? '힌트 닫기' : '힌트 보기'}
+                </button>
+              </div>
+              <div class="hint-box ${c.hintCellsOpen ? 'show' : ''}">
+                가로 1.2 m에는 0.1 m가 12칸, 세로 0.8 m에는 8줄이 있어요. 왼쪽 화면에서 <b>한 줄(12칸) 보기</b>나 <b>10×8 + 2×8 나누기</b>를 눌러 확인해 보세요.
+              </div>
+            </div>
+
+            ${renderKeypadHtml('칸 수 입력 칸')}
+            ${renderFeedbackHtml()}
+          `;
+
+          els.controlBody.innerHTML = html;
+          els.actionBar.innerHTML = `
+            <button type="button" class="btn-secondary" id="btnBackUnfold">이전</button>
+            <button type="button" class="btn-primary" id="btnCheckCells">칸 수 확인하기</button>
+          `;
+
+          const inp = document.getElementById('inputCells');
+          inp.addEventListener('input', () => {
+            state.calc.cellsInput = sanitizeNumString(inp.value);
+            inp.value = state.calc.cellsInput;
+            saveState();
+          });
+          inp.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') checkCellsAnswer();
+          });
+          document.getElementById('btnToggleHintCells').addEventListener('click', () => {
+            state.calc.hintCellsOpen = !state.calc.hintCellsOpen;
+            if (state.calc.hintCellsOpen && state.calc.visualMode === 'normal') {
+              state.calc.visualMode = 'split';
+            }
+            saveState();
+            render();
+          });
+          document.getElementById('btnBackUnfold').addEventListener('click', () => {
+            state.step = 'unfold';
+            transientFeedback = null;
+            saveState();
+            render();
+          });
+          document.getElementById('btnCheckCells').addEventListener('click', checkCellsAnswer);
+          attachKeypadEvents();
+          return;
+        }
+
+        if (!c.eqSolved) {
+          if (activeInputId !== 'inputUnitArea' && activeInputId !== 'inputTotalArea') {
+            activeInputId = 'inputUnitArea';
+          }
+          const previewUnit = (c.unitAreaInput || '?') + (c.unitAreaUnit === 'm' ? ' m' : c.unitAreaUnit === 'm2' ? ' m²' : ' (단위)');
+          const previewTotal = (c.totalAreaInput || '?') + (c.totalAreaUnit === 'm' ? ' m' : c.totalAreaUnit === 'm2' ? ' m²' : ' (단위)');
+
+          html += `
+            <h2 class="step-title">96칸의 넓이를 식과 단위로 완성하세요</h2>
+
+            <div class="substep-card is-solved" style="padding:9px 12px;">
+              <p class="substep-q" style="color:var(--ok);">1) 작은 모눈 칸 수: 96칸 확인 완료</p>
+            </div>
+
+            <div class="substep-card">
+              <p class="substep-q">2) 작은 모눈 1칸의 넓이와 천 간판의 넓이를 입력하고 알맞은 단위를 고르세요.</p>
+
+              <div style="display:flex; flex-direction:column; gap:10px;">
+                <div>
+                  <div class="custom-label" style="margin-bottom:4px;">작은 모눈 1칸의 넓이</div>
+                  <div class="input-line">
+                    <input type="text" id="inputUnitArea" class="num-input ${activeInputId === 'inputUnitArea' ? 'is-keypad-target' : ''}" inputmode="decimal" autocomplete="off"
+                      value="${escapeSvgText(c.unitAreaInput)}" placeholder="0.00" aria-label="작은 모눈 1칸 넓이 수">
+                    <div class="unit-group" role="group" aria-label="1칸 넓이 단위 선택">
+                      <button type="button" class="unit-btn ${c.unitAreaUnit === 'm' ? 'is-selected' : ''}" data-unit-target="unitAreaUnit" data-unit-val="m">m</button>
+                      <button type="button" class="unit-btn ${c.unitAreaUnit === 'm2' ? 'is-selected' : ''}" data-unit-target="unitAreaUnit" data-unit-val="m2">m²</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <div class="custom-label" style="margin-bottom:4px;">천 간판의 전체 넓이</div>
+                  <div class="input-line">
+                    <input type="text" id="inputTotalArea" class="num-input ${activeInputId === 'inputTotalArea' ? 'is-keypad-target' : ''}" inputmode="decimal" autocomplete="off"
+                      value="${escapeSvgText(c.totalAreaInput)}" placeholder="0.00" aria-label="천 간판 전체 넓이 수">
+                    <div class="unit-group" role="group" aria-label="전체 넓이 단위 선택">
+                      <button type="button" class="unit-btn ${c.totalAreaUnit === 'm' ? 'is-selected' : ''}" data-unit-target="totalAreaUnit" data-unit-val="m">m</button>
+                      <button type="button" class="unit-btn ${c.totalAreaUnit === 'm2' ? 'is-selected' : ''}" data-unit-target="totalAreaUnit" data-unit-val="m2">m²</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="formula-preview">
+                <span class="hl">96칸</span> × ${escapeSvgText(previewUnit)} = ${escapeSvgText(previewTotal)}
+              </div>
+
+              <div style="display:flex; justify-content:flex-end;">
+                <button type="button" class="btn-secondary" id="btnToggleHintEq" style="min-height:44px; padding:6px 12px;">
+                  ${c.hintEqOpen ? '힌트 닫기' : '힌트 보기'}
+                </button>
+              </div>
+              <div class="hint-box ${c.hintEqOpen ? 'show' : ''}">
+                1 m × 1 m(1 m²) 안에 작은 모눈이 100칸 들어갑니다. 그래서 1칸의 넓이는 <b>0.01 m²</b>이고, 96칸은 100칸보다 4칸 적은 넓이예요. 길이는 <b>m</b>, 넓이는 <b>m²</b>를 씁니다.
+              </div>
+            </div>
+
+            ${renderKeypadHtml(activeInputId === 'inputUnitArea' ? '1칸 넓이 입력 중' : '전체 넓이 입력 중')}
+            ${renderFeedbackHtml()}
+          `;
+
+          els.controlBody.innerHTML = html;
+          els.actionBar.innerHTML = `
+            <button type="button" class="btn-secondary" id="btnBackUnfold">이전</button>
+            <button type="button" class="btn-primary" id="btnCheckEq">넓이 식 확인하기</button>
+          `;
+
+          const inpU = document.getElementById('inputUnitArea');
+          const inpT = document.getElementById('inputTotalArea');
+
+          const setTargetInput = (id) => {
+            activeInputId = id;
+            inpU.classList.toggle('is-keypad-target', id === 'inputUnitArea');
+            inpT.classList.toggle('is-keypad-target', id === 'inputTotalArea');
+            updateKeypadLabel();
+          };
+
+          inpU.addEventListener('focus', () => setTargetInput('inputUnitArea'));
+          inpU.addEventListener('click', () => setTargetInput('inputUnitArea'));
+          inpT.addEventListener('focus', () => setTargetInput('inputTotalArea'));
+          inpT.addEventListener('click', () => setTargetInput('inputTotalArea'));
+
+          inpU.addEventListener('input', () => {
+            state.calc.unitAreaInput = sanitizeNumString(inpU.value);
+            inpU.value = state.calc.unitAreaInput;
+            saveState();
+            updateFormulaPreview();
+          });
+          inpT.addEventListener('input', () => {
+            state.calc.totalAreaInput = sanitizeNumString(inpT.value);
+            inpT.value = state.calc.totalAreaInput;
+            saveState();
+            updateFormulaPreview();
+          });
+
+          [inpU, inpT].forEach(el => {
+            el.addEventListener('keydown', (e) => {
+              if (e.key === 'Enter') checkEquationAnswer();
+            });
+          });
+
+          els.controlBody.querySelectorAll('[data-unit-target]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              playTone('tick');
+              const target = btn.getAttribute('data-unit-target');
+              const val = btn.getAttribute('data-unit-val');
+              state.calc[target] = val;
+              transientFeedback = null;
+              saveState();
+              render();
+            });
+          });
+
+          document.getElementById('btnToggleHintEq').addEventListener('click', () => {
+            state.calc.hintEqOpen = !state.calc.hintEqOpen;
+            if (state.calc.hintEqOpen) state.calc.visualMode = 'unit';
+            saveState();
+            render();
+          });
+          document.getElementById('btnBackUnfold').addEventListener('click', () => {
+            state.step = 'unfold';
+            transientFeedback = null;
+            saveState();
+            render();
+          });
+          document.getElementById('btnCheckEq').addEventListener('click', checkEquationAnswer);
+          attachKeypadEvents();
+          return;
+        }
+
+        html += `
+          <h2 class="step-title">왜 1보다 작은 0.96 m²가 되었을까요?</h2>
+
+          <div class="substep-card is-solved" style="padding:10px 12px;">
+            <p class="substep-q" style="color:var(--ok);">확인한 식: 1.2 m × 0.8 m = 96칸 × 0.01 m² = 0.96 m²</p>
+          </div>
+
+          <div class="substep-card">
+            <p class="substep-q">3) 알맞은 까닭을 하나 골라 보세요.</p>
+            <div class="choice-list">
+              <button type="button" class="choice-btn ${c.reasonChoice === 'A' ? 'is-correct' : ''}" data-reason="A">
+                ① 1 m²(100칸)보다 4칸 적은 96칸이기 때문이에요.
+              </button>
+              <button type="button" class="choice-btn ${c.reasonChoice === 'B' ? 'is-wrong' : ''}" data-reason="B">
+                ② 가로 1.2 m가 1 m보다 짧기 때문이에요.
+              </button>
+              <button type="button" class="choice-btn ${c.reasonChoice === 'C' ? 'is-wrong' : ''}" data-reason="C">
+                ③ 넓이 단위 m²를 쓰면 언제나 1보다 작아지기 때문이에요.
+              </button>
+            </div>
+          </div>
+
+          ${renderFeedbackHtml()}
+        `;
+
+        els.controlBody.innerHTML = html;
+        els.actionBar.innerHTML = c.reasonSolved
+          ? `
+            <button type="button" class="btn-secondary" id="btnBackUnfold">이전</button>
+            <button type="button" class="btn-primary" id="btnGoHang">다음 · 내 천 간판 꾸미기</button>
+          `
+          : `
+            <button type="button" class="btn-secondary" id="btnBackUnfold">이전</button>
+            <button type="button" class="btn-primary" disabled>까닭을 먼저 골라 주세요</button>
+          `;
+
+        els.controlBody.querySelectorAll('[data-reason]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const choice = btn.getAttribute('data-reason');
+            state.calc.reasonChoice = choice;
+            if (choice === 'A') {
+              state.calc.reasonSolved = true;
+              state.maxUnlockedStep = Math.max(state.maxUnlockedStep, 3);
+              transientFeedback = { kind: 'ok', msg: '맞아요! 1 m²는 100칸이고, 펼친 천은 96칸이라 0.96 m²가 돼요.' };
+              playTone('ok');
+            } else if (choice === 'B') {
+              const dup = recordWrong('reason', 'B');
+              transientFeedback = {
+                kind: 'err',
+                msg: (dup ? '같은 보기를 다시 눌렀어요(중복 감점 없음). ' : '') + '가로 1.2 m는 1 m보다 길어요. 대신 세로 0.8 m가 1 m보다 짧아서 전체가 96칸이 되었어요.'
+              };
+              playTone('err');
+            } else {
+              const dup = recordWrong('reason', 'C');
+              transientFeedback = {
+                kind: 'err',
+                msg: (dup ? '같은 보기를 다시 눌렀어요(중복 감점 없음). ' : '') + 'm²는 넓이 단위일 뿐이에요. 100칸보다 많으면 1 m²보다 커지고, 96칸처럼 100칸보다 적으면 1 m²보다 작아요.'
+              };
+              playTone('err');
+            }
+            saveState();
+            render();
+          });
+        });
+
+        document.getElementById('btnBackUnfold').addEventListener('click', () => {
+          state.step = 'unfold';
+          transientFeedback = null;
+          saveState();
+          render();
+        });
+        const btnGoHang = document.getElementById('btnGoHang');
+        if (btnGoHang) {
+          btnGoHang.addEventListener('click', () => {
+            playTone('tick');
+            state.step = 'hang';
+            transientFeedback = null;
+            saveState();
+            render();
+          });
+        }
+      }
+
+      function renderKeypadHtml(label) {
+        return `
+          <div class="keypad-wrap">
+            <div class="keypad-head">
+              <span id="keypadTargetLabel">터치 숫자패드 · ${escapeSvgText(label)}</span>
+              <span>키보드 입력도 가능</span>
+            </div>
+            <div class="keypad-grid">
+              <button type="button" class="key-btn" data-key="1">1</button>
+              <button type="button" class="key-btn" data-key="2">2</button>
+              <button type="button" class="key-btn" data-key="3">3</button>
+              <button type="button" class="key-btn" data-key="4">4</button>
+              <button type="button" class="key-btn" data-key="5">5</button>
+              <button type="button" class="key-btn" data-key="6">6</button>
+              <button type="button" class="key-btn" data-key="7">7</button>
+              <button type="button" class="key-btn" data-key="8">8</button>
+              <button type="button" class="key-btn" data-key="9">9</button>
+              <button type="button" class="key-btn" data-key="0">0</button>
+              <button type="button" class="key-btn" data-key=".">.</button>
+              <button type="button" class="key-btn del" data-key="back" aria-label="지우기">⌫</button>
+            </div>
+          </div>
+        `;
+      }
+
+      function updateKeypadLabel() {
+        const lbl = document.getElementById('keypadTargetLabel');
+        if (!lbl) return;
+        const name = activeInputId === 'inputCells'
+          ? '칸 수 입력 칸'
+          : activeInputId === 'inputUnitArea'
+            ? '1칸 넓이 입력 중'
+            : '전체 넓이 입력 중';
+        lbl.textContent = '터치 숫자패드 · ' + name;
+      }
+
+      function updateFormulaPreview() {
+        const box = els.controlBody.querySelector('.formula-preview');
+        if (!box) return;
+        const c = state.calc;
+        const previewUnit = (c.unitAreaInput || '?') + (c.unitAreaUnit === 'm' ? ' m' : c.unitAreaUnit === 'm2' ? ' m²' : ' (단위)');
+        const previewTotal = (c.totalAreaInput || '?') + (c.totalAreaUnit === 'm' ? ' m' : c.totalAreaUnit === 'm2' ? ' m²' : ' (단위)');
+        box.innerHTML = `<span class="hl">96칸</span> × ${escapeSvgText(previewUnit)} = ${escapeSvgText(previewTotal)}`;
+      }
+
+      function attachKeypadEvents() {
+        els.controlBody.querySelectorAll('[data-key]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const key = btn.getAttribute('data-key');
+            const inputEl = document.getElementById(activeInputId);
+            if (!inputEl) return;
+            playTone('tick');
+
+            let cur = inputEl.value;
+            if (key === 'back') {
+              cur = cur.slice(0, -1);
+            } else if (key === '.') {
+              if (!cur.includes('.')) cur = cur ? cur + '.' : '0.';
+            } else {
+              if (cur.length < 7) cur += key;
+            }
+            cur = sanitizeNumString(cur);
+            inputEl.value = cur;
+
+            if (activeInputId === 'inputCells') state.calc.cellsInput = cur;
+            else if (activeInputId === 'inputUnitArea') {
+              state.calc.unitAreaInput = cur;
+              updateFormulaPreview();
+            } else if (activeInputId === 'inputTotalArea') {
+              state.calc.totalAreaInput = cur;
+              updateFormulaPreview();
+            }
+            saveState();
+          });
+        });
+      }
+
+      function checkCellsAnswer() {
+        const raw = state.calc.cellsInput.trim();
+        if (!raw) {
+          transientFeedback = { kind: 'warn', msg: '작은 모눈 칸 수를 먼저 입력해 주세요.' };
+          playTone('err');
+          render();
+          return;
+        }
+        const val = Number(raw);
+        if (Math.abs(val - 96) < 1e-9) {
+          state.calc.cellsSolved = true;
+          state.calc.lastWrongSignature = '';
+          activeInputId = 'inputUnitArea';
+          transientFeedback = { kind: 'ok', msg: '정확해요! 가로 12칸 × 세로 8줄 = 96칸이에요. 이제 넓이 식과 단위를 채워 봅시다.' };
+          playTone('ok');
+          saveState();
+          render();
+          return;
+        }
+
+        const dup = recordWrong('cells', raw);
+        let msg = '가로 12칸이 8줄 있어요. 12 × 8을 다시 계산해 보세요.';
+        if (val === 20 || val === 40) {
+          msg = '가로 12칸과 세로 8칸을 더했네요. 모눈의 전체 칸 수는 12칸씩 8줄이므로 곱해서 구해요.';
+        } else if (Math.abs(val - 0.96) < 1e-9 || Math.abs(val - 9.6) < 1e-9) {
+          msg = '지금은 넓이(m²)가 아니라 작은 모눈이 모두 몇 "칸"인지 구하는 단계예요. 가로 12칸 × 세로 8칸을 자연수로 적어 보세요.';
+        } else if (val === 100) {
+          msg = '100칸은 1 m × 1 m(10칸 × 10칸)의 칸 수예요. 펼친 천은 가로 12칸, 세로 8칸이에요.';
+        } else if (val === 80) {
+          msg = '80칸은 1.0 m × 0.8 m(10칸 × 8줄) 부분이에요. 오른쪽에 남은 0.2 m × 0.8 m(2칸 × 8줄)도 더해 보세요.';
+        }
+
+        if (dup) {
+          msg = '조금 전과 같은 수예요(중복 감점 없음). 수를 바꾸거나 힌트를 열어 보세요. ' + msg;
+        }
+        transientFeedback = { kind: 'err', msg };
+        playTone('err');
+        render();
+      }
+
+      function checkEquationAnswer() {
+        const uRaw = state.calc.unitAreaInput.trim();
+        const uUnit = state.calc.unitAreaUnit;
+        const tRaw = state.calc.totalAreaInput.trim();
+        const tUnit = state.calc.totalAreaUnit;
+
+        if (!uRaw || !tRaw) {
+          transientFeedback = { kind: 'warn', msg: '작은 모눈 1칸의 넓이와 천 간판의 전체 넓이를 모두 입력해 주세요.' };
+          playTone('err');
+          render();
+          return;
+        }
+        if (!uUnit || !tUnit) {
+          transientFeedback = { kind: 'warn', msg: '길이 단위(m)와 넓이 단위(m²) 가운데 알맞은 단위를 둘 다 골라 주세요.' };
+          playTone('err');
+          render();
+          return;
+        }
+
+        const uVal = Number(uRaw);
+        const tVal = Number(tRaw);
+        const uNumOk = Math.abs(uVal - 0.01) < 1e-9;
+        const tNumOk = Math.abs(tVal - 0.96) < 1e-9;
+        const uUnitOk = uUnit === 'm2';
+        const tUnitOk = tUnit === 'm2';
+
+        if (uNumOk && tNumOk && uUnitOk && tUnitOk) {
+          state.calc.eqSolved = true;
+          state.calc.lastWrongSignature = '';
+          transientFeedback = { kind: 'ok', msg: '완벽해요! 96칸 × 0.01 m² = 0.96 m²를 정확히 구했어요.' };
+          playTone('ok');
+          saveState();
+          render();
+          return;
+        }
+
+        const sig = `${uRaw}|${uUnit}|${tRaw}|${tUnit}`;
+        const dup = recordWrong('eq', sig);
+        let msg = '';
+
+        if (uNumOk && tNumOk && (!uUnitOk || !tUnitOk)) {
+          msg = '숫자 0.01과 0.96은 모두 정확해요! 하지만 m는 가로·세로처럼 "길이"를 나타내는 단위예요. 천이 차지하는 "넓이"는 둘 다 제곱미터(m²)를 골라야 해요.';
+        } else if (!uNumOk) {
+          if (Math.abs(uVal - 0.1) < 1e-9) {
+            msg = '0.1 m는 작은 모눈 한 변의 "길이"예요. 가로 0.1 m, 세로 0.1 m인 정사각형 1칸의 넓이는 1 m²를 100등분한 0.01 m²예요.';
+          } else if (Math.abs(uVal - 1) < 1e-9) {
+            msg = '1 m²는 작은 모눈 100칸을 모두 합친 넓이예요. 작은 모눈 1칸은 1 m²의 1/100인 0.01 m²예요.';
+          } else if (Math.abs(uVal - 0.001) < 1e-9) {
+            msg = '1 m² 안에 작은 모눈이 10 × 10 = 100칸 들어가요. 1/100은 소수로 0.01이에요.';
+          } else {
+            msg = '작은 모눈 1칸의 넓이를 다시 확인해 보세요. 1 m² 안에 작은 모눈이 100칸 있으므로 1칸은 0.01 m²예요.';
+          }
+        } else if (!uUnitOk) {
+          msg = '작은 모눈 1칸의 크기 0.01은 "넓이"이므로 길이 단위 m가 아니라 넓이 단위 m²를 골라 주세요.';
+        } else if (!tNumOk) {
+          if (Math.abs(tVal - 9.6) < 1e-9) {
+            msg = '소수점 위치를 다시 살펴봐요. 1 m²가 100칸인데 펼친 천은 96칸이므로 넓이는 1 m²보다 조금 작아야 해요.';
+          } else if (Math.abs(tVal - 96) < 1e-9) {
+            msg = '96은 작은 모눈의 "칸 수"예요. 1칸이 0.01 m²이므로 96 × 0.01을 계산해 넓이(m²)를 적어 보세요.';
+          } else if (Math.abs(tVal - 0.096) < 1e-9) {
+            msg = '96칸은 100칸(1 m²)에 아주 가까워요. 0.096은 10칸보다 작은 넓이이니 소수점 자리를 한 칸 오른쪽으로 옮겨 보세요.';
+          } else if (Math.abs(tVal - 2) < 1e-9) {
+            msg = '1.2와 0.8을 더한 값이에요. 천의 넓이는 96칸 × 0.01 m²로 구해요.';
+          } else if (Math.abs(tVal - 4) < 1e-9) {
+            msg = '4 m는 천의 테두리 "둘레(길이)"예요. 지금 구하는 것은 천의 "넓이(m²)"예요.';
+          } else {
+            msg = '96칸 × 0.01 m²를 다시 계산해 보세요. 0.01이 96개 모이면 얼마일까요?';
+          }
+        } else if (!tUnitOk) {
+          msg = '전체 넓이 수 0.96은 맞아요! 하지만 m는 길이 단위이고, 천 간판의 넓이는 m²(제곱미터)로 나타내요.';
+        }
+
+        if (dup) {
+          msg = '조금 전과 같은 답이에요(중복 감점 없음). 수나 단위를 바꿔 보세요. ' + msg;
+        }
+        transientFeedback = { kind: 'err', msg };
+        playTone('err');
+        render();
+      }
+
+      /* =========================================================
+         4단계: 자기 천 간판 꾸미기 및 걸기
+         ========================================================= */
+      function renderHangControls() {
+        const s = state.sign;
+
+        const colorSwatches = FABRIC_COLORS.map(c => `
+          <button type="button" class="swatch-btn ${s.colorId === c.id ? 'is-selected' : ''}" data-color="${c.id}">
+            <span class="swatch-dot" style="background:${c.fill};"></span>${c.label}
+          </button>
+        `).join('');
+
+        const trimBtns = TRIM_STYLES.map(t => `
+          <button type="button" class="swatch-btn ${s.trimId === t.id ? 'is-selected' : ''}" data-trim="${t.id}">
+            ${t.label}
+          </button>
+        `).join('');
+
+        const stampBtns = STAMP_OPTIONS.map(st => `
+          <button type="button" class="swatch-btn ${s.stamps.includes(st.id) ? 'is-selected' : ''}" data-stamp="${st.id}">
+            ${st.label}
+          </button>
+        `).join('');
+
+        const presetBtns = PRESET_TITLES.map(pt => `
+          <button type="button" class="chip-btn ${s.title === pt ? 'is-on' : ''}" data-preset="${escapeSvgText(pt)}" style="min-height:44px; padding:6px 12px; font-size:13px;">
+            ${escapeSvgText(pt)}
+          </button>
+        `).join('');
+
+        if (s.isHung) {
+          const wrongCount = state.calc.distinctWrongKeys.length;
+          els.controlBody.innerHTML = `
+            <h2 class="step-title">나만의 천 간판을 걸었어요!</h2>
+            <div class="speech-card">
+              꽃비: “정말 멋져요! 가로 1.2 m, 세로 0.8 m라 0.96 m² 크기가 처마에 꼭 맞네요. 고마워요!”
+            </div>
+
+            <div class="substep-card is-solved">
+              <p class="substep-q" style="color:var(--ok);">오늘 확인한 소수의 곱셈</p>
+              <div class="formula-preview" style="border-style:solid; border-color:#9fd0b7;">
+                1.2 m × 0.8 m = 96칸 × 0.01 m² = <span class="hl">0.96 m²</span>
+              </div>
+              <div style="font-size:13px; color:var(--ink-sub); font-weight:700;">
+                간판 이름: ${escapeSvgText(s.title || '꽃비 꽃집')} · 다시 생각한 횟수: ${wrongCount}회
+              </div>
+            </div>
+
+            <div class="roadmap-box">
+              <div class="roadmap-title">핵심 구간 완료 · 다음 확장 미션 (이어서 제작 예정)</div>
+              <div class="roadmap-items">
+                <div class="roadmap-item">미션 2 · 같은 폭 3장 (예정)</div>
+                <div class="roadmap-item">미션 3 · 폭 절반 (예정)</div>
+              </div>
+            </div>
+          `;
+
+          els.actionBar.innerHTML = `
+            <button type="button" class="btn-secondary" id="btnEditSign">간판 다시 꾸미기</button>
+            <button type="button" class="btn-primary" id="btnReviewGrid">모눈 식 다시 보기</button>
+          `;
+
+          document.getElementById('btnEditSign').addEventListener('click', () => {
+            playTone('tick');
+            state.sign.isHung = false;
+            saveState();
+            render();
+          });
+          document.getElementById('btnReviewGrid').addEventListener('click', () => {
+            playTone('tick');
+            state.step = 'calc';
+            saveState();
+            render();
+          });
+          return;
+        }
+
+        els.controlBody.innerHTML = `
+          <h2 class="step-title">내 천 간판을 꾸며 가게에 걸어 보세요</h2>
+          <p class="step-lead">실명 대신 가게 이름을 적고, 천 색과 장식을 골라 걸어 봅니다.</p>
+
+          <div class="custom-group">
+            <span class="custom-label">천 색 고르기</span>
+            <div class="swatch-row">${colorSwatches}</div>
+          </div>
+
+          <div class="custom-group">
+            <span class="custom-label">테두리 고르기</span>
+            <div class="swatch-row">${trimBtns}</div>
+          </div>
+
+          <div class="custom-group">
+            <span class="custom-label">꽃 도장 (최대 2개)</span>
+            <div class="swatch-row">${stampBtns}</div>
+          </div>
+
+          <div class="custom-group">
+            <label class="custom-label" for="inputSignTitle">간판 가게 이름 (최대 12자)</label>
+            <input type="text" id="inputSignTitle" class="text-input" maxlength="12"
+              value="${escapeSvgText(s.title)}" placeholder="예: 꽃비 꽃집">
+            <div class="helper-chips">${presetBtns}</div>
+          </div>
+        `;
+
+        els.actionBar.innerHTML = `
+          <button type="button" class="btn-secondary" id="btnBackCalc">이전</button>
+          <button type="button" class="btn-primary" id="btnHangNow">가게 처마에 간판 걸기</button>
+        `;
+
+        els.controlBody.querySelectorAll('[data-color]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            playTone('tick');
+            state.sign.colorId = btn.getAttribute('data-color');
+            saveState();
+            render();
+          });
+        });
+
+        els.controlBody.querySelectorAll('[data-trim]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            playTone('tick');
+            state.sign.trimId = btn.getAttribute('data-trim');
+            saveState();
+            render();
+          });
+        });
+
+        els.controlBody.querySelectorAll('[data-stamp]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            playTone('tick');
+            const id = btn.getAttribute('data-stamp');
+            const idx = state.sign.stamps.indexOf(id);
+            if (idx >= 0) {
+              state.sign.stamps.splice(idx, 1);
+            } else {
+              if (state.sign.stamps.length >= 2) state.sign.stamps.shift();
+              state.sign.stamps.push(id);
+            }
+            saveState();
+            render();
+          });
+        });
+
+        const titleInput = document.getElementById('inputSignTitle');
+        titleInput.addEventListener('input', () => {
+          state.sign.title = sanitizeTitle(titleInput.value);
+          saveState();
+          els.stageContainer.innerHTML = renderHangSvg();
+        });
+
+        els.controlBody.querySelectorAll('[data-preset]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            playTone('tick');
+            state.sign.title = sanitizeTitle(btn.getAttribute('data-preset'));
+            saveState();
+            render();
+          });
+        });
+
+        document.getElementById('btnBackCalc').addEventListener('click', () => {
+          state.step = 'calc';
+          transientFeedback = null;
+          saveState();
+          render();
+        });
+
+        document.getElementById('btnHangNow').addEventListener('click', () => {
+          if (!state.sign.title.trim()) state.sign.title = '꽃비 꽃집';
+          state.sign.isHung = true;
+          state.coreCompleted = true;
+          playTone('fanfare');
+          saveState();
+          render();
+          showToast('꽃비의 가게에 0.96 m² 천 간판을 걸었어요!');
+        });
+      }
+
+      /* =========================================================
+         상단 공통 이벤트
+         ========================================================= */
+      els.stepPills.forEach((btn, idx) => {
+        btn.addEventListener('click', () => {
+          if (idx > state.maxUnlockedStep) return;
+          playTone('tick');
+          state.step = STEPS[idx];
+          transientFeedback = null;
+          saveState();
+          render();
+        });
+      });
+
+      els.btnSound.addEventListener('click', () => {
+        state.soundOn = !state.soundOn;
+        saveState();
+        renderHeader();
+        if (state.soundOn) playTone('tick');
+      });
+
+      els.btnReset.addEventListener('click', () => {
+        els.resetModal.classList.add('show');
+      });
+
+      els.btnResetCancel.addEventListener('click', () => {
+        els.resetModal.classList.remove('show');
+      });
+
+      els.resetModal.addEventListener('click', (e) => {
+        if (e.target === els.resetModal) els.resetModal.classList.remove('show');
+      });
+
+      els.btnResetConfirm.addEventListener('click', () => {
+        try { window.localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+        state = createDefaultState();
+        transientFeedback = null;
+        activeInputId = 'inputCells';
+        els.resetModal.classList.remove('show');
+        saveState();
+        render();
+        showToast('처음 상태로 초기화했어요.');
+      });
+
+      render();
+      if (loaded.restored) {
+        showToast('저장된 진행에서 이어서 열었어요.');
+      }
+    })();
+  </script>
+</body>
+</html>

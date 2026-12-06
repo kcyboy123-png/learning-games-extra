@@ -1,0 +1,2734 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>꼬미의 봄 리본 가게 · 2방 봄 씨앗마당</title>
+  <style>
+    /* =========================================================
+       1. DESIGN TOKENS & RESET (Warm Storybook Spring Palette)
+       ========================================================= */
+    :root {
+      --bg-paper: #FDF9F1;
+      --bg-card: #FFFFFF;
+      --bg-soft: #F7F1E3;
+      --sprout-green: #4F8A4B;
+      --sprout-light: #EBF5E4;
+      --sprout-dark: #376634;
+      --petal-coral: #E87266;
+      --petal-light: #FDECE9;
+      --sun-gold: #F2B84B;
+      --sun-light: #FEF6E0;
+      --sakura-pink: #E68AA8;
+      --sakura-light: #FCEEF3;
+      --ink: #3B2F2A;
+      --ink-muted: #705F57;
+      --border: #DFD3C3;
+      --border-strong: #BFAEA0;
+      --ok-bg: #E6F4E4;
+      --ok-border: #4F8A4B;
+      --warn-bg: #FFF4DF;
+      --warn-border: #D98A1E;
+      --err-bg: #FDECEC;
+      --err-border: #D9534F;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --shadow-card: 0 4px 0 rgba(59, 47, 42, 0.08);
+      --shadow-btn: 0 3px 0 rgba(59, 47, 42, 0.16);
+      --font-sans: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, -apple-system, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: var(--bg-paper);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      line-height: 1.35;
+      touch-action: manipulation;
+    }
+
+    /* =========================================================
+       2. APP SHELL LAYOUT (Fits 1024x768 & 768x1024 cleanly)
+       ========================================================= */
+    #app {
+      width: 100%;
+      height: 100dvh;
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      padding: 12px 16px;
+      gap: 10px;
+      position: relative;
+    }
+
+    /* Top Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-card);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 8px 14px;
+      box-shadow: var(--shadow-card);
+      flex-shrink: 0;
+      min-height: 58px;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-badge {
+      background: var(--sprout-light);
+      color: var(--sprout-dark);
+      border: 2px solid var(--sprout-green);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 13px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .topbar-title {
+      font-size: 19px;
+      font-weight: 900;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .host-pill {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      background: var(--sun-light);
+      border: 2px solid var(--sun-gold);
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .host-pill.visible { display: inline-flex; }
+
+    /* Main Stage Area */
+    .main-area {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .screen {
+      display: none;
+      flex: 1;
+      min-height: 0;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .screen.active {
+      display: flex;
+    }
+
+    /* =========================================================
+       3. BUTTONS & TOUCH TARGETS (>= 48x48px)
+       ========================================================= */
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: 2px solid var(--ink);
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+      color: var(--ink);
+      font-weight: 800;
+      font-size: 16px;
+      min-width: 48px;
+      min-height: 48px;
+      padding: 8px 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: var(--shadow-btn);
+      transition: transform 0.08s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+    button:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 rgba(59, 47, 42, 0.16);
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+    button:focus-visible {
+      outline: 3px solid var(--sun-gold);
+      outline-offset: 2px;
+    }
+
+    .btn-primary {
+      background: var(--sprout-green);
+      color: #FFFFFF;
+      border-color: var(--sprout-dark);
+    }
+    .btn-coral {
+      background: var(--petal-coral);
+      color: #FFFFFF;
+      border-color: #B84C42;
+    }
+    .btn-gold {
+      background: var(--sun-gold);
+      color: var(--ink);
+      border-color: #B88322;
+    }
+    .btn-soft {
+      background: var(--bg-soft);
+      border-color: var(--border-strong);
+      color: var(--ink);
+    }
+    .btn-icon {
+      padding: 6px 10px;
+      font-size: 14px;
+      min-width: 48px;
+      min-height: 44px;
+    }
+
+    /* =========================================================
+       4. TEXTBOOK STACKED FRACTION TYPOGRAPHY
+       ========================================================= */
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      vertical-align: middle;
+      line-height: 1.05;
+      font-weight: 900;
+      margin: 0 3px;
+      font-size: 0.92em;
+    }
+    .frac .num {
+      padding: 0 4px 2px;
+      border-bottom: 2.5px solid currentColor;
+      min-width: 1.2em;
+      text-align: center;
+    }
+    .frac .den {
+      padding: 2px 4px 0;
+      min-width: 1.2em;
+      text-align: center;
+    }
+    .mixed-frac {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      vertical-align: middle;
+      font-weight: 900;
+    }
+    .mixed-frac .whole {
+      font-size: 1.35em;
+      line-height: 1;
+      margin-right: 1px;
+    }
+    .op-sign {
+      font-weight: 900;
+      font-size: 1.25em;
+      margin: 0 5px;
+      color: var(--sprout-dark);
+    }
+
+    /* =========================================================
+       5. LOBBY SCREEN
+       ========================================================= */
+    .lobby-banner {
+      background: var(--sprout-light);
+      border: 2px solid var(--sprout-green);
+      border-radius: var(--radius-lg);
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-shrink: 0;
+    }
+    .lobby-chars {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .char-avatar {
+      width: 78px;
+      height: 78px;
+      background: #FFFFFF;
+      border: 2px solid var(--border-strong);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .lobby-copy {
+      flex: 1;
+      min-width: 0;
+    }
+    .lobby-copy h1 {
+      margin: 0 0 4px;
+      font-size: 24px;
+      font-weight: 900;
+      color: var(--ink);
+    }
+    .lobby-copy p {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink-muted);
+    }
+
+    .chapter-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .chapter-card {
+      background: var(--bg-card);
+      border: 2.5px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: var(--shadow-card);
+    }
+    .chapter-card.ch1 { border-color: var(--sprout-green); }
+    .chapter-card.ch2 { border-color: var(--petal-coral); }
+
+    .ch-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .ch-tag {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+    .ch1 .ch-tag { background: var(--sprout-light); color: var(--sprout-dark); }
+    .ch2 .ch-tag { background: var(--petal-light); color: #A63C32; }
+
+    .ch-title {
+      margin: 0 0 4px;
+      font-size: 21px;
+      font-weight: 900;
+    }
+    .ch-desc {
+      margin: 0;
+      font-size: 15px;
+      color: var(--ink-muted);
+      font-weight: 700;
+    }
+
+    .status-badge {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 900;
+      white-space: nowrap;
+      border: 2px solid transparent;
+    }
+    .status-new { background: var(--bg-soft); color: var(--ink-muted); border-color: var(--border); }
+    .status-prog { background: var(--sun-light); color: #8A5A00; border-color: var(--sun-gold); }
+    .status-done { background: var(--ok-bg); color: var(--sprout-dark); border-color: var(--sprout-green); }
+
+    .ch-preview {
+      background: var(--bg-paper);
+      border: 2px dashed var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      min-height: 74px;
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .ch-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .ch-actions button { flex: 1; }
+
+    /* =========================================================
+       6. BOUQUET SELECTION SCREEN
+       ========================================================= */
+    .instruction-strip {
+      background: var(--bg-card);
+      border: 2px solid var(--sprout-green);
+      border-radius: var(--radius-md);
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .instruction-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .mini-char {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 2px solid var(--border-strong);
+      background: var(--bg-paper);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .instruction-text {
+      font-size: 19px;
+      font-weight: 900;
+      color: var(--ink);
+    }
+    .stage-pill {
+      background: var(--bg-soft);
+      border: 2px solid var(--border-strong);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 14px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .bouquet-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    .bouquet-card {
+      background: var(--bg-card);
+      border: 3px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      box-shadow: var(--shadow-card);
+      transition: transform 0.12s ease, border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .bouquet-card:hover { transform: translateY(-2px); }
+    .bouquet-card.selected {
+      border-color: var(--sprout-green);
+      background: var(--sprout-light);
+    }
+    .bouquet-svg-wrap {
+      width: 140px;
+      height: 150px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .bouquet-name {
+      font-size: 19px;
+      font-weight: 900;
+      text-align: center;
+    }
+    .ribbon-swatch {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 14px;
+      font-weight: 800;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: #FFFFFF;
+      border: 2px solid var(--border);
+    }
+    .swatch-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 1.5px solid var(--ink);
+    }
+
+    /* =========================================================
+       7. WORKBENCH SCREEN (Ribbon Math Manipulation)
+       ========================================================= */
+    .workbench-body {
+      flex: 1;
+      min-height: 0;
+      background: var(--bg-card);
+      border: 2px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      overflow-y: auto;
+    }
+
+    .order-formula {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: var(--bg-paper);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 8px 16px;
+      font-size: 20px;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+
+    .feedback-bar {
+      min-height: 40px;
+      border-radius: var(--radius-sm);
+      padding: 6px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 16px;
+      font-weight: 800;
+      border: 2px solid transparent;
+      text-align: center;
+      flex-shrink: 0;
+    }
+    .feedback-bar.neutral { background: var(--bg-soft); color: var(--ink-muted); border-color: var(--border); }
+    .feedback-bar.ok { background: var(--ok-bg); color: var(--sprout-dark); border-color: var(--ok-border); }
+    .feedback-bar.warn { background: var(--warn-bg); color: #8A5200; border-color: var(--warn-border); }
+    .feedback-bar.err { background: var(--err-bg); color: #A62B28; border-color: var(--err-border); }
+
+    /* Ribbon Band Container */
+    .band-box {
+      background: var(--bg-paper);
+      border: 2.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+    .band-box.locked {
+      border-color: var(--ok-border);
+      background: var(--ok-bg);
+    }
+    .band-box.needs-fix {
+      border-color: var(--warn-border);
+      background: var(--warn-bg);
+      animation: gentleShake 0.35s ease;
+    }
+
+    @keyframes gentleShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+
+    .band-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .band-label {
+      font-size: 16px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .band-state-pill {
+      font-size: 13px;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #FFFFFF;
+      border: 2px solid var(--border);
+    }
+    .band-box.locked .band-state-pill {
+      background: var(--sprout-green);
+      color: #FFFFFF;
+      border-color: var(--sprout-dark);
+    }
+    .band-box.needs-fix .band-state-pill {
+      background: #D98A1E;
+      color: #FFFFFF;
+      border-color: #9C610E;
+    }
+
+    /* 1-Whole Ribbon Track */
+    .ribbon-ruler {
+      position: relative;
+      padding: 4px 0 18px;
+    }
+    .ribbon-track {
+      position: relative;
+      width: 100%;
+      height: 46px;
+      background: #FFFFFF;
+      border: 2.5px solid var(--ink);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .ribbon-fill {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      transition: width 0.25s ease, left 0.25s ease;
+    }
+    .ribbon-fill.second {
+      border-left: 2px solid var(--ink);
+    }
+    .ribbon-fill.subtract-overlay {
+      background: repeating-linear-gradient(
+        -45deg,
+        rgba(59, 47, 42, 0.22),
+        rgba(59, 47, 42, 0.22) 8px,
+        rgba(255, 255, 255, 0.55) 8px,
+        rgba(255, 255, 255, 0.55) 16px
+      );
+      border-left: 3px dashed #B84C42;
+      border-right: 3px dashed #B84C42;
+    }
+    .ribbon-edge-marker {
+      position: absolute;
+      top: -3px;
+      bottom: -3px;
+      width: 4px;
+      background: var(--ink);
+      z-index: 4;
+      pointer-events: none;
+    }
+    .ribbon-ticks {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 3;
+    }
+    .tick-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: rgba(59, 47, 42, 0.45);
+    }
+    .tick-line.aligned {
+      background: var(--sprout-dark);
+      width: 2.5px;
+    }
+    .tick-line.misaligned {
+      background: rgba(217, 83, 79, 0.75);
+      border-left: 2px dashed #D9534F;
+      width: 0;
+    }
+    .ruler-ends {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    .div-btn-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .div-btn {
+      min-width: 68px;
+      min-height: 48px;
+      padding: 6px 12px;
+      font-size: 15px;
+      background: #FFFFFF;
+      border-color: var(--border-strong);
+    }
+    .div-btn.active {
+      background: var(--sprout-green);
+      color: #FFFFFF;
+      border-color: var(--sprout-dark);
+    }
+
+    /* Drag / Overlap Zone */
+    .drag-zone {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: center;
+      padding: 6px 0;
+    }
+    .draggable-piece-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+    .draggable-piece {
+      height: 46px;
+      border: 2.5px solid var(--ink);
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 16px;
+      color: var(--ink);
+      cursor: grab;
+      touch-action: none;
+      box-shadow: var(--shadow-btn);
+      position: relative;
+      z-index: 10;
+      padding: 0 14px;
+    }
+    .draggable-piece:active { cursor: grabbing; }
+    .draggable-piece.placed {
+      opacity: 0.45;
+      cursor: default;
+      box-shadow: none;
+    }
+
+    /* Whole Ribbons Tray (Mixed Numbers) */
+    .whole-tray {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      min-height: 52px;
+      background: #FFFFFF;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+    }
+    .whole-ribbon-chip {
+      height: 36px;
+      min-width: 96px;
+      border-radius: 8px;
+      border: 2.5px solid var(--ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 900;
+      color: var(--ink);
+      padding: 0 10px;
+    }
+    .whole-ribbon-chip.removed {
+      opacity: 0.35;
+      border-style: dashed;
+      text-decoration: line-through;
+    }
+
+    /* Fraction Input Steppers */
+    .answer-panel {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      flex-wrap: wrap;
+      background: var(--bg-paper);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+    }
+    .stepper-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .frac-stepper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .stepper-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .step-btn {
+      width: 48px;
+      height: 48px;
+      padding: 0;
+      font-size: 22px;
+      border-radius: 10px;
+    }
+    .step-val {
+      min-width: 48px;
+      height: 48px;
+      background: #FFFFFF;
+      border: 2.5px solid var(--ink);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      font-weight: 900;
+    }
+    .frac-bar-line {
+      width: 100%;
+      height: 3.5px;
+      background: var(--ink);
+      border-radius: 2px;
+    }
+
+    /* Footer Controls */
+    .workbench-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    /* =========================================================
+       8. RIBBON TYING FINALE SCREEN
+       ========================================================= */
+    .tying-stage {
+      flex: 1;
+      min-height: 0;
+      background: var(--bg-card);
+      border: 2px solid var(--sprout-green);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 16px;
+      align-items: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .bouquet-showcase {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      height: 100%;
+      background: var(--bg-paper);
+      border: 2px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 12px;
+    }
+
+    .tie-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      justify-content: center;
+    }
+
+    .tie-ribbon-drag {
+      width: 100%;
+      min-height: 58px;
+      border: 3px solid var(--ink);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 900;
+      cursor: grab;
+      touch-action: none;
+      box-shadow: var(--shadow-btn);
+    }
+
+    .celebration-box {
+      background: var(--sprout-light);
+      border: 2px solid var(--sprout-green);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .petal-confetti {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .petal-dot {
+      position: absolute;
+      width: 14px;
+      height: 10px;
+      border-radius: 60% 40% 60% 40%;
+      opacity: 0;
+      animation: petalFall 2.2s ease-out forwards;
+    }
+    @keyframes petalFall {
+      0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(340px) rotate(260deg); opacity: 0; }
+    }
+
+    /* =========================================================
+       9. TEACHER BRIDGE DRAWER (Discreet Corner)
+       ========================================================= */
+    .bridge-drawer {
+      position: fixed;
+      right: 12px;
+      bottom: 12px;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+    }
+    .bridge-toggle {
+      min-height: 36px;
+      min-width: 48px;
+      padding: 4px 10px;
+      font-size: 12px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1.5px solid var(--border-strong);
+      color: var(--ink-muted);
+      box-shadow: none;
+    }
+    .bridge-panel {
+      display: none;
+      width: 320px;
+      max-width: 90vw;
+      max-height: 220px;
+      background: #FFFFFF;
+      border: 2px solid var(--ink);
+      border-radius: 12px;
+      padding: 10px;
+      font-size: 12px;
+      overflow-y: auto;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.14);
+    }
+    .bridge-panel.open { display: block; }
+    .bridge-log-item {
+      border-bottom: 1px solid var(--border);
+      padding: 4px 0;
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      word-break: break-all;
+    }
+
+    /* Standalone Toast */
+    .toast-banner {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-120%);
+      background: var(--ink);
+      color: #FFFFFF;
+      padding: 12px 20px;
+      border-radius: 999px;
+      font-size: 16px;
+      font-weight: 800;
+      z-index: 80;
+      transition: transform 0.25s ease;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.2);
+      text-align: center;
+    }
+    .toast-banner.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* =========================================================
+       10. RESPONSIVE PORTRAIT (768x1024 & Narrow Tablets)
+       ========================================================= */
+    @media (orientation: portrait), (max-width: 900px) {
+      #app { padding: 10px 12px; gap: 8px; }
+      .chapter-grid { grid-template-columns: 1fr; }
+      .bouquet-grid { grid-template-columns: 1fr; overflow-y: auto; }
+      .bouquet-card { flex-direction: row; padding: 12px 16px; }
+      .bouquet-svg-wrap { width: 92px; height: 96px; flex-shrink: 0; }
+      .tying-stage { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
+      .lobby-banner { flex-direction: column; text-align: center; padding: 12px; }
+      .topbar-title { font-size: 16px; }
+      .instruction-text { font-size: 17px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+  <link rel="stylesheet" href="ribbon-workbench.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <img class="ribbon-portrait" src="../dokdo-post-game/assets/resident-5.png" alt="">
+        <div class="topbar-title"><small>봄 씨앗마당</small>꼬미의 봄 리본 가게</div>
+      </div>
+      <div class="topbar-right">
+        <button id="btnSound" class="btn-soft btn-icon" type="button" aria-label="소리 켜기 또는 끄기">🔊 소리</button>
+        <button id="btnRest" class="btn-soft btn-icon" type="button" hidden onclick="returnToVillage()">저장하고 쉬기</button>
+        <button id="btnHome" class="btn-soft btn-icon" type="button" style="display:none;">🏠 목록</button>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-area">
+      <!-- SCREEN 1: LOBBY -->
+      <section id="screen-lobby" class="screen active" aria-label="챕터 선택">
+        <div class="lobby-banner">
+          <div class="lobby-chars">
+            <div class="char-avatar" id="svg-mongsil-lobby" aria-hidden="true"></div>
+            <div class="char-avatar" id="svg-kkomi-lobby" aria-hidden="true"></div>
+          </div>
+          <div class="lobby-copy">
+            <h1>꼬미의 봄 리본 가게</h1>
+            <p>몽실이와 함께 봄 꽃다발 리본 주문을 골라 보세요.</p>
+          </div>
+        </div>
+
+        <div class="chapter-grid">
+          <!-- Chapter 1 Card -->
+          <article class="chapter-card ch1">
+            <div>
+              <div class="ch-head">
+                <div>
+                  <span class="ch-tag">5-1 · 4단원 약분과 통분</span>
+                  <h2 class="ch-title">챕터 1 · 눈금 맞추기 주문</h2>
+                  <p class="ch-desc">동치분수, 기약분수, 6등분 통분 (3단계)</p>
+                </div>
+                <span id="badge-ch1" class="status-badge status-new">새 주문</span>
+              </div>
+            </div>
+            <div class="ch-preview" aria-hidden="true">
+              <span class="frac"><span class="num">4</span><span class="den">8</span></span>
+              <span>→</span>
+              <span class="frac"><span class="num">1</span><span class="den">2</span></span>
+              <span style="margin:0 8px;color:var(--border-strong);">|</span>
+              <span class="frac"><span class="num">1</span><span class="den">2</span></span>
+              <span>,</span>
+              <span class="frac"><span class="num">1</span><span class="den">3</span></span>
+              <span>→ 6등분</span>
+            </div>
+            <div class="ch-actions" id="actions-ch1">
+              <button class="btn-primary" type="button" onclick="startChapter('ch1', false)">시작하기</button>
+            </div>
+          </article>
+
+          <!-- Chapter 2 Card -->
+          <article class="chapter-card ch2">
+            <div>
+              <div class="ch-head">
+                <div>
+                  <span class="ch-tag">5-1 · 5단원 분수의 덧셈과 뺄셈</span>
+                  <h2 class="ch-title">챕터 2 · 리본 잇기·덜기 주문</h2>
+                  <p class="ch-desc">이분모 덧셈·뺄셈, 대분수 합·차 (4단계)</p>
+                </div>
+                <span id="badge-ch2" class="status-badge status-new">새 주문</span>
+              </div>
+            </div>
+            <div class="ch-preview" aria-hidden="true">
+              <span class="frac"><span class="num">1</span><span class="den">2</span></span>
+              <span class="op-sign">+</span>
+              <span class="frac"><span class="num">1</span><span class="den">3</span></span>
+              <span style="margin:0 8px;color:var(--border-strong);">|</span>
+              <span class="mixed-frac"><span class="whole">2</span><span class="frac"><span class="num">3</span><span class="den">4</span></span></span>
+              <span class="op-sign">−</span>
+              <span class="mixed-frac"><span class="whole">1</span><span class="frac"><span class="num">1</span><span class="den">2</span></span></span>
+            </div>
+            <div class="ch-actions" id="actions-ch2">
+              <button class="btn-coral" type="button" onclick="startChapter('ch2', false)">시작하기</button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- SCREEN 2: BOUQUET SELECT -->
+      <section id="screen-bouquet" class="screen" aria-label="꽃다발 고르기">
+        <div class="instruction-strip">
+          <div class="instruction-left">
+            <div class="mini-char" id="svg-kkomi-bouquet" aria-hidden="true"></div>
+            <div class="instruction-text">리본을 묶을 봄 꽃다발을 고르세요.</div>
+          </div>
+          <span id="bouquetChapterPill" class="stage-pill">챕터 1</span>
+        </div>
+
+        <div class="bouquet-grid" id="bouquetGrid"></div>
+
+        <div class="workbench-footer">
+          <button class="btn-soft local-lobby" type="button" onclick="goLobby()">← 뒤로</button>
+          <button id="btnConfirmBouquet" class="btn-primary" type="button" disabled onclick="confirmBouquet()">이 꽃다발로 시작</button>
+        </div>
+      </section>
+
+      <!-- SCREEN 3: WORKBENCH -->
+      <section id="screen-workbench" class="screen" aria-label="리본 작업대">
+        <div class="instruction-strip">
+          <div class="instruction-left">
+            <div class="mini-char" id="svg-mongsil-work" aria-hidden="true"></div>
+            <div id="workInstruction" class="instruction-text">눈금을 바꿔 보세요.</div>
+          </div>
+          <span id="workStagePill" class="stage-pill">1 / 3</span>
+        </div>
+
+        <div id="workbenchBody" class="workbench-body"></div>
+
+        <div class="workbench-footer">
+          <button class="btn-soft local-lobby" type="button" onclick="goLobby()">목록으로</button>
+          <div style="display:flex;gap:8px;" id="workFooterRight"></div>
+        </div>
+      </section>
+
+      <!-- SCREEN 4: RIBBON TYING FINALE -->
+      <section id="screen-tying" class="screen" aria-label="꽃다발 리본 묶기">
+        <div class="instruction-strip">
+          <div class="instruction-left">
+            <div class="mini-char" id="svg-kkomi-tie" aria-hidden="true"></div>
+            <div id="tieInstruction" class="instruction-text">리본을 꽃다발에 감아 보세요.</div>
+          </div>
+          <span id="tieStagePill" class="stage-pill">완성 단계</span>
+        </div>
+
+        <div class="tying-stage">
+          <div class="bouquet-showcase" id="tieDropTarget">
+            <div id="tieBouquetSvg"></div>
+            <div id="tieBadgeLabel" class="ribbon-swatch"></div>
+            <div class="petal-confetti" id="petalConfetti"></div>
+          </div>
+
+          <div class="tie-controls" id="tieControls"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Discreet Teacher / Host Integration Drawer -->
+  <div class="bridge-drawer">
+    <div id="bridgePanel" class="bridge-panel" aria-live="polite">
+      <div style="font-weight:900;margin-bottom:6px;display:flex;justify-content:space-between;">
+        <span>3D 마을 연동 로그</span>
+        <span id="bridgeModeLabel" style="color:var(--sprout-dark);">단독 모드</span>
+      </div>
+      <div id="bridgeLogList"></div>
+    </div>
+    <button id="btnBridgeToggle" class="bridge-toggle" type="button">연동 상태(교사용)</button>
+  </div>
+
+  <!-- Standalone Toast Banner -->
+  <div id="toastBanner" class="toast-banner" role="status" aria-live="polite"></div>
+
+  <script>
+    /* =====================================================================
+       1. CONSTANTS, STORAGE KEY & BOUQUET CATALOG
+       ===================================================================== */
+    const STORAGE_KEY = 'dotori:spring-ribbon:kkomi:v1';
+
+    const CHAPTER_META = {
+      ch1: { id: 'ch1', name: '챕터 1 · 약분과 통분', totalStages: 3 },
+      ch2: { id: 'ch2', name: '챕터 2 · 분수의 덧셈과 뺄셈', totalStages: 4 }
+    };
+
+    /* =====================================================================
+       2. INLINE SVG ASSETS (Characters, Bouquets, Ribbon Wrap & Bow)
+       ===================================================================== */
+    function svgMongsil() {
+      return `<svg viewBox="0 0 80 80" width="100%" height="100%" aria-hidden="true">
+        <circle cx="40" cy="42" r="26" fill="#FFFFFF" stroke="#3B2F2A" stroke-width="2.5"/>
+        <ellipse cx="22" cy="24" rx="10" ry="13" fill="#FFFFFF" stroke="#3B2F2A" stroke-width="2.5" transform="rotate(-18 22 24)"/>
+        <ellipse cx="58" cy="24" rx="10" ry="13" fill="#FFFFFF" stroke="#3B2F2A" stroke-width="2.5" transform="rotate(18 58 24)"/>
+        <circle cx="31" cy="40" r="3.2" fill="#3B2F2A"/>
+        <circle cx="49" cy="40" r="3.2" fill="#3B2F2A"/>
+        <ellipse cx="24" cy="46" rx="4.5" ry="2.5" fill="#F9C4BE"/>
+        <ellipse cx="56" cy="46" rx="4.5" ry="2.5" fill="#F9C4BE"/>
+        <path d="M36 47 Q40 51 44 47" fill="none" stroke="#3B2F2A" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M37 18 Q40 10 45 16 Q49 11 48 19 Z" fill="#4F8A4B" stroke="#3B2F2A" stroke-width="1.8"/>
+      </svg>`;
+    }
+
+    function svgKkomi() {
+      return `<svg viewBox="0 0 80 80" width="100%" height="100%" aria-hidden="true">
+        <circle cx="40" cy="44" r="24" fill="#FCE4AC" stroke="#3B2F2A" stroke-width="2.5"/>
+        <path d="M20 34 Q40 16 60 34" fill="#E87266" stroke="#3B2F2A" stroke-width="2.5"/>
+        <circle cx="40" cy="22" r="6" fill="#F2B84B" stroke="#3B2F2A" stroke-width="2"/>
+        <circle cx="32" cy="44" r="3" fill="#3B2F2A"/>
+        <circle cx="48" cy="44" r="3" fill="#3B2F2A"/>
+        <ellipse cx="25" cy="49" rx="4" ry="2.4" fill="#F4A59D"/>
+        <ellipse cx="55" cy="49" rx="4" ry="2.4" fill="#F4A59D"/>
+        <path d="M35 51 Q40 56 45 51" fill="none" stroke="#3B2F2A" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>`;
+    }
+
+
+    /* =====================================================================
+       3. WEB AUDIO SOUND EFFECTS (Gentle, Optional, Zero External Files)
+       ===================================================================== */
+    const SoundFX = (() => {
+      let ctx = null;
+      let muted = false;
+
+      function ensureCtx() {
+        if (muted) return null;
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) ctx = new AudioCtx();
+        }
+        if (ctx && ctx.state === 'suspended') ctx.resume();
+        return ctx;
+      }
+
+      function tone(freq, dur = 0.12, type = 'sine', gainVal = 0.12, delay = 0) {
+        const c = ensureCtx();
+        if (!c) return;
+        const osc = c.createOscillator();
+        const g = c.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, c.currentTime + delay);
+        g.gain.setValueAtTime(gainVal, c.currentTime + delay);
+        g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + delay + dur);
+        osc.connect(g);
+        g.connect(c.destination);
+        osc.start(c.currentTime + delay);
+        osc.stop(c.currentTime + delay + dur);
+      }
+
+      return {
+        tap: () => tone(520, 0.06, 'triangle', 0.09),
+        ok: () => { tone(587.3, 0.12, 'sine', 0.12, 0); tone(880, 0.18, 'sine', 0.12, 0.09); },
+        hint: () => tone(330, 0.14, 'triangle', 0.1),
+        fanfare: () => {
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.22, 'sine', 0.12, i * 0.09));
+        },
+        toggle: () => { muted = !muted; return !muted; },
+        isMuted: () => muted
+      };
+    })();
+
+    /* =====================================================================
+       4. 3D VILLAGE HOST BRIDGE (Reusable momo-triangle dual-format)
+       ===================================================================== */
+    window.KkomiRibbonBridge = (() => {
+      const params = new URLSearchParams(window.location.search);
+      const isIntegrated = params.get('mode') === 'integrated' || (window.parent && window.parent !== window);
+      const rawHostOrigin = params.get('hostOrigin');
+      let validatedOrigin = null;
+
+      try {
+        if (rawHostOrigin) {
+          const u = new URL(rawHostOrigin);
+          if (u.protocol === 'https:' || u.protocol === 'http:') validatedOrigin = u.origin;
+        } else if (window.location.origin && window.location.origin !== 'null') {
+          validatedOrigin = window.location.origin;
+        }
+      } catch (_) {
+        validatedOrigin = null;
+      }
+
+      const logs = [];
+      const TYPE_MAP = {
+        'spring-ribbon:quest-accepted': 'QUEST_ACCEPTED',
+        'spring-ribbon:workbench-progress': 'WORKBENCH_PROGRESS',
+        'spring-ribbon:ribbon-tied': 'RIBBON_TIED',
+        'spring-ribbon:quest-completed': 'QUEST_COMPLETED',
+        'spring-ribbon:exit-workbench': 'EXIT_WORKBENCH'
+      };
+
+      function renderLogs() {
+        const el = document.getElementById('bridgeLogList');
+        if (!el) return;
+        el.innerHTML = logs.slice(-12).reverse().map(l => `<div class="bridge-log-item">${l}</div>`).join('');
+      }
+
+      function emit(eventName, detail = {}) {
+        const canonicalType = TYPE_MAP[eventName] || 'WORKBENCH_PROGRESS';
+        const completedChapters = Object.keys(state.chapters).filter(k => state.chapters[k].completed);
+        const timestamp = Date.now();
+        const message = {
+          source: 'kkomi-ribbon-workbench',
+          gameId: 'kkomi-ribbon',
+          event: eventName,
+          chapter: detail.chapter || state.activeChapter || null,
+          stage: detail.stage ?? null,
+          subStep: detail.subStep ?? null,
+          bouquet: detail.bouquet || null,
+          tied: Boolean(detail.tied),
+          completed: Boolean(detail.completed),
+          completedChapters,
+          type: canonicalType,
+          payload: {
+            gameId: 'kkomi-ribbon',
+            chapter: detail.chapter || state.activeChapter || null,
+            stage: detail.stage ?? null,
+            subStep: detail.subStep ?? null,
+            bouquet: detail.bouquet || null,
+            tied: Boolean(detail.tied),
+            completed: Boolean(detail.completed),
+            completedChapters,
+            timestamp
+          }
+        };
+
+        logs.push(`[OUT] ${canonicalType} (${message.chapter || '-'} / ${message.stage ?? '-'})`);
+        renderLogs();
+
+        try {
+          window.dispatchEvent(new CustomEvent(eventName, { detail: message }));
+        } catch (_) {}
+
+        if (isIntegrated && window.parent && window.parent !== window && validatedOrigin) {
+          try {
+            window.parent.postMessage(message, validatedOrigin);
+          } catch (_) {}
+        }
+        return message;
+      }
+
+      window.addEventListener('message', (ev) => {
+        if (!window.parent || ev.source !== window.parent) return;
+        if (validatedOrigin && ev.origin !== validatedOrigin) return;
+        const data = ev.data || {};
+        const evName = data.event || data.type;
+        if (evName === 'spring-ribbon:host-init' || evName === 'spring-ribbon:resume') {
+          logs.push(`[IN] ${evName}`);
+          renderLogs();
+          if (data.chapter && CHAPTER_META[data.chapter]) {
+            startChapter(data.chapter, true);
+          }
+        }
+      });
+
+      return { isIntegrated, validatedOrigin, emit, renderLogs };
+    })();
+
+    /* =====================================================================
+       5. STATE & INDEPENDENT LOCALSTORAGE PERSISTENCE
+       ===================================================================== */
+    function createEmptyChapterState() {
+      return {
+        selectedBouquet: null,
+        stageIndex: 0,
+        subStep: 0,
+        bandStates: {},
+        wrapped: false,
+        tied: false,
+        completed: false,
+        mistakesByKey: {}
+      };
+    }
+
+    function createFreshState() {
+      return {
+        activeChapter: null,
+        chapters: {
+          ch1: createEmptyChapterState(),
+          ch2: createEmptyChapterState()
+        },
+        lastUpdated: Date.now()
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createFreshState();
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object' || !parsed.chapters) return createFreshState();
+        const fresh = createFreshState();
+        ['ch1', 'ch2'].forEach(ch => {
+          if (parsed.chapters[ch] && typeof parsed.chapters[ch] === 'object') {
+            fresh.chapters[ch] = {
+              ...createEmptyChapterState(),
+              ...parsed.chapters[ch],
+              bandStates: parsed.chapters[ch].bandStates && typeof parsed.chapters[ch].bandStates === 'object'
+                ? parsed.chapters[ch].bandStates : {},
+              mistakesByKey: parsed.chapters[ch].mistakesByKey && typeof parsed.chapters[ch].mistakesByKey === 'object'
+                ? parsed.chapters[ch].mistakesByKey : {}
+            };
+          }
+        });
+        fresh.activeChapter = parsed.activeChapter || null;
+        fresh.lastUpdated = parsed.lastUpdated || Date.now();
+        return fresh;
+      } catch (_) {
+        return createFreshState();
+      }
+    }
+
+    let state = loadState();
+
+    function saveState() {
+      state.lastUpdated = Date.now();
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (_) {}
+    }
+
+    function recordMistake(chId, key) {
+      const ch = state.chapters[chId];
+      if (!ch.mistakesByKey[key]) {
+        ch.mistakesByKey[key] = true;
+        saveState();
+      }
+    }
+
+    /* =====================================================================
+       6. HELPERS: FRACTION HTML & TOAST
+       ===================================================================== */
+    function fracHTML(n, d) {
+      return `<span class="frac"><span class="num">${n}</span><span class="den">${d}</span></span>`;
+    }
+    function mixedHTML(w, n, d) {
+      return `<span class="mixed-frac"><span class="whole">${w}</span>${fracHTML(n, d)}</span>`;
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toastBanner');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      const screen = document.getElementById(id);
+      screen.classList.add('active');
+      for (const button of screen.querySelectorAll('button[data-drag-next]')) {
+        if (button.disabled || !button.onclick || !window.bindRibbonPress) continue;
+        const action = button.onclick.bind(button);
+        button.onclick = null;
+        window.bindRibbonPress(button, action);
+      }
+      document.getElementById('btnHome').style.display = id === 'screen-lobby' || window.KkomiRibbonBridge.isIntegrated ? 'none' : 'inline-flex';
+    }
+
+    /* =====================================================================
+       7. LOBBY & BOUQUET SELECTION
+       ===================================================================== */
+    function renderLobby() {
+      ['ch1', 'ch2'].forEach(chId => {
+        const ch = state.chapters[chId];
+        const badge = document.getElementById(`badge-${chId}`);
+        const actions = document.getElementById(`actions-${chId}`);
+        const btnClass = chId === 'ch1' ? 'btn-primary' : 'btn-coral';
+
+        const hasProgress = Boolean(ch.selectedBouquet) && !ch.completed;
+        if (ch.completed) {
+          badge.className = 'status-badge status-done';
+          badge.textContent = '리본 완성!';
+          actions.innerHTML = `
+            <button class="${btnClass}" type="button" onclick="startChapter('${chId}', false)">다시 만들기</button>
+            <button class="btn-soft" type="button" onclick="openTyingFromLobby('${chId}')">완성 꽃다발 보기</button>
+          `;
+        } else if (hasProgress) {
+          badge.className = 'status-badge status-prog';
+          badge.textContent = `${ch.stageIndex + 1}단계 진행 중`;
+          actions.innerHTML = `
+            <button class="${btnClass}" type="button" onclick="startChapter('${chId}', true)">이어하기</button>
+            <button class="btn-soft" type="button" onclick="startChapter('${chId}', false)">새로 시작</button>
+          `;
+        } else {
+          badge.className = 'status-badge status-new';
+          badge.textContent = '새 주문';
+          actions.innerHTML = `<button class="${btnClass}" type="button" onclick="startChapter('${chId}', false)">시작하기</button>`;
+        }
+      });
+      showScreen('screen-lobby');
+    }
+
+    function goLobby() {
+      SoundFX.tap();
+      renderLobby();
+    }
+
+    let pendingBouquet = null;
+
+    function startChapter(chId, resume) {
+      SoundFX.tap();
+      state.activeChapter = chId;
+      if (!resume) {
+        state.chapters[chId] = createEmptyChapterState();
+      }
+      saveState();
+
+      const ch = state.chapters[chId];
+      window.KkomiRibbonBridge.emit('spring-ribbon:quest-accepted', {
+        chapter: chId,
+        stage: ch.stageIndex,
+        subStep: ch.subStep,
+        bouquet: ch.selectedBouquet,
+        tied: ch.tied,
+        completed: ch.completed
+      });
+
+      if (!ch.selectedBouquet) {
+        pendingBouquet = null;
+        renderBouquetScreen(chId);
+      } else if (ch.stageIndex >= CHAPTER_META[chId].totalStages) {
+        renderTyingScreen();
+      } else {
+        renderWorkbench();
+      }
+    }
+
+    function openTyingFromLobby(chId) {
+      SoundFX.tap();
+      state.activeChapter = chId;
+      renderTyingScreen();
+    }
+
+    function renderBouquetScreen(chId) {
+      document.getElementById('bouquetChapterPill').textContent = CHAPTER_META[chId].name;
+      const grid = document.getElementById('bouquetGrid');
+      grid.innerHTML = Object.values(BOUQUETS).map(b => `
+        <button type="button" class="bouquet-card ${pendingBouquet === b.id ? 'selected' : ''}" aria-pressed="${pendingBouquet === b.id}"
+             data-bouquet="${b.id}" onclick="selectBouquet('${b.id}')">
+          <div class="bouquet-svg-wrap">${svgBouquet(b.id, 'none')}</div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+            <div class="bouquet-name">${b.name}</div>
+            <div class="ribbon-swatch">
+              <span class="swatch-dot" style="background:${b.ribbonColor};"></span>
+              <span>${b.ribbonName}</span>
+            </div>
+          </div>
+        </button>
+      `).join('');
+      document.getElementById('btnConfirmBouquet').disabled = !pendingBouquet;
+      showScreen('screen-bouquet');
+    }
+
+    function selectBouquet(id) {
+      SoundFX.tap();
+      pendingBouquet = id;
+      document.querySelectorAll('.bouquet-card').forEach((button) => {
+        const selected = button.dataset.bouquet === id;
+        button.classList.toggle('selected', selected);
+        button.setAttribute('aria-pressed', selected);
+      });
+      document.getElementById('btnConfirmBouquet').disabled = false;
+    }
+
+    function confirmBouquet() {
+      if (!pendingBouquet) return;
+      SoundFX.ok();
+      const chId = state.activeChapter;
+      state.chapters[chId].selectedBouquet = pendingBouquet;
+      state.chapters[chId].stageIndex = 0;
+      state.chapters[chId].subStep = 0;
+      state.chapters[chId].bandStates = {};
+      saveState();
+      renderWorkbench();
+    }
+
+    /* =====================================================================
+       8. WORKBENCH ENGINE (All 7 Stages with Targeted Error Correction)
+       ===================================================================== */
+    function getActiveRibbon() {
+      const ch = state.chapters[state.activeChapter];
+      return BOUQUETS[ch.selectedBouquet] || BOUQUETS.tulip;
+    }
+
+    function renderTicks(denom, targetFracNum, targetFracDen) {
+      let html = '';
+      const targetPos = targetFracNum / targetFracDen;
+      for (let i = 1; i < denom; i++) {
+        const pos = i / denom;
+        const pct = (pos * 100).toFixed(4);
+        const isAligned = Math.abs(pos - targetPos) < 0.0001;
+        const cls = isAligned ? 'aligned' : '';
+        html += `<div class="tick-line ${cls}" style="left:${pct}%;"></div>`;
+      }
+      return html;
+    }
+
+    function isDivAligned(denom, fracNum, fracDen) {
+      // Checks if fracNum/fracDen can be expressed as integer / denom
+      return (fracNum * denom) % fracDen === 0;
+    }
+
+    function renderWorkbench() {
+      const chId = state.activeChapter;
+      const ch = state.chapters[chId];
+      const total = CHAPTER_META[chId].totalStages;
+      document.getElementById('workStagePill').textContent = `${ch.stageIndex + 1} / ${total}`;
+
+      window.KkomiRibbonBridge.emit('spring-ribbon:workbench-progress', {
+        chapter: chId,
+        stage: ch.stageIndex,
+        subStep: ch.subStep,
+        bouquet: ch.selectedBouquet,
+        tied: ch.tied,
+        completed: ch.completed
+      });
+
+      if (chId === 'ch1') {
+        if (ch.stageIndex === 0) renderCh1Reduce(4, 8, 1, 2, [8, 6, 4, 3, 2]);
+        else if (ch.stageIndex === 1) renderCh1Reduce(6, 9, 2, 3, [9, 6, 4, 3, 2]);
+        else renderCh1CommonDenom();
+      } else {
+        if (ch.stageIndex === 0) renderCh2Add();
+        else if (ch.stageIndex === 1) renderCh2Sub();
+        else if (ch.stageIndex === 2) renderCh2MixedAdd();
+        else renderCh2MixedSub();
+      }
+      document.querySelectorAll('.div-btn').forEach((button) => button.setAttribute('aria-pressed', button.classList.contains('active')));
+      document.querySelectorAll('.step-btn').forEach((button) => {
+        const key = button.getAttribute('onclick').split("'")[1];
+        const label = {ansN:'분자',ansD:'분모',ansW:'자연수',ansA:'위 띠의 분자',ansB:'아래 띠의 분자'}[key];
+        button.setAttribute('aria-label', label + (button.textContent === '+' ? ' 늘리기' : ' 줄이기'));
+      });
+      showScreen('screen-workbench');
+    }
+
+    function advanceStage() {
+      SoundFX.ok();
+      const chId = state.activeChapter;
+      const ch = state.chapters[chId];
+      ch.stageIndex += 1;
+      ch.subStep = 0;
+      ch.bandStates = {};
+      saveState();
+      if (ch.stageIndex >= CHAPTER_META[chId].totalStages) {
+        renderTyingScreen();
+      } else {
+        renderWorkbench();
+      }
+    }
+
+    /* ---------------------------------------------------------------------
+       CHAPTER 1 · STAGE 1-1 & 1-2 (동치분수 & 기약분수: 4/8→1/2, 6/9→2/3)
+       --------------------------------------------------------------------- */
+    function renderCh1Reduce(origN, origD, targetN, targetD, divOptions) {
+      const ch = state.chapters.ch1;
+      const bs = ch.bandStates;
+      if (!bs.div) bs.div = origD;
+      if (bs.ansN === undefined) bs.ansN = 0;
+      if (bs.ansD === undefined) bs.ansD = 0;
+      const rib = getActiveRibbon();
+      const body = document.getElementById('workbenchBody');
+      const footer = document.getElementById('workFooterRight');
+
+      const aligned = isDivAligned(bs.div, origN, origD);
+      const eqN = aligned ? (origN * bs.div) / origD : null;
+      const isTargetDiv = bs.div === targetD;
+
+      if (ch.subStep === 0) {
+        document.getElementById('workInstruction').textContent = '끝선에 맞는 가장 적은 눈금을 골라요';
+        let fbCls = 'neutral', fbMsg = '아래 눈금 버튼을 눌러 보세요.';
+        if (!aligned) {
+          fbCls = 'err'; fbMsg = '끝선이 안 맞아요. 다른 눈금을 눌러 보세요.';
+        } else if (!isTargetDiv) {
+          fbCls = 'warn'; fbMsg = `끝선이 맞아요(${eqN}/${bs.div}). 눈금을 더 줄일 수 있어요.`;
+        } else {
+          fbCls = 'ok'; fbMsg = `딱 맞아요! 가장 간단한 눈금(${targetD}등분)을 찾았어요.`;
+        }
+
+        body.innerHTML = `
+          <div class="order-formula">
+            <span>리본 길이</span> ${fracHTML(origN, origD)} <span>의 눈금 바꾸기</span>
+          </div>
+          <div class="feedback-bar ${fbCls}">${fbMsg}</div>
+          <div class="band-box ${isTargetDiv ? 'locked' : (!aligned ? 'needs-fix' : '')}">
+            <div class="band-header">
+              <div class="band-label">
+                <span>리본 띠</span>
+                <span class="band-state-pill">${bs.div}등분 ${aligned ? `(${eqN}/${bs.div})` : '(안 맞음)'}</span>
+              </div>
+            </div>
+            <div class="ribbon-ruler">
+              <div class="ribbon-track">
+                <div class="ribbon-fill" style="width:${(origN / origD) * 100}%;background:${rib.ribbonColor};"></div>
+                <div class="ribbon-edge-marker" style="left:${(origN / origD) * 100}%;"></div>
+                <div class="ribbon-ticks">${renderTicks(bs.div, origN, origD)}</div>
+              </div>
+              <div class="ruler-ends"><span>0</span><span>1</span></div>
+            </div>
+            <div class="div-btn-row">
+              ${divOptions.map(d => `<button class="div-btn ${bs.div === d ? 'active' : ''}" type="button" onclick="setCh1ReduceDiv(${d})">${d}등분</button>`).join('')}
+            </div>
+          </div>
+        `;
+        footer.innerHTML = `<button class="btn-primary" type="button" ${isTargetDiv ? '' : 'disabled'} onclick="nextCh1ReduceSub()">다음 →</button>`;
+      } else {
+        document.getElementById('workInstruction').textContent = '리본 길이를 분수로 써요';
+        const fbCls = bs.errMsg ? 'err' : 'neutral';
+        const fbMsg = bs.errMsg || '분자와 분모를 맞추고 확인을 누르세요.';
+        body.innerHTML = `
+          <div class="order-formula">
+            ${fracHTML(origN, origD)} <span>=</span> ${fracHTML(bs.ansN || '?', bs.ansD || '?')}
+          </div>
+          <div class="feedback-bar ${fbCls}">${fbMsg}</div>
+          <div class="band-box locked">
+            <div class="ribbon-ruler" style="padding-bottom:6px;">
+              <div class="ribbon-track">
+                <div class="ribbon-fill" style="width:${(origN / origD) * 100}%;background:${rib.ribbonColor};"></div>
+                <div class="ribbon-ticks">${renderTicks(targetD, origN, origD)}</div>
+              </div>
+              <div class="ruler-ends"><span>0</span><span>1</span></div>
+            </div>
+          </div>
+          <div class="answer-panel">
+            <div class="frac-stepper">
+              <div class="stepper-row">
+                <span class="stepper-part-label">분자</span>
+                <button class="step-btn btn-soft" type="button" onclick="stepVal('ansN', -1, 1, 9)">−</button>
+                <div class="step-val">${bs.ansN || '?'}</div>
+                <button class="step-btn btn-soft" type="button" onclick="stepVal('ansN', 1, 1, 9)">+</button>
+              </div>
+              <div class="frac-bar-line"></div>
+              <div class="stepper-row">
+                <span class="stepper-part-label">분모</span>
+                <button class="step-btn btn-soft" type="button" onclick="stepVal('ansD', -1, 1, 12)">−</button>
+                <div class="step-val">${bs.ansD || '?'}</div>
+                <button class="step-btn btn-soft" type="button" onclick="stepVal('ansD', 1, 1, 12)">+</button>
+              </div>
+            </div>
+          </div>
+        `;
+        footer.innerHTML = `<button class="btn-primary" type="button" onclick="checkCh1ReduceAns(${targetN}, ${targetD})">확인</button>`;
+      }
+    }
+
+    function setCh1ReduceDiv(d) {
+      SoundFX.tap();
+      state.chapters.ch1.bandStates.div = d;
+      saveState();
+      renderWorkbench();
+    }
+    function nextCh1ReduceSub() {
+      SoundFX.ok();
+      state.chapters.ch1.subStep = 1;
+      state.chapters.ch1.bandStates.errMsg = '';
+      saveState();
+      renderWorkbench();
+    }
+    function stepVal(key, delta, min, max) {
+      SoundFX.tap();
+      const bs = state.chapters[state.activeChapter].bandStates;
+      let cur = bs[key] || 0;
+      if (cur === 0 && delta > 0) cur = min;
+      else cur = Math.max(min, Math.min(max, cur + delta));
+      bs[key] = cur;
+      bs.errMsg = '';
+      saveState();
+      renderWorkbench();
+    }
+    function checkCh1ReduceAns(targetN, targetD) {
+      const bs = state.chapters.ch1.bandStates;
+      if (bs.ansN === targetN && bs.ansD === targetD) {
+        advanceStage();
+      } else {
+        SoundFX.hint();
+        recordMistake('ch1', `s${state.chapters.ch1.stageIndex}-ans`);
+        bs.errMsg = `눈금 ${targetD}칸 중 색칠된 칸 수를 세어 보세요.`;
+        saveState();
+        renderWorkbench();
+      }
+    }
+
+    /* ---------------------------------------------------------------------
+       CHAPTER 1 · STAGE 1-3 (통분: 1/2과 1/3을 6등분으로 맞추기)
+       --------------------------------------------------------------------- */
+    function renderCh1CommonDenom() {
+      const ch = state.chapters.ch1;
+      const bs = ch.bandStates;
+      if (!bs.divA) bs.divA = 2;
+      if (!bs.divB) bs.divB = 3;
+      const rib = getActiveRibbon();
+      const body = document.getElementById('workbenchBody');
+      const footer = document.getElementById('workFooterRight');
+
+      if (ch.subStep === 0) {
+        document.getElementById('workInstruction').textContent = '두 띠의 눈금을 같은 6등분으로 맞춰 보세요.';
+        const fbCls = bs.fbCls || 'neutral';
+        const fbMsg = bs.fbMsg || '위 띠와 아래 띠를 같은 눈금으로 바꾸고 확인을 누르세요.';
+        const numA = (1 * bs.divA) / 2;
+        const numB = (1 * bs.divB) / 3;
+
+        body.innerHTML = `
+          <div class="order-formula">
+            ${fracHTML(1, 2)} <span>와</span> ${fracHTML(1, 3)} <span>을 6등분으로 통분하기</span>
+          </div>
+          <div class="feedback-bar ${fbCls}">${fbMsg}</div>
+
+          <div class="band-box ${bs.lockA ? 'locked' : (bs.fixA ? 'needs-fix' : '')}">
+            <div class="band-header">
+              <div class="band-label">
+                <span>위 띠 (${fracHTML(1, 2)})</span>
+                <span class="band-state-pill">${bs.lockA ? '맞았어요! (3/6)' : `${bs.divA}등분 = ${numA}/${bs.divA}`}</span>
+              </div>
+            </div>
+            <div class="ribbon-ruler" style="padding-bottom:6px;">
+              <div class="ribbon-track">
+                <div class="ribbon-fill" style="width:50%;background:${rib.ribbonColor};"></div>
+                <div class="ribbon-ticks">${renderTicks(bs.divA, 1, 2)}</div>
+              </div>
+            </div>
+            <div class="div-btn-row">
+              ${[2, 4, 6, 8].map(d => `<button class="div-btn ${bs.divA === d ? 'active' : ''}" type="button" ${bs.lockA ? 'disabled' : ''} onclick="setBandDiv('divA', ${d})">${d}등분</button>`).join('')}
+            </div>
+          </div>
+
+          <div class="band-box ${bs.lockB ? 'locked' : (bs.fixB ? 'needs-fix' : '')}">
+            <div class="band-header">
+              <div class="band-label">
+                <span>아래 띠 (${fracHTML(1, 3)})</span>
+                <span class="band-state-pill">${bs.lockB ? '맞았어요! (2/6)' : `${bs.divB}등분 = ${numB}/${bs.divB}`}</span>
+              </div>
+            </div>
+            <div class="ribbon-ruler" style="padding-bottom:6px;">
+              <div class="ribbon-track">
+                <div class="ribbon-fill" style="width:33.3333%;background:${rib.ribbonSoft};"></div>
+                <div class="ribbon-ticks">${renderTicks(bs.divB, 1, 3)}</div>
+              </div>
+              <div class="ruler-ends"><span>0</span><span>1</span></div>
+            </div>
+            <div class="div-btn-row">
+              ${[3, 6, 9].map(d => `<button class="div-btn ${bs.divB === d ? 'active' : ''}" type="button" ${bs.lockB ? 'disabled' : ''} onclick="setBandDiv('divB', ${d})">${d}등분</button>`).join('')}
+            </div>
+          </div>
+        `;
+        footer.innerHTML = `<button class="btn-primary" type="button" onclick="checkCommonDenom(6, 6, true)">확인</button>`;
+      } else {
+        document.getElementById('workInstruction').textContent = '6등분으로 바꾼 두 분수를 확인하세요.';
+        const fbCls = bs.errMsg ? 'err' : 'neutral';
+        const fbMsg = bs.errMsg || '위 띠와 아래 띠의 색칠된 칸 수를 세어 분자를 맞추세요.';
+        body.innerHTML = `
+          <div class="order-formula">
+            ${fracHTML(1, 2)} <span>=</span> ${fracHTML(bs.ansA || '?', 6)}
+            <span style="margin:0 10px;">,</span>
+            ${fracHTML(1, 3)} <span>=</span> ${fracHTML(bs.ansB || '?', 6)}
+          </div>
+          <div class="feedback-bar ${fbCls}">${fbMsg}</div>
+          <div class="band-box locked visual-ref">
+            <div class="ref-band-row">
+              <span class="ref-band-tag">위 띠 (${fracHTML(1, 2)})</span>
+              <div class="ribbon-track compact-track">
+                <div class="ribbon-fill" style="width:50%;background:${rib.ribbonColor};"></div>
+                <div class="ribbon-ticks">${renderTicks(6, 1, 2)}</div>
+              </div>
+            </div>
+            <div class="ref-band-row">
+              <span class="ref-band-tag">아래 띠 (${fracHTML(1, 3)})</span>
+              <div class="ribbon-track compact-track">
+                <div class="ribbon-fill" style="width:33.3333%;background:${rib.ribbonSoft};"></div>
+                <div class="ribbon-ticks">${renderTicks(6, 1, 3)}</div>
+              </div>
+            </div>
+          </div>
+          <div class="answer-panel">
+            <div class="stepper-group">
+              <span>${fracHTML(1, 2)} =</span>
+              <div class="frac-stepper">
+                <div class="stepper-row">
+                  <button class="step-btn btn-soft" type="button" onclick="stepVal('ansA', -1, 1, 6)">−</button>
+                  <div class="step-val">${bs.ansA || '?'}</div>
+                  <button class="step-btn btn-soft" type="button" onclick="stepVal('ansA', 1, 1, 6)">+</button>
+                </div>
+                <div class="frac-bar-line"></div>
+                <div class="step-val" style="background:var(--bg-soft);">6</div>
+              </div>
+            </div>
+            <div class="stepper-group">
+              <span>${fracHTML(1, 3)} =</span>
+              <div class="frac-stepper">
+                <div class="stepper-row">
+                  <button class="step-btn btn-soft" type="button" onclick="stepVal('ansB', -1, 1, 6)">−</button>
+                  <div class="step-val">${bs.ansB || '?'}</div>
+                  <button class="step-btn btn-soft" type="button" onclick="stepVal('ansB', 1, 1, 6)">+</button>
+                </div>
+                <div class="frac-bar-line"></div>
+                <div class="step-val" style="background:var(--bg-soft);">6</div>
+              </div>
+            </div>
+          </div>
+        `;
+        footer.innerHTML = `<button class="btn-primary" type="button" onclick="checkCh1CommonAns()">확인</button>`;
+      }
+    }
+
+    function setBandDiv(key, val) {
+      SoundFX.tap();
+      const bs = state.chapters[state.activeChapter].bandStates;
+      bs[key] = val;
+      if (key === 'divA') bs.fixA = false;
+      if (key === 'divB') bs.fixB = false;
+      bs.fbCls = 'neutral';
+      bs.fbMsg = '';
+      saveState();
+      renderWorkbench();
+    }
+
+    function checkCommonDenom(targetA, targetB, goNextSub) {
+      const chId = state.activeChapter;
+      const ch = state.chapters[chId];
+      const bs = ch.bandStates;
+      const okA = bs.divA === targetA;
+      const okB = bs.divB === targetB;
+
+      if (okA && okB) {
+        SoundFX.ok();
+        bs.lockA = true; bs.lockB = true; bs.fixA = false; bs.fixB = false;
+        if (goNextSub) {
+          ch.subStep += 1;
+          bs.fbCls = 'neutral'; bs.fbMsg = '';
+        }
+        saveState();
+        renderWorkbench();
+        return;
+      }
+
+      SoundFX.hint();
+      if (okA && !okB) {
+        recordMistake(chId, `s${ch.stageIndex}-bandB-${bs.divB}`);
+        bs.lockA = true; bs.fixA = false;
+        bs.lockB = false; bs.fixB = true;
+        bs.fbCls = 'warn';
+        bs.fbMsg = `위 띠 맞았어요! 아래 띠 눈금만 ${targetB}등분으로 맞춰요.`;
+      } else if (!okA && okB) {
+        recordMistake(chId, `s${ch.stageIndex}-bandA-${bs.divA}`);
+        bs.lockA = false; bs.fixA = true;
+        bs.lockB = true; bs.fixB = false;
+        bs.fbCls = 'warn';
+        bs.fbMsg = `아래 띠 맞았어요! 위 띠 눈금만 ${targetA}등분으로 맞춰요.`;
+      } else {
+        recordMistake(chId, `s${ch.stageIndex}-both-${bs.divA}-${bs.divB}`);
+        bs.lockA = false; bs.fixA = true;
+        bs.lockB = false; bs.fixB = true;
+        bs.fbCls = 'warn';
+        bs.fbMsg = `두 띠 모두 ${targetA}등분으로 맞춰 보세요.`;
+      }
+      saveState();
+      renderWorkbench();
+    }
+
+    function checkCh1CommonAns() {
+      const bs = state.chapters.ch1.bandStates;
+      if (bs.ansA === 3 && bs.ansB === 2) {
+        advanceStage();
+      } else {
+        SoundFX.hint();
+        recordMistake('ch1', 's2-common-ans');
+        bs.errMsg = '6칸 중 위 띠는 3칸, 아래 띠는 2칸이에요.';
+        saveState();
+        renderWorkbench();
+      }
+    }
+
+    /* ---------------------------------------------------------------------
+       CHAPTER 2 · STAGE 2-1 (이분모 덧셈: 1/2 + 1/3 = 5/6)
+       --------------------------------------------------------------------- */
+    function renderCh2Add() {
+      const ch = state.chapters.ch2;
+      const bs = ch.bandStates;
+      if (!bs.divA) bs.divA = 2;
+      if (!bs.divB) bs.divB = 3;
+      const rib = getActiveRibbon();
+      const body = document.getElementById('workbenchBody');
+      const footer = document.getElementById('workFooterRight');
+
+      if (ch.subStep === 0) {
+        document.getElementById('workInstruction').textContent = '먼저 두 띠를 6등분으로 통분하세요.';
+        body.innerHTML = `
+          <div class="order-formula">
+            ${fracHTML(1, 2)} <span class="op-sign">+</span> ${fracHTML(1, 3)}
+          </div>
+          <div class="feedback-bar ${bs.fbCls || 'neutral'}">${bs.fbMsg || '두 띠의 눈금을 6등분으로 맞추고 확인을 누르세요.'}</div>
+          <div class="band-box ${bs.lockA ? 'locked' : (bs.fixA ? 'needs-fix' : '')}">
+            <div class="band-header">
+              <div class="band-label"><span>위 띠 (${fracHTML(1, 2)})</span><span class="band-state-pill">${bs.lockA ? '맞았어요! (3/6)' : `${bs.divA}등분`}</span></div>
+            </div>
+            <div class="ribbon-ruler" style="padding-bottom:4px;">
+              <div class="ribbon-track">
+                <div class="ribbon-fill" style="width:50%;background:${rib.ribbonColor};"></div>
+                <div class="ribbon-ticks">${renderTicks(bs.divA, 1, 2)}</div>
+              </div>
+            </div>
+            <div class="div-btn-row">
+              ${[2, 4, 6, 8].map(d => `<button class="div-btn ${bs.divA === d ? 'active' : ''}" type="button" ${bs.lockA ? 'disabled' : ''} onclick="setBandDiv('divA', ${d})">${d}등분</button>`).join('')}
+            </div>
+          </div>
+          <div class="band-box ${bs.lockB ? 'locked' : (bs.fixB ? 'needs-fix' : '')}">
+            <div class="band-header">
+              <div class="band-label"><span>아래 띠 (${fracHTML(1, 3)})</span><span class="band-state-pill">${bs.lockB ? '맞았어요! (2/6)' : `${bs.divB}등분`}</span></div>
+            </div>
+            <div class="ribbon-ruler" style="padding-bottom:4px;">
+              <div class="ribbon-track">
+                <div class="ribbon-fill" style="width:33.3333%;background:${rib.ribbonSoft};"></div>
+                <div class="ribbon-ticks">${renderTicks(bs.divB, 1, 3)}</div>
+              </div>
+              <div class="ruler-ends"><span>0</span><span>1</span></div>
+            </div>
+            <div class="div-btn-row">
+              ${[3, 6, 9].map(d => `<button class="div-btn ${bs.divB === d ? 'active' : ''}" type="button" ${bs.lockB ? 'disabled' : ''} onclick="setBandDiv('divB', ${d})">${d}등분</button>`).join('')}
+            </div>
+          </div>
+        `;
+        footer.innerHTML = `<button class="btn-primary" type="button" onclick="checkCommonDenom(6, 6, true)">확인</button>`;
+      } else if (ch.subStep === 1) {
+        document.getElementById('workInstruction').textContent = '리본 조각을 이어 붙여요';
+        body.innerHTML = `
+          <div class="order-formula">
+            ${fracHTML(3, 6)} <span class="op-sign">+</span> ${fracHTML(2, 6)}
+          </div>
+          <div class="feedback-bar ${bs.joined ? 'ok' : 'neutral'}">
+            ${bs.joined ? '두 띠를 이어 붙여 6칸 중 5칸이 되었어요!' : '아래 2/6 띠를 위 리본 판으로 끌어 놓으세요.'}
+          </div>
+          <div class="band-box ${bs.joined ? 'locked' : ''}" id="dropTrackBox">
+            <div class="ribbon-ruler">
+              <div class="ribbon-track">
+                <div class="ribbon-fill" style="width:50%;background:${rib.ribbonColor};"></div>
+                ${bs.joined ? `<div class="ribbon-fill second" style="left:50%;width:33.3333%;background:${rib.ribbonSoft};"></div>` : ''}
+                <div class="ribbon-ticks">${renderTicks(6, 5, 6)}</div>
+              </div>
+              <div class="ruler-ends"><span>0</span><span>1</span></div>
+            </div>
+          </div>
+          <div class="drag-zone">
+            <div class="draggable-piece-wrap">
+              <div id="dragPiece" class="draggable-piece ${bs.joined ? 'placed' : ''}" style="width:180px;background:${rib.ribbonSoft};">
+                ${fracHTML(2, 6)} 조각
+              </div>
+              <button class="btn-gold" type="button" ${bs.joined ? 'disabled' : ''} onclick="completeCh2Join()">띠 이어 붙이기</button>
+            </div>
+          </div>
+        `;
+        footer.innerHTML = `<button class="btn-primary" type="button" data-drag-next ${bs.joined ? '' : 'disabled'} onclick="nextCh2Sub()">다음 →</button>`;
+        if (!bs.joined) attachPointerDrag('dragPiece', 'dropTrackBox', completeCh2Join);
+      } else {
+        renderCh2FinalInput(`${fracHTML(1, 2)} <span class="op-sign">+</span> ${fracHTML(1, 3)}`, 0, 5, 6, false);
+      }
+    }
+
+    function completeCh2Join() {
+      SoundFX.ok();
+      state.chapters.ch2.bandStates.joined = true;
+      saveState();
+      renderWorkbench();
+    }
+    function nextCh2Sub() {
+      SoundFX.tap();
+      state.chapters.ch2.subStep += 1;
+      saveState();
+      renderWorkbench();
+    }
+
+    /* ---------------------------------------------------------------------
+       CHAPTER 2 · STAGE 2-2 (이분모 뺄셈: 3/4 − 1/2 = 1/4)
+       --------------------------------------------------------------------- */
+    function renderCh2Sub() {
+      const ch = state.chapters.ch2;
+      const bs = ch.bandStates;
+      if (!bs.divA) bs.divA = 4;
+      if (!bs.divB) bs.divB = 2;
+      const rib = getActiveRibbon();
+      const body = document.getElementById('workbenchBody');
+      const footer = document.getElementById('workFooterRight');
+
+      if (ch.subStep === 0) {
+        document.getElementById('workInstruction').textContent = '두 띠를 4등분으로 통분하세요.';
+        body.innerHTML = `
+          <div class="order-formula">
+            ${fracHTML(3, 4)} <span class="op-sign">−</span> ${fracHTML(1, 2)}
+          </div>
+          <div class="feedback-bar ${bs.fbCls || 'neutral'}">${bs.fbMsg || '두 띠의 눈금을 4등분으로 맞추고 확인을 누르세요.'}</div>
+          <div class="band-box ${bs.lockA ? 'locked' : (bs.fixA ? 'needs-fix' : '')}">
+            <div class="band-header">
+              <div class="band-label"><span>위 띠 (${fracHTML(3, 4)})</span><span class="band-state-pill">${bs.lockA ? '맞았어요! (3/4)' : `${bs.divA}등분`}</span></div>
+            </div>
+            <div class="ribbon-ruler" style="padding-bottom:4px;">
+              <div class="ribbon-track">
+                <div class="ribbon-fill" style="width:75%;background:${rib.ribbonColor};"></div>
+                <div class="ribbon-ticks">${renderTicks(bs.divA, 3, 4)}</div>
+              </div>
+            </div>
+            <div class="div-btn-row">
+              ${[4, 8].map(d => `<button class="div-btn ${bs.divA === d ? 'active' : ''}" type="button" ${bs.lockA ? 'disabled' : ''} onclick="setBandDiv('divA', ${d})">${d}등분</button>`).join('')}
+            </div>
+          </div>
+          <div class="band-box ${bs.lockB ? 'locked' : (bs.fixB ? 'needs-fix' : '')}">
+            <div class="band-header">
+              <div class="band-label"><span>아래 띠 (${fracHTML(1, 2)})</span><span class="band-state-pill">${bs.lockB ? '맞았어요! (2/4)' : `${bs.divB}등분`}</span></div>
+            </div>
+            <div class="ribbon-ruler" style="padding-bottom:4px;">
+              <div class="ribbon-track">
+                <div class="ribbon-fill" style="width:50%;background:${rib.ribbonSoft};"></div>
+                <div class="ribbon-ticks">${renderTicks(bs.divB, 1, 2)}</div>
+              </div>
+              <div class="ruler-ends"><span>0</span><span>1</span></div>
+            </div>
+            <div class="div-btn-row">
+              ${[2, 4, 6].map(d => `<button class="div-btn ${bs.divB === d ? 'active' : ''}" type="button" ${bs.lockB ? 'disabled' : ''} onclick="setBandDiv('divB', ${d})">${d}등분</button>`).join('')}
+            </div>
+          </div>
+        `;
+        footer.innerHTML = `<button class="btn-primary" type="button" onclick="checkCommonDenom(4, 4, true)">확인</button>`;
+      } else if (ch.subStep === 1) {
+        document.getElementById('workInstruction').textContent = '2/4 띠를 3/4 위에 겹쳐 덜어내세요.';
+        body.innerHTML = `
+          <div class="order-formula">
+            ${fracHTML(3, 4)} <span class="op-sign">−</span> ${fracHTML(2, 4)}
+          </div>
+          <div class="feedback-bar ${bs.joined ? 'ok' : 'neutral'}">
+            ${bs.joined ? '2칸을 덜어내니 4칸 중 1칸이 남았어요!' : '2/4 띠를 3/4 리본 위로 끌어 겹치세요.'}
+          </div>
+          <div class="band-box ${bs.joined ? 'locked' : ''}" id="dropTrackBox">
+            <div class="ribbon-ruler">
+              <div class="ribbon-track">
+                <div class="ribbon-fill" style="width:75%;background:${rib.ribbonColor};"></div>
+                ${bs.joined ? `<div class="ribbon-fill subtract-overlay" style="left:25%;width:50%;"></div>` : ''}
+                <div class="ribbon-ticks">${renderTicks(4, 1, 4)}</div>
+              </div>
+              <div class="ruler-ends"><span>0</span><span>1</span></div>
+            </div>
+          </div>
+          <div class="drag-zone">
+            <div class="draggable-piece-wrap">
+              <div id="dragPiece" class="draggable-piece ${bs.joined ? 'placed' : ''}" style="width:200px;background:${rib.ribbonSoft};">
+                ${fracHTML(2, 4)} 덜어내기
+              </div>
+              <button class="btn-gold" type="button" ${bs.joined ? 'disabled' : ''} onclick="completeCh2Join()">띠 겹쳐 빼기</button>
+            </div>
+          </div>
+        `;
+        footer.innerHTML = `<button class="btn-primary" type="button" data-drag-next ${bs.joined ? '' : 'disabled'} onclick="nextCh2Sub()">다음 →</button>`;
+        if (!bs.joined) attachPointerDrag('dragPiece', 'dropTrackBox', completeCh2Join);
+      } else {
+        renderCh2FinalInput(`${fracHTML(3, 4)} <span class="op-sign">−</span> ${fracHTML(1, 2)}`, 0, 1, 4, false);
+      }
+    }
+
+    /* ---------------------------------------------------------------------
+       CHAPTER 2 · STAGE 2-3 (대분수 덧셈: 1과 1/2 + 1과 1/3 = 2와 5/6)
+       --------------------------------------------------------------------- */
+    function renderCh2MixedAdd() {
+      const ch = state.chapters.ch2;
+      const bs = ch.bandStates;
+      if (bs.wholeCount === undefined) bs.wholeCount = 0;
+      if (!bs.divA) bs.divA = 2;
+      if (!bs.divB) bs.divB = 3;
+      const rib = getActiveRibbon();
+      const body = document.getElementById('workbenchBody');
+      const footer = document.getElementById('workFooterRight');
+
+      if (ch.subStep === 0) {
+        document.getElementById('workInstruction').textContent = '온전한 띠와 분수 조각을 각각 합쳐 보세요.';
+        const both6 = bs.divA === 6 && bs.divB === 6;
+
+        body.innerHTML = `
+          <div class="order-formula">
+            ${mixedHTML(1, 1, 2)} <span class="op-sign">+</span> ${mixedHTML(1, 1, 3)}
+          </div>
+          <div class="feedback-bar ${bs.fbCls || 'neutral'}">${bs.fbMsg || '온전한 띠를 모으고, 분수 조각을 6등분으로 이어 붙이세요.'}</div>
+
+          <!-- Zone 1: 온전한 띠 (자연수) -->
+          <div class="band-box ${bs.lockWhole ? 'locked' : (bs.fixWhole ? 'needs-fix' : '')}">
+            <div class="band-header">
+              <div class="band-label">
+                <span>① 온전한 띠 (자연수: 1 + 1)</span>
+                <span class="band-state-pill">${bs.lockWhole ? '맞았어요! (2개)' : `현재 ${bs.wholeCount}개`}</span>
+              </div>
+              <div style="display:flex;gap:6px;">
+                <button class="btn-soft" style="min-height:48px;" type="button" ${bs.lockWhole ? 'disabled' : ''} onclick="adjustWhole(-1, 0, 3)">− 빼기</button>
+                <button class="btn-gold" style="min-height:48px;" type="button" ${bs.lockWhole ? 'disabled' : ''} onclick="adjustWhole(1, 0, 3)">+ 온전한 띠 놓기</button>
+              </div>
+            </div>
+            <div class="whole-tray">
+              ${bs.wholeCount === 0 ? '<span style="color:var(--ink-muted);font-weight:700;">온전한 띠를 놓아 보세요.</span>' :
+                Array.from({ length: bs.wholeCount }, (_, i) => `<div class="whole-ribbon-chip" style="background:${rib.ribbonColor};color:#FFF;">온전한 띠 ${i + 1}</div>`).join('')}
+            </div>
+          </div>
+
+          <!-- Zone 2: 분수 조각 -->
+          <div class="band-box ${bs.lockFrac ? 'locked' : (bs.fixFrac ? 'needs-fix' : '')}">
+            <div class="band-header">
+              <div class="band-label">
+                <span>② 분수 조각 (${fracHTML(1, 2)} + ${fracHTML(1, 3)})</span>
+                <span class="band-state-pill">${bs.lockFrac ? '맞았어요! (5/6)' : (bs.joined ? '이어 붙임 (5/6)' : '6등분 후 잇기')}</span>
+              </div>
+              <button class="btn-gold" style="min-height:48px;" type="button" ${(!both6 || bs.joined || bs.lockFrac) ? 'disabled' : ''} onclick="completeCh2Join()">조각 이어 붙이기</button>
+            </div>
+            <div class="div-btn-row">
+              <span style="font-weight:800;font-size:14px;">1/2:</span>
+              ${[2, 6].map(d => `<button class="div-btn ${bs.divA === d ? 'active' : ''}" type="button" ${bs.lockFrac ? 'disabled' : ''} onclick="setMixedDiv('divA', ${d})">${d}등분</button>`).join('')}
+              <span style="font-weight:800;font-size:14px;margin-left:8px;">1/3:</span>
+              ${[3, 6].map(d => `<button class="div-btn ${bs.divB === d ? 'active' : ''}" type="button" ${bs.lockFrac ? 'disabled' : ''} onclick="setMixedDiv('divB', ${d})">${d}등분</button>`).join('')}
+            </div>
+            <div class="ribbon-ruler" style="padding-bottom:4px;">
+              <div class="ribbon-track">
+                <div class="ribbon-fill" style="width:50%;background:${rib.ribbonColor};"></div>
+                ${bs.joined ? `<div class="ribbon-fill second" style="left:50%;width:33.3333%;background:${rib.ribbonSoft};"></div>` : ''}
+                <div class="ribbon-ticks">${renderTicks(both6 ? 6 : bs.divA, 5, 6)}</div>
+              </div>
+              <div class="ruler-ends"><span>0</span><span>1</span></div>
+            </div>
+          </div>
+        `;
+        footer.innerHTML = `<button class="btn-primary" type="button" onclick="checkMixedBands(2, 6, 6)">확인</button>`;
+      } else {
+        renderCh2FinalInput(`${mixedHTML(1, 1, 2)} <span class="op-sign">+</span> ${mixedHTML(1, 1, 3)}`, 2, 5, 6, true);
+      }
+    }
+
+    /* ---------------------------------------------------------------------
+       CHAPTER 2 · STAGE 2-4 (대분수 뺄셈: 2와 3/4 − 1과 1/2 = 1과 1/4)
+       --------------------------------------------------------------------- */
+    function renderCh2MixedSub() {
+      const ch = state.chapters.ch2;
+      const bs = ch.bandStates;
+      if (bs.wholeCount === undefined) bs.wholeCount = 2;
+      if (!bs.divA) bs.divA = 4;
+      if (!bs.divB) bs.divB = 2;
+      const rib = getActiveRibbon();
+      const body = document.getElementById('workbenchBody');
+      const footer = document.getElementById('workFooterRight');
+
+      if (ch.subStep === 0) {
+        document.getElementById('workInstruction').textContent = '온전한 띠 1개를 덜고, 분수 조각을 4등분해 빼세요.';
+        const both4 = bs.divA === 4 && bs.divB === 4;
+
+        body.innerHTML = `
+          <div class="order-formula">
+            ${mixedHTML(2, 3, 4)} <span class="op-sign">−</span> ${mixedHTML(1, 1, 2)}
+          </div>
+          <div class="feedback-bar ${bs.fbCls || 'neutral'}">${bs.fbMsg || '온전한 띠에서 1개를 덜고, 1/2을 4등분해 겹쳐 빼세요.'}</div>
+
+          <!-- Zone 1: 온전한 띠 (자연수) -->
+          <div class="band-box ${bs.lockWhole ? 'locked' : (bs.fixWhole ? 'needs-fix' : '')}">
+            <div class="band-header">
+              <div class="band-label">
+                <span>① 온전한 띠 (자연수: 2 − 1)</span>
+                <span class="band-state-pill">${bs.lockWhole ? '맞았어요! (1개 남음)' : `현재 ${bs.wholeCount}개`}</span>
+              </div>
+              <div style="display:flex;gap:6px;">
+                <button class="btn-coral" style="min-height:48px;" type="button" ${bs.lockWhole ? 'disabled' : ''} onclick="adjustWhole(-1, 0, 2)">− 1개 덜기</button>
+                <button class="btn-soft" style="min-height:48px;" type="button" ${bs.lockWhole ? 'disabled' : ''} onclick="adjustWhole(1, 0, 2)">+ 되돌리기</button>
+              </div>
+            </div>
+            <div class="whole-tray">
+              ${[0, 1].map(i => `<div class="whole-ribbon-chip ${i >= bs.wholeCount ? 'removed' : ''}" style="background:${rib.ribbonColor};color:#FFF;">온전한 띠 ${i + 1}</div>`).join('')}
+            </div>
+          </div>
+
+          <!-- Zone 2: 분수 조각 -->
+          <div class="band-box ${bs.lockFrac ? 'locked' : (bs.fixFrac ? 'needs-fix' : '')}">
+            <div class="band-header">
+              <div class="band-label">
+                <span>② 분수 조각 (${fracHTML(3, 4)} − ${fracHTML(1, 2)})</span>
+                <span class="band-state-pill">${bs.lockFrac ? '맞았어요! (1/4 남음)' : (bs.joined ? '덜어냄 (1/4)' : '4등분 후 빼기')}</span>
+              </div>
+              <button class="btn-gold" style="min-height:48px;" type="button" ${(!both4 || bs.joined || bs.lockFrac) ? 'disabled' : ''} onclick="completeCh2Join()">조각 겹쳐 빼기</button>
+            </div>
+            <div class="div-btn-row">
+              <span style="font-weight:800;font-size:14px;">3/4:</span>
+              ${[4, 8].map(d => `<button class="div-btn ${bs.divA === d ? 'active' : ''}" type="button" ${bs.lockFrac ? 'disabled' : ''} onclick="setMixedDiv('divA', ${d})">${d}등분</button>`).join('')}
+              <span style="font-weight:800;font-size:14px;margin-left:8px;">1/2:</span>
+              ${[2, 4].map(d => `<button class="div-btn ${bs.divB === d ? 'active' : ''}" type="button" ${bs.lockFrac ? 'disabled' : ''} onclick="setMixedDiv('divB', ${d})">${d}등분</button>`).join('')}
+            </div>
+            <div class="ribbon-ruler" style="padding-bottom:4px;">
+              <div class="ribbon-track">
+                <div class="ribbon-fill" style="width:75%;background:${rib.ribbonColor};"></div>
+                ${bs.joined ? `<div class="ribbon-fill subtract-overlay" style="left:25%;width:50%;"></div>` : ''}
+                <div class="ribbon-ticks">${renderTicks(both4 ? 4 : bs.divA, 1, 4)}</div>
+              </div>
+              <div class="ruler-ends"><span>0</span><span>1</span></div>
+            </div>
+          </div>
+        `;
+        footer.innerHTML = `<button class="btn-primary" type="button" onclick="checkMixedBands(1, 4, 4)">확인</button>`;
+      } else {
+        renderCh2FinalInput(`${mixedHTML(2, 3, 4)} <span class="op-sign">−</span> ${mixedHTML(1, 1, 2)}`, 1, 1, 4, true);
+      }
+    }
+
+    function adjustWhole(delta, min, max) {
+      SoundFX.tap();
+      const bs = state.chapters.ch2.bandStates;
+      bs.wholeCount = Math.max(min, Math.min(max, (bs.wholeCount ?? 0) + delta));
+      bs.fixWhole = false;
+      bs.fbCls = 'neutral'; bs.fbMsg = '';
+      saveState();
+      renderWorkbench();
+    }
+
+    function setMixedDiv(key, val) {
+      SoundFX.tap();
+      const bs = state.chapters.ch2.bandStates;
+      bs[key] = val;
+      bs.joined = false;
+      bs.fixFrac = false;
+      bs.fbCls = 'neutral'; bs.fbMsg = '';
+      saveState();
+      renderWorkbench();
+    }
+
+    function checkMixedBands(targetWhole, targetDivA, targetDivB) {
+      const ch = state.chapters.ch2;
+      const bs = ch.bandStates;
+      const okWhole = bs.wholeCount === targetWhole;
+      const okFrac = bs.divA === targetDivA && bs.divB === targetDivB && Boolean(bs.joined);
+
+      if (okWhole && okFrac) {
+        SoundFX.ok();
+        bs.lockWhole = true; bs.lockFrac = true;
+        bs.fixWhole = false; bs.fixFrac = false;
+        ch.subStep = 1;
+        bs.fbCls = 'neutral'; bs.fbMsg = '';
+        saveState();
+        renderWorkbench();
+        return;
+      }
+
+      SoundFX.hint();
+      if (okWhole && !okFrac) {
+        recordMistake('ch2', `s${ch.stageIndex}-frac`);
+        bs.lockWhole = true; bs.fixWhole = false;
+        bs.lockFrac = false; bs.fixFrac = true;
+        bs.fbCls = 'warn';
+        bs.fbMsg = `온전한 띠 ${targetWhole}개 맞았어요! 분수 조각만 다시 맞춰요.`;
+      } else if (!okWhole && okFrac) {
+        recordMistake('ch2', `s${ch.stageIndex}-whole`);
+        bs.lockWhole = false; bs.fixWhole = true;
+        bs.lockFrac = true; bs.fixFrac = false;
+        bs.fbCls = 'warn';
+        bs.fbMsg = '분수 조각 맞았어요! 온전한 띠 개수만 다시 맞춰요.';
+      } else {
+        recordMistake('ch2', `s${ch.stageIndex}-both`);
+        bs.lockWhole = false; bs.fixWhole = true;
+        bs.lockFrac = false; bs.fixFrac = true;
+        bs.fbCls = 'warn';
+        bs.fbMsg = '온전한 띠와 분수 조각을 모두 맞춰 보세요.';
+      }
+      saveState();
+      renderWorkbench();
+    }
+
+    /* ---------------------------------------------------------------------
+       SHARED FINAL FRACTION / MIXED NUMBER INPUT FOR CHAPTER 2
+       --------------------------------------------------------------------- */
+    function renderCh2RefModel() {
+      const idx = state.chapters.ch2.stageIndex;
+      const rib = getActiveRibbon();
+      if (idx === 0) {
+        return `<div class="band-box locked visual-ref">
+          <div class="band-label"><span>이어 붙인 리본 띠</span><span class="band-state-pill">6등분 눈금</span></div>
+          <div class="ribbon-ruler" style="padding-bottom:2px;">
+            <div class="ribbon-track compact-track">
+              <div class="ribbon-fill" style="width:50%;background:${rib.ribbonColor};"></div>
+              <div class="ribbon-fill second" style="left:50%;width:33.3333%;background:${rib.ribbonSoft};"></div>
+              <div class="ribbon-ticks">${renderTicks(6, 5, 6)}</div>
+            </div>
+            <div class="ruler-ends"><span>0</span><span>1</span></div>
+          </div>
+        </div>`;
+      }
+      if (idx === 1) {
+        return `<div class="band-box locked visual-ref">
+          <div class="band-label"><span>겹쳐 덜어낸 리본 띠</span><span class="band-state-pill">4등분 눈금</span></div>
+          <div class="ribbon-ruler" style="padding-bottom:2px;">
+            <div class="ribbon-track compact-track">
+              <div class="ribbon-fill" style="width:75%;background:${rib.ribbonColor};"></div>
+              <div class="ribbon-fill subtract-overlay" style="left:25%;width:50%;"></div>
+              <div class="ribbon-ticks">${renderTicks(4, 1, 4)}</div>
+            </div>
+            <div class="ruler-ends"><span>0</span><span>1</span></div>
+          </div>
+        </div>`;
+      }
+      if (idx === 2) {
+        return `<div class="band-box locked visual-ref">
+          <div class="ref-mixed-wholes">
+            <div class="whole-ribbon-chip" style="background:${rib.ribbonColor};color:#FFF;">온전한 띠 1</div>
+            <div class="whole-ribbon-chip" style="background:${rib.ribbonColor};color:#FFF;">온전한 띠 2</div>
+            <span class="band-state-pill">조각 6등분 눈금</span>
+          </div>
+          <div class="ribbon-ruler" style="padding-bottom:2px;">
+            <div class="ribbon-track compact-track">
+              <div class="ribbon-fill" style="width:50%;background:${rib.ribbonColor};"></div>
+              <div class="ribbon-fill second" style="left:50%;width:33.3333%;background:${rib.ribbonSoft};"></div>
+              <div class="ribbon-ticks">${renderTicks(6, 5, 6)}</div>
+            </div>
+            <div class="ruler-ends"><span>0</span><span>1</span></div>
+          </div>
+        </div>`;
+      }
+      return `<div class="band-box locked visual-ref">
+        <div class="ref-mixed-wholes">
+          <div class="whole-ribbon-chip" style="background:${rib.ribbonColor};color:#FFF;">온전한 띠 1</div>
+          <div class="whole-ribbon-chip removed" style="background:${rib.ribbonColor};color:#FFF;">온전한 띠 2</div>
+          <span class="band-state-pill">조각 4등분 눈금</span>
+        </div>
+        <div class="ribbon-ruler" style="padding-bottom:2px;">
+          <div class="ribbon-track compact-track">
+            <div class="ribbon-fill" style="width:75%;background:${rib.ribbonColor};"></div>
+            <div class="ribbon-fill subtract-overlay" style="left:25%;width:50%;"></div>
+            <div class="ribbon-ticks">${renderTicks(4, 1, 4)}</div>
+          </div>
+          <div class="ruler-ends"><span>0</span><span>1</span></div>
+        </div>
+      </div>`;
+    }
+
+    function renderCh2FinalInput(formulaHtml, targetW, targetN, targetD, isMixed) {
+      const bs = state.chapters.ch2.bandStates;
+      document.getElementById('workInstruction').textContent = '완성된 리본의 길이를 입력하고 확인하세요.';
+      const body = document.getElementById('workbenchBody');
+      const footer = document.getElementById('workFooterRight');
+
+      const preview = isMixed
+        ? mixedHTML(bs.ansW || '?', bs.ansN || '?', bs.ansD || '?')
+        : fracHTML(bs.ansN || '?', bs.ansD || '?');
+
+      body.innerHTML = `
+        <div class="order-formula">
+          ${formulaHtml} <span class="op-sign">=</span> ${preview}
+        </div>
+        <div class="feedback-bar ${bs.errMsg ? 'err' : 'neutral'}">
+          ${bs.errMsg || '완성한 리본 눈금을 보며 숫자를 맞추고 확인을 누르세요.'}
+        </div>
+        ${renderCh2RefModel()}
+        <div class="answer-panel">
+          ${isMixed ? `
+            <div class="stepper-group">
+              <span style="font-weight:900;">자연수</span>
+              <button class="step-btn btn-soft" type="button" onclick="stepVal('ansW', -1, 1, 5)">−</button>
+              <div class="step-val">${bs.ansW || '?'}</div>
+              <button class="step-btn btn-soft" type="button" onclick="stepVal('ansW', 1, 1, 5)">+</button>
+            </div>
+          ` : ''}
+          <div class="frac-stepper">
+            <div class="stepper-row">
+              <span class="stepper-part-label">분자</span>
+              <button class="step-btn btn-soft" type="button" onclick="stepVal('ansN', -1, 1, 12)">−</button>
+              <div class="step-val">${bs.ansN || '?'}</div>
+              <button class="step-btn btn-soft" type="button" onclick="stepVal('ansN', 1, 1, 12)">+</button>
+            </div>
+            <div class="frac-bar-line"></div>
+            <div class="stepper-row">
+              <span class="stepper-part-label">분모</span>
+              <button class="step-btn btn-soft" type="button" onclick="stepVal('ansD', -1, 1, 12)">−</button>
+              <div class="step-val">${bs.ansD || '?'}</div>
+              <button class="step-btn btn-soft" type="button" onclick="stepVal('ansD', 1, 1, 12)">+</button>
+            </div>
+          </div>
+        </div>
+      `;
+      footer.innerHTML = `<button class="btn-primary" type="button" onclick="checkCh2FinalAns(${targetW}, ${targetN}, ${targetD}, ${isMixed})">확인</button>`;
+    }
+
+    function checkCh2FinalAns(targetW, targetN, targetD, isMixed) {
+      const bs = state.chapters.ch2.bandStates;
+      const okW = !isMixed || bs.ansW === targetW;
+      if (okW && bs.ansN === targetN && bs.ansD === targetD) {
+        advanceStage();
+      } else {
+        SoundFX.hint();
+        recordMistake('ch2', `s${state.chapters.ch2.stageIndex}-final`);
+        bs.errMsg = isMixed
+          ? `온전한 띠 ${targetW}개와 분수 조각을 다시 확인해 보세요.`
+          : `분모 ${targetD}과 분자 칸 수를 다시 세어 보세요.`;
+        saveState();
+        renderWorkbench();
+      }
+    }
+
+    /* =====================================================================
+       9. POINTER EVENTS DRAG HELPER (Tablet Touch & Mouse)
+       ===================================================================== */
+    function attachPointerDrag(pieceId, targetId, onDrop) {
+      const piece = document.getElementById(pieceId);
+      const target = document.getElementById(targetId);
+      if (!piece || !target) return;
+
+      let startX = 0, startY = 0, activePointer = null;
+
+      piece.onpointerdown = (e) => {
+        if (activePointer !== null || e.button !== 0) return;
+        e.preventDefault();
+        activePointer = e.pointerId;
+        startX = e.clientX;
+        startY = e.clientY;
+        piece.setPointerCapture(e.pointerId);
+        piece.classList.add('dragging');
+        target.classList.add('drop-ready');
+      };
+
+      piece.onpointermove = (e) => {
+        if (activePointer !== e.pointerId) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        piece.style.transform = `translate(${dx}px, ${dy}px)`;
+        const bounds = target.getBoundingClientRect();
+        target.classList.toggle('drop-hover', e.clientX >= bounds.left && e.clientX <= bounds.right && e.clientY >= bounds.top && e.clientY <= bounds.bottom);
+      };
+
+      function endDrag(e) {
+        if (activePointer !== e.pointerId) return;
+        activePointer = null;
+        const overTarget = target.classList.contains('drop-hover');
+        piece.style.transform = '';
+        piece.classList.remove('dragging');
+        target.classList.remove('drop-ready', 'drop-hover');
+        if (e.type === 'pointerup' && overTarget) onDrop();
+      }
+      piece.onpointerup = piece.onpointercancel = piece.onlostpointercapture = endDrag;
+    }
+
+    /* =====================================================================
+       10. REAL BOUQUET RIBBON-TYING FINALE & VILLAGE RETURN
+       ===================================================================== */
+    function renderTyingScreen() {
+      const chId = state.activeChapter;
+      const ch = state.chapters[chId];
+      const rib = getActiveRibbon();
+      const tieStep = ch.tied ? 2 : ch.wrapped ? 1 : 0;
+
+      const ribState = tieStep === 0 ? 'none' : (tieStep === 1 ? 'wrapped' : 'tied');
+      const target = document.getElementById('tieDropTarget');
+      target.dataset.ribbonState = ribState;
+      document.getElementById('tieStagePill').textContent = ['꽃다발 완성 1/2', '꽃다발 완성 2/2', '배송 준비 끝'][tieStep];
+      document.getElementById('tieBouquetSvg').innerHTML = svgBouquet(rib.id, ribState, 'tie');
+      document.getElementById('tieBadgeLabel').innerHTML = `
+        <span class="swatch-dot" style="background:${rib.ribbonColor};"></span>
+        <span>${rib.name} · ${rib.ribbonName}</span>
+      `;
+
+      const controls = document.getElementById('tieControls');
+      const instr = document.getElementById('tieInstruction');
+
+      if (tieStep === 0) {
+        instr.textContent = '꽃다발에 리본을 감아요';
+        controls.innerHTML = `
+          <div id="tieRibbonDrag" class="tie-ribbon-drag">
+            <span class="ribbon-strip" aria-hidden="true" style="--cloth:${rib.ribbonColor};--cloth-light:${rib.ribbonSoft}"></span>
+            <span>리본을 꽃다발에 끌어 놓아요</span>
+          </div>
+          <button class="btn-primary" type="button" onclick="wrapBouquetRibbon()">리본 감기</button>
+        `;
+        attachPointerDrag('tieRibbonDrag', 'tieDropTarget', wrapBouquetRibbon);
+      } else if (tieStep === 1) {
+        instr.textContent = '리본 매듭을 묶어요';
+        controls.innerHTML = `
+          <div class="feedback-bar ok">꽃다발에 리본을 감았어요!</div>
+          <button class="btn-coral" type="button" data-drag-next onclick="tieBouquetBow()">🎀 매듭 묶기</button>
+        `;
+      } else {
+        instr.textContent = '독도에 보낼 꽃다발이 완성됐어요';
+        controls.innerHTML = `
+          <div class="celebration-box">
+            <strong>꽃다발 주문 완성!</strong>
+            <span>꼬미: 이제 독도 친구에게 전해 줄래?</span>
+          </div>
+          <button class="btn-primary" type="button" onclick="returnToVillage()">꽃다발 들고 나가기</button>
+          ${window.KkomiRibbonBridge.isIntegrated ? '' : '<button class="btn-soft" type="button" onclick="goLobby()">주문 목록으로</button>'}
+        `;
+      }
+      showScreen('screen-tying');
+    }
+
+    function wrapBouquetRibbon() {
+      SoundFX.ok();
+      state.chapters[state.activeChapter].wrapped = true;
+      saveState();
+      renderTyingScreen();
+    }
+
+    function tieBouquetBow() {
+      SoundFX.fanfare();
+      const chId = state.activeChapter;
+      const ch = state.chapters[chId];
+      ch.tied = true;
+      ch.completed = true;
+      saveState();
+
+      const payload = {
+        chapter: chId,
+        stage: CHAPTER_META[chId].totalStages,
+        subStep: 2,
+        bouquet: ch.selectedBouquet,
+        tied: true,
+        completed: true
+      };
+      window.KkomiRibbonBridge.emit('spring-ribbon:ribbon-tied', payload);
+      window.KkomiRibbonBridge.emit('spring-ribbon:quest-completed', payload);
+      renderTyingScreen();
+      spawnPetals();
+    }
+
+    function spawnPetals() {
+      const box = document.getElementById('petalConfetti');
+      const colors = ['#E87266', '#F2B84B', '#F7B7C9', '#7DB875'];
+      box.innerHTML = Array.from({ length: 18 }, (_, i) => {
+        const left = Math.random() * 92;
+        const delay = (Math.random() * 0.6).toFixed(2);
+        const col = colors[i % colors.length];
+        return `<div class="petal-dot" style="left:${left}%;top:-10px;background:${col};animation-delay:${delay}s;"></div>`;
+      }).join('');
+    }
+
+    function returnToVillage() {
+      SoundFX.ok();
+      const chId = state.activeChapter;
+      const ch = state.chapters[chId];
+      const snapshot = {
+        chapter: chId,
+        stage: ch.stageIndex,
+        subStep: ch.tied ? 2 : ch.subStep,
+        bouquet: ch.selectedBouquet,
+        tied: ch.tied,
+        completed: ch.completed
+      };
+      // Guarantee tied/completed snapshot is flushed before exit-workbench
+      if (ch.tied) {
+        window.KkomiRibbonBridge.emit('spring-ribbon:ribbon-tied', snapshot);
+        window.KkomiRibbonBridge.emit('spring-ribbon:quest-completed', snapshot);
+      }
+      window.KkomiRibbonBridge.emit('spring-ribbon:exit-workbench', snapshot);
+
+      if (!window.KkomiRibbonBridge.isIntegrated) {
+        showToast('봄 씨앗마당 마을로 귀환 신호를 보냈어요.');
+        renderLobby();
+      }
+    }
+
+    /* =====================================================================
+       11. BOOTSTRAP & EVENT WIRING
+       ===================================================================== */
+    window.onload = function () {
+      document.getElementById('svg-mongsil-lobby').innerHTML = svgMongsil();
+      document.getElementById('svg-kkomi-lobby').innerHTML = svgKkomi();
+      document.getElementById('svg-kkomi-bouquet').innerHTML = svgKkomi();
+      document.getElementById('svg-mongsil-work').innerHTML = svgMongsil();
+      document.getElementById('svg-kkomi-tie').innerHTML = svgKkomi();
+
+      if (window.KkomiRibbonBridge.isIntegrated) {
+        document.body.classList.add('integrated');
+        document.getElementById('btnRest').hidden = false;
+        document.getElementById('bridgeModeLabel').textContent = '3D 마을 연동';
+      }
+
+      document.getElementById('btnSound').onclick = () => {
+        const on = SoundFX.toggle();
+        document.getElementById('btnSound').textContent = on ? '🔊 소리' : '🔇 음소거';
+      };
+
+      document.getElementById('btnHome').onclick = goLobby;
+
+      document.getElementById('btnBridgeToggle').onclick = () => {
+        document.getElementById('bridgePanel').classList.toggle('open');
+      };
+
+      const params = new URLSearchParams(window.location.search);
+      const initialChapter = params.get('chapter');
+      if (initialChapter && CHAPTER_META[initialChapter]) {
+        startChapter(initialChapter, true);
+      } else {
+        renderLobby();
+      }
+    };
+  </script>
+  <script type="module">
+    import { BOUQUETS, svgBouquet } from './ribbon-art.mjs';
+    Object.assign(window, { BOUQUETS, svgBouquet });
+
+    let swallowGhostClick = false;
+    let swallowUntil = 0;
+    window.addEventListener('pointerdown', () => { swallowGhostClick = false; }, true);
+    window.addEventListener('click', (e) => {
+      if (swallowGhostClick && performance.now() < swallowUntil) {
+        swallowGhostClick = false;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
+    }, true);
+
+    window.bindRibbonPress = (el, handler) => {
+      let touch = null;
+      el.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'touch' && e.isPrimary) {
+          touch = { id: e.pointerId, x: e.clientX, y: e.clientY };
+        }
+      });
+      el.addEventListener('pointermove', (e) => {
+        if (touch && e.pointerId === touch.id && Math.hypot(e.clientX - touch.x, e.clientY - touch.y) > 14) {
+          touch = null;
+        }
+      });
+      el.addEventListener('pointercancel', (e) => {
+        if (touch?.id === e.pointerId) touch = null;
+      });
+      el.addEventListener('pointerup', (e) => {
+        const start = touch;
+        if (!start || start.id !== e.pointerId) return;
+        touch = null;
+        if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 14) return;
+        swallowGhostClick = true;
+        swallowUntil = performance.now() + 400;
+        handler(e);
+      });
+      el.addEventListener('click', (e) => {
+        if (swallowGhostClick && performance.now() < swallowUntil) {
+          swallowGhostClick = false;
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          return;
+        }
+        handler(e);
+      });
+    };
+  </script>
+</body>
+</html>

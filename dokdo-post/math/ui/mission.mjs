@@ -12,6 +12,7 @@ import {createRobotView} from './robot-view.mjs?v=ui-journey-20261118';
 import {node, button, clear, announce, reducedMotion} from './dom.mjs?v=resident-polish-20261117';
 import {frameRect} from './assets.mjs';
 
+import {dialogueControl} from './dialogue.mjs';
 export function runMission({activity, workshop, progress, scored = true, container, hud, assets, onDone, onSave}) {
   clear(container);
   const ws = node('div', {class: 'workspace'});
@@ -45,7 +46,7 @@ export function runMission({activity, workshop, progress, scored = true, contain
   const activityKind=progress.activities.find(a=>a.id===activity.id)?.kind;
   const draftKey='draft:'+activity.id;const draft=progress.getExtra(draftKey)||{};
   const stepAnswers = Array.isArray(draft.answers)?draft.answers:[];
-  let guideTimer,focusTimer,captureTimer,explainCurrent;
+  let parcelVoice,guideTimer,focusTimer,captureTimer,explainCurrent;
   let index = Number.isInteger(draft.index)&&draft.index>=0?Math.min(draft.index,steps.length-1):0, view = null, solvedStep = false,restoring=true;
   function snapshot(){if(restoring||solvedStep||!view)return;progress.setExtra(draftKey,{index,answers:stepAnswers,answer:view.getAnswer()});onSave?.();}
   function syncResponse(){
@@ -91,11 +92,18 @@ export function runMission({activity, workshop, progress, scored = true, contain
     ws.dataset.task = step.kind;
     clear(stage); clear(tools); clear(primarySlot); clear(side);
     banner.textContent = step.instruction;
+    parcelVoice = activity.postal && activity.id === 'w5-m3' && index === 0
+      ? dialogueControl(tools, 'parcel-start') : null;
     let lastGuide=step.mode;
     const liveGuide=()=>['ready','place','check','second','pair-second'].includes(lastGuide)||String(lastGuide).endsWith('-next');
     const guide=kind=>{
       lastGuide=kind;
       if(!activity.postal)return;
+      if(activity.postal && activity.id==='w5-m3' && String(kind).startsWith('repair-')){
+        if(kind==='repair-ready'){banner.replaceChildren(node('strong',{text:'여섯 면을 붙였어요'}),node('small',{text:'접으면 어느 면이 마주 볼까요?'}));return;}
+        const preview=kind==='repair-preview';
+        banner.replaceChildren(node('strong',{text:preview?'접으면 어디에서 만날까?':(index===0?'마지막 한 면을 붙여요':'다른 모양으로 여섯 면을 이어요')}),node('small',{text:preview?'손잡이로 접기 · 다시 고치기':'종이 한 장 → 붙일 자리'}));return;
+      }
       if(String(kind).startsWith('repair-')){banner.replaceChildren(node('strong',{text:kind==='repair-edit'?(step.replaceable?'맞지 않는 종이를 바꿔요':'종이를 옮겨 전개도를 고쳐요'):kind==='repair-preview'?'접힌 모습을 살펴봐요':'?에 들어갈 길이를 써요'}),node('small',{text:kind==='repair-edit'?'종이 끌기 · 눌러 집고 놓기':kind==='repair-preview'?'다시 고치거나 다음으로':'맞닿는 변의 길이를 살펴봐요'}));return;}
       const ready=['ready','check'].includes(kind);
       ws.classList.toggle('ready-to-check',ready);
@@ -112,7 +120,7 @@ export function runMission({activity, workshop, progress, scored = true, contain
       banner.append(node('small',{text:moveFor(step,kind)}));
       if(ready)speak(moveFor(step,kind)+' 아직 정답 확인 전이에요.');
     };guide(step.mode);
-    view = renderStep(step, {stepAnswers,postal:activity.postal,activityId:activity.id,onGuide:guide,draft: index===(draft.index||0)?draft.answer:null});
+    view = renderStep(step, {stepAnswers,postal:activity.postal,activityId:activity.id,onGuide:guide,onFold:parcelVoice,draft: index===(draft.index||0)?draft.answer:null});
     ws.querySelector('.draft-compare')?.remove();if(index>0&&step.kind==='net-build'&&!step.base.length&&stepAnswers[0]?.pieces){const card=node('div',{class:'draft-compare'},[node('b',{text:'첫 번째 완성안'}),netFigure(stepAnswers[0].pieces,{size:110})]);ws.append(card);}
     stage.append(view.el);stage.scrollTop=0;
     if (view.side) side.append(view.side);
@@ -171,6 +179,8 @@ export function runMission({activity, workshop, progress, scored = true, contain
       clearTimeout(guideTimer);clearTimeout(focusTimer);
       solvedStep = true;ws.classList.remove('needs-review');
       if(activity.postal){ws.classList.add('step-checked');banner.replaceChildren(node('strong',{text:index<steps.length-1?'점검했어요! 다음 작업을 해요':'이 포장 작업을 마쳤어요'}),node('small',{text:index<steps.length-1?'‘다음 단계’를 눌러 이어서 준비해요.':'포장 기록을 확인하고 다음으로 이어가요.'}));}
+      if(activity.postal && activity.id==='w5-m3' && index===0 && answer.firstLayout) progress.setExtra('bori-fold-journal',{first:answer.firstLayout,final:answer.pieces});
+      if(activity.postal && activity.id==='w6-m2' && answer.firstLayout) progress.setExtra('kkomi-fold-journal:'+index,{first:answer.firstLayout,final:answer.pieces});
       stepAnswers[index]=answer;progress.setExtra(draftKey,{index:Math.min(index+1,steps.length-1),answers:stepAnswers});onSave?.();
       sfx.success(); sparkle(stage.querySelector('svg') || stage);
       speak(activity.postal&&step.kind==='peel'?(index===0?'가로와 세로가 다른 직사각형이에요.':'네 변이 같은 정사각형이에요. 정사각형도 직사각형에 속해요.'):(result.message || (index < steps.length - 1 ? '좋아요! 다음 단계로 가요.' : '좋아요! 이 작업을 마쳤어요.')), 'good');

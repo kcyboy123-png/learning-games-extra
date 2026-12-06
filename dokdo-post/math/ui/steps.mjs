@@ -3,7 +3,7 @@ import {paperSurface} from './paper-surface.mjs?v=carton-material-20261119';
 // 단계(step) 종류별 조작 화면. 각 렌더러는 {el, tools, getAnswer, markWrong, afterCheck?, undo?} 를 돌려준다.
 // 채점은 data/workshops.mjs의 check가 하고, 여기서는 답을 모으고 틀린 부분만 표시한다.
 import {cuboid, faceDims, FACE_LABEL, STANDARD_VIEW} from '../lib/geometry.mjs';
-import {unfoldByFolds} from '../lib/net.mjs';
+import {canonicalKey, foldNet, unfoldByFolds} from '../lib/net.mjs';
 import {planBoard} from '../lib/board-layout.mjs';
 import {createSolidView, meshFor, solidFigure} from './solid-view.mjs?v=gifts-math-final-20261119';
 import {createSketchView, orthoFigure, sketchFigure, fullEdges} from './sketch-view.mjs?v=gifts-math-final-20261119';
@@ -441,19 +441,22 @@ const RENDERERS = {
   'net-build'(step, ctx = {}) {
     // 모눈 크기는 실제 정답 배치가 들어가도록 계산한다(lib/board-layout.mjs). 빈 바탕(자유 설계)은 15×12(셀 30px).
     const free = !step.base.length;
-    const repair=ctx.postal&&(step.movable||step.replaceable);
+    const bori=ctx.postal && ctx.activityId==='w5-m3';
+    const kkomi=ctx.postal && ctx.activityId==='w6-m2';
+    let firstLayout=kkomi ? structuredClone(step.base) : null;
+    const repair=ctx.postal&&(bori||step.movable||step.replaceable);
     let phase='edit',blankField=null;
     const phaseGuide=()=>ctx.onGuide?.(phase==='edit'?'repair-edit':phase==='preview'?'repair-preview':'repair-length');
     const plan = planBoard(step);
     const foldSlot = node('div');
     let fold = null, robot = null;
     function clearResult(){fold?.stop();robot?.destroy();fold=null;robot=null;clear(foldSlot);}
-    function changed(){clearResult();if(repair){phase='edit';if(blankField)blankField.hidden=true;phaseGuide();}}
-    const board = createNetBoard({postal:ctx.postal,pieces: step.base, fixedIds: step.fixedBase ? step.base.map(p => p.id) : [], tray: step.tray, rotatable: step.rotatable, movable: step.movable, replaceable: step.replaceable,
+    function changed(pieces){if((kkomi || (bori && step.fixedBase)) && !firstLayout && pieces?.length===6) firstLayout=pieces.map(p=>({...p}));clearResult();if(repair){phase='edit';if(blankField)blankField.hidden=true;if(bori && pieces?.length===6 && !board.heldPiece())ctx.onGuide?.('repair-ready');else phaseGuide();}}
+    const board = createNetBoard({postal:ctx.postal,bori,pieces: step.base, fixedIds: step.fixedBase ? step.base.map(p => p.id) : [], tray: step.tray, rotatable: step.rotatable, movable: step.movable, replaceable: step.replaceable,
       showLengths: !!step.dims, blank: step.blankLength ? {piece: step.blankLength.piece, side: step.blankLength.side} : null,
       cols: plan.cols, rows: plan.rows, ox: plan.ox, oy: plan.oy, width: free ? 450 : 500, height: free ? 360 : 380,onGuide:repair?phaseGuide:ctx.onGuide,onChange:changed});
     let blankInput = null;
-    const side = node('div', {class: 'panel compact', style: {minWidth: '150px', maxWidth: '190px'}}, [node('h3', {text: step.replaceable?'붙일 종이':step.movable?'집은 종이':'① 종이 고르기'}), board.trayEl, board.msgEl]);
+    const side = node('div', {class: 'panel compact', style: {minWidth: '150px', maxWidth: '190px'}}, [node('h3', {text: step.replaceable?'붙일 종이':step.movable?'집은 종이':ctx.postal?'종이 보관함':'① 종이 고르기'}), board.trayEl, board.msgEl]);
     const tools = repair?[]:[board.toolsEl];
     if(repair){side.classList.add('repair-shelf');side.insertBefore(board.toolsEl,board.trayEl);}
     if (step.blankLength) {
@@ -466,10 +469,35 @@ const RENDERERS = {
     if (step.part) side.prepend(node('p', {class: 'note', text: ctx.postal?step.part.replace('(2개 복제)',' · 하나 만들면 두 개가 돼요'):`부품: ${step.part}`}));
     const el = node('div', {class: 'row net-layout'+(repair?' repair-layout':''), style: {gap: '14px', alignItems: 'flex-start', flexWrap: 'nowrap'}}, [board.el, side, foldSlot]);
     if(repair)phaseGuide();
-    function preview(){clearResult();fold=createFoldView({pieces:board.getPieces(),dims:step.dims||null,size:250});foldSlot.append(node('div',{class:'panel compact result'},[node('h3',{text:'접힌 모습을 살펴봐요'}),fold.el,button('다시 고치기',()=>{changed();el.dispatchEvent(new Event('input',{bubbles:true}));},{cls:'small'})]));fold.play();phase='preview';phaseGuide();}
+    function preview(){clearResult();
+      if(bori && step.fixedBase){
+        const pieces=board.getPieces();firstLayout??=pieces.map(p=>({...p}));
+        const loose=pieces.find(p=>!step.base.some(base=>base.id===p.id));
+        if(loose && !step.base.some(p=>Math.abs(p.x-loose.x)+Math.abs(p.y-loose.y)===1)){board.markWrong([loose.id]);board.msgEl.textContent='떨어진 면을 변에 붙여요.';return;}
+      }
+      const pieces=board.getPieces();
+      if(bori && free){
+        const groups=foldNet(pieces).errors.find(e=>e.type==='disconnected');
+        if(groups){board.markWrong(groups.pieces);board.msgEl.textContent='떨어진 종이를 변끼리 이어요.';return;}
+      }
+      let foldTitle='접힌 모습을 살펴봐요';
+      let highlight=[];
+      if(kkomi){
+        firstLayout??=pieces.map(p=>({...p}));
+        const errors=foldNet(pieces,step.dims).errors;
+        const issue=['overlap','edge-length','size','disconnected'].map(type=>errors.find(e=>e.type===type)).find(Boolean);
+        foldTitle=issue?({overlap:'두 면이 같은 자리에 닿아요', 'edge-length':'맞닿은 변의 끝을 비교해요',size:'이 면의 너비와 높이를 살펴봐요',disconnected:'떨어진 면을 변끼리 이어요'})[issue.type]:errors.length?'접는 선을 다시 살펴봐요':'여섯 면이 꼭 맞았어요';
+        highlight=issue?.pieces||[];
+      }
+      const changedFaces=pieces.filter(p=>!step.base.some(q=>p.id===q.id && p.x===q.x && p.y===q.y && p.w===q.w && p.h===q.h));
+      fold=createFoldView({pieces,dims:step.dims||null,size:250,highlight,interactive:repair,tracked:changedFaces.length===1?changedFaces[0].id:null});
+      if(fold.result.ok) ctx.onFold?.('parcel-folded');
+      else if(fold.result.errors.some(e=>e.type==='overlap')) ctx.onFold?.('parcel-overlap');
+      const previous=ctx.stepAnswers?.[0]?.pieces;
+      const repeats=bori && free && previous && canonicalKey(previous)===canonicalKey(pieces);foldSlot.append(node('div',{class:'panel compact result'},[node('h3',{text:bori?(fold.result.ok?(repeats?'접히지만 첫 모양과 같아요':'빈틈없이 닫혔어요'):'겹친 면을 살펴봐요'):foldTitle}),fold.el,button('다시 고치기',()=>{changed();if(kkomi)board.markWrong(highlight);el.dispatchEvent(new Event('input',{bubbles:true}));},{cls:'small'})]));fold.play();phase='preview';phaseGuide();}
     return {el, tools, primaryAction:repair?()=>{el.dataset.phase=phase;return {label:phase==='edit'?'접어 보기':phase==='preview'?(blankInput?'길이 쓰기':'내 답 확인'):'내 답 확인',disabled:Boolean(board.heldPiece())||board.getPieces().length!==6||(phase==='length'&&!blankInput.value.trim())};}:null,
       beforeSubmit:repair?()=>{if(phase==='edit'){preview();return true;}if(phase==='preview'&&blankInput){phase='length';blankField.hidden=false;phaseGuide();blankInput.focus({preventScroll:true});return true;}return false;}:null,
-      destroy(){board.destroy();clearResult();}, getAnswer: () => ({pieces: board.getPieces(), values: blankInput ? {blank: blankInput.value} : {}, board:board.snapshot(),...(repair?{repairPhase:phase}:{})}), restore(a){if(a.board)board.restore(a.board);else if(a.pieces)board.restore({...board.snapshot(),pieces:a.pieces});if(blankInput)blankInput.value=a.values?.blank??'';if(repair&&['preview','length'].includes(a.repairPhase)&&!board.heldPiece()&&board.getPieces().length===6){preview();if(a.repairPhase==='length'&&blankInput){phase='length';blankField.hidden=false;phaseGuide();}}},
+      destroy(){board.destroy();clearResult();}, getAnswer: () => ({pieces: board.getPieces(), values: blankInput ? {blank: blankInput.value} : {}, board:board.snapshot(),...((bori||kkomi)&&firstLayout?{firstLayout}:{}),...(repair?{repairPhase:phase}:{})}), restore(a){if(bori||kkomi)firstLayout=a.firstLayout??(kkomi ? structuredClone(step.base) : null);if(a.board)board.restore(a.board);else if(a.pieces)board.restore({...board.snapshot(),pieces:a.pieces});if(blankInput)blankInput.value=a.values?.blank??'';if(repair&&['preview','length'].includes(a.repairPhase)&&!board.heldPiece()&&board.getPieces().length===6){preview();if(a.repairPhase==='length'&&blankInput){phase='length';blankField.hidden=false;phaseGuide();}}},
       markWrong(result) { if(repair&&!(result.wrong||[]).includes('blank'))changed();board.markWrong((result.wrong || []).filter(id => id !== 'blank')); blankInput?.parentElement.classList.toggle('wrong',(result.wrong || []).includes('blank')); },
       afterCheck(result) {
         clearResult();

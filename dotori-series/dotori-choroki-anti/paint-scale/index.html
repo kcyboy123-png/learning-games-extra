@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ko">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+ <title>동동이의 물감 저울 · 초록이의 노을 미술골목</title>
+ <link rel="icon" href="data:,">
+ <link rel="stylesheet" href="post.css">
+ <link rel="stylesheet" href="choroki.css">
+ <link rel="stylesheet" href="paint-scale.css">
+</head>
+<body>
+ <canvas id="world" aria-label="도토리마을 입체 지도"></canvas>
+ <div id="dusk" aria-hidden="true"></div>
+ <header>
+  <div class="brand"><small>초록이의 노을 미술골목 · 4-2 소수의 덧셈과 뺄셈</small><b>동동이의 물감 저울</b></div>
+  <nav><button id="follow">내 위치</button><button id="menu">☰ 수첩</button></nav>
+ </header>
+ <div id="markers"><button id="stopPin" class="pin" hidden></button></div>
+ <aside id="task"><small id="eyebrow">초록이</small><h1 id="title">골목을 준비하고 있어요</h1><p id="hint"></p><div id="actions"></div></aside>
+ <div id="fieldPad" hidden aria-hidden="true"><span></span></div>
+ <div id="movement"><button id="stick" aria-label="자유 걷기: 누른 채 방향으로 밀어요"><span id="stickKnob" aria-hidden="true">✦</span></button><small>땅 톡 · 밀어서 걷기</small></div>
+ <footer><span id="saved" role="status">골목을 준비 중이에요</span><span>방향키 / WASD</span></footer>
+ <dialog id="dialog" aria-labelledby="panelTitle"><button id="close" aria-label="닫기">×</button><div id="dialogBody"></div></dialog>
+ <p id="live" class="sr" aria-live="polite"></p>
+ <script type="module">import {start} from './choroki.mjs';import episode from './paint-scale.mjs';start(episode);</script>
+</body>
+</html>

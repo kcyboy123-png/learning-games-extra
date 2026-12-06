@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>동동이의 차 따르기 연습</title>
+<style>
+  :root{color-scheme:dark;font:16px "Malgun Gothic",sans-serif;color:#eef5ff;background:#0e172a}
+  *{box-sizing:border-box}
+  body{min-height:100vh;margin:0;padding:16px;display:grid;place-items:center;background:radial-gradient(ellipse at top left,#253b64,transparent 65%)}
+  main{width:min(680px,100%);padding:20px;border:1px solid #405374;border-radius:22px;background:#18243d}
+  h1{margin:0;font-size:1.3rem}
+  #guide{padding:12px;border-radius:10px;background:#101a30;min-height:3rem}
+  .stage{display:grid;grid-template-columns:140px 1fr;gap:12px}
+  section{padding:12px;border:1px solid #405374;border-radius:12px;background:#101a30}
+  .pot-panel{text-align:center}
+  .pot{margin:10px auto;width:min(90px,100%);height:100px;border:3px solid #a6bfe7;border-radius:12px 12px 20px 20px;position:relative;overflow:hidden}
+  #fill{position:absolute;inset:auto 0 0;background:linear-gradient(#f6c667,#e89b3c);transition:height .2s}
+  #cups{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:10px 0}
+  .cup{display:grid;place-items:end center;padding:5px 0;height:60px;border:2px dashed #597094;border-radius:5px 5px 10px 10px;font-size:.82rem;text-align:center}
+  .cup.full{background:linear-gradient(transparent 10%,#f6c667 10%,#e89b3c);border-style:solid;color:#291707}
+  #check:not([hidden]),footer{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+  input,button{font:inherit;min-height:46px;border:1px solid #597094;border-radius:10px}
+  input{width:4.5rem;padding:4px 6px}
+  button{padding:6px 12px;background:#253659;color:#eef5ff;touch-action:manipulation;cursor:pointer}
+  button:disabled{opacity:.55;cursor:default}
+  #act{background:#f6c667;color:#291707;font-weight:bold;flex:1}
+  footer{margin-top:12px}
+  @media(max-width:500px){.stage{grid-template-columns:1fr}.pot{height:72px}#act{flex-basis:100%}}
+nav{margin-top:10px}nav [aria-pressed=true]{background:#f6c667;color:#291707}
+#roundedField[hidden]{display:none}
+</style>
+<main>
+  <h1>동동이의 차 따르기 연습</h1>
+  <nav aria-label="선택 연습"><button data-practice="0">연습 1</button> <button data-practice="1">연습 2</button> <button data-practice="2">반올림</button></nav><p id="orderTitle"></p><p id="guide" role="status"></p>
+  <div class="stage">
+    <section class="pot-panel" aria-label="주전자">
+      주전자
+      <div class="pot" aria-hidden="true"><div id="fill"></div></div>
+      <strong id="volume"></strong>
+    </section>
+    <section aria-label="탁자">
+      <span id="cupLabel"></span>
+      <div id="cups"></div>
+      <div id="check" hidden>
+        <label>완성 잔 <input id="inCups" inputmode="numeric" autocomplete="off"></label>
+        <label id="roundedField">한 잔 분량의 약 <input id="rounded" inputmode="decimal" autocomplete="off"> 배</label>
+      </div>
+    </section>
+  </div>
+  <footer>
+    <button id="act" type="button"></button>
+    <button id="undo" type="button">되돌리기</button>
+    <button id="reset" type="button">처음부터</button>
+  </footer>
+</main>
+<script type="module">
+  import {teaPractice,servingResult,quotientTenths} from './optional-practice-data.mjs';
+
+  const $=id=>document.getElementById(id);
+  const format=cl=>String(cl/100)+' L';
+  const tabs=[...document.querySelectorAll('[data-practice]')];
+  const state=teaPractice.map(()=>({poured:0,done:false,count:'',rounded:''}));
+  let active=0;
+  tabs.forEach(tab=>tab.onclick=()=>{
+    active=Number(tab.dataset.practice);
+    render();
+  });
+
+  function render(feedback='') {
+    const exercise=teaPractice[active], current=state[active], result=servingResult(exercise);
+    const full=current.poured===result.cups;
+    const remaining=exercise.totalCl-current.poured*exercise.cupCl;
+    const rounds=exercise.kind==='round';
+    tabs.forEach((tab,index)=>tab.setAttribute('aria-pressed',String(index===active)));
+    $('orderTitle').textContent=format(exercise.totalCl)+' ÷ '+format(exercise.cupCl);
+    $('cupLabel').textContent='한 잔에 '+format(exercise.cupCl);
+    $('volume').textContent=format(remaining);
+    $('fill').style.height=remaining/exercise.totalCl*100+'%';
+    $('cups').innerHTML=Array.from({length:result.cups},(_,i)=>`<div class="cup ${i<current.poured?'full':''}">${i<current.poured?format(exercise.cupCl):(i+1)+'잔'}</div>`).join('');
+    $('check').hidden=!full;
+    $('roundedField').hidden=!rounds;
+    $('inCups').value=current.count;
+    $('rounded').value=current.rounded;
+    $('act').textContent=current.done?'확인 완료':full?'답 확인하기':format(exercise.cupCl)+' 따르기';
+    $('act').disabled=$('inCups').disabled=$('rounded').disabled=current.done;
+    $('undo').disabled=$('reset').disabled=current.poured===0;
+    $('guide').textContent=feedback||(current.done ?
+      (rounds?'완성 '+result.cups+'잔, 남은 '+format(result.remainderCl)+', 약 '+(quotientTenths(exercise)/10)+'배예요.':'정확히 '+result.cups+'잔을 채웠어요!') :
+      (full ? (rounds?'완성 잔 수와 정확한 몫을 소수 첫째 자리까지 반올림한 값을 적어요.':'가득 찬 잔을 세어요.') : '버튼을 눌러 한 잔씩 따라요.'));
+  }
+
+  $('inCups').oninput=()=>{state[active].count=$('inCups').value;};
+  $('rounded').oninput=()=>{state[active].rounded=$('rounded').value;};
+
+  $('act').onclick=()=>{
+    const exercise=teaPractice[active], current=state[active], result=servingResult(exercise);
+    if(current.done)return;
+    if(current.poured<result.cups)current.poured++;
+    else {
+      if(!/^\d+$/.test(current.count.trim())||Number(current.count)!==result.cups) {
+        return render('가득 찬 잔만 다시 세어 봐요.');
+      }
+      if(exercise.kind==='round' && (!/^\d+(?:\.\d+)?$/.test(current.rounded.trim()) ||
+        Math.abs(Number(current.rounded)*10-quotientTenths(exercise))>1e-6)) {
+        return render('나눗셈의 몫을 소수 둘째 자리에서 반올림해요.');
+      }
+      current.done=true;
+    }
+    render();
+  };
+
+  $('undo').onclick=()=>{
+    const current=state[active];
+    if(current.done)current.done=false;
+    else current.poured=Math.max(0,current.poured-1);
+    render();
+  };
+  $('reset').onclick=()=>{
+    state[active]={poured:0,done:false,count:'',rounded:''};
+    render();
+  };
+  render();
+</script>
+</html>

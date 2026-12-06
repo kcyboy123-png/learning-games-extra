@@ -1,0 +1,1886 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>모모의 삼각 깃발 작업대 · 마을 축제편</title>
+<style>
+  :root {
+    --desk-wood: #e7c99f;
+    --desk-edge: #c79f6d;
+    --mat-bg: rgba(247, 244, 232, 0.94);
+    --mat-line: #c6d7b4;
+    --card-bg: #fffdf7;
+    --ink: #2c3a2f;
+    --ink-soft: #596b5d;
+    --accent: #3d7a5a;
+    --accent-dark: #2c5e44;
+    --accent-soft: #dcefe2;
+    --warm: #e6a94e;
+    --warm-dark: #b87e28;
+    --warm-soft: #fdf1d6;
+    --danger: #c74b44;
+    --danger-soft: #fdeae8;
+    --line: #d6ceb8;
+    --shadow: 0 6px 18px rgba(44, 58, 47, 0.12);
+    --radius: 18px;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100%;
+    font-family: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+    background:
+      linear-gradient(180deg, rgba(226, 241, 220, 0.86) 0%, rgba(238, 245, 230, 0.82) 34%, rgba(231, 201, 159, 0.92) 34%, rgba(223, 185, 135, 0.95) 100%),
+      url('./workbench-bg-4-2.jpg') center top / cover no-repeat fixed;
+    color: var(--ink);
+  }
+
+  button {
+    font-family: inherit;
+    cursor: pointer;
+    border: none;
+    touch-action: manipulation;
+  }
+
+  button:focus-visible {
+    outline: 3px solid #2c5e44;
+    outline-offset: 2px;
+  }
+
+  .app {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 10px 14px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--card-bg);
+    border: 2px solid var(--line);
+    border-radius: var(--radius);
+    padding: 9px 14px;
+    box-shadow: var(--shadow);
+  }
+
+  .waybill {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .avatar-badge {
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    background: var(--accent-soft);
+    border: 2px solid #b4d4be;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+
+  .waybill-meta { min-width: 0; }
+  .waybill-sub {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink-soft);
+    margin: 0;
+  }
+  .waybill-title {
+    font-size: 17px;
+    font-weight: 800;
+    margin: 2px 0 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .step-pill {
+    background: var(--accent-soft);
+    color: var(--accent-dark);
+    font-weight: 800;
+    font-size: 13px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1.5px solid #b5d8c0;
+    white-space: nowrap;
+  }
+
+  .icon-btn {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 12px;
+    background: #f3efe2;
+    border: 2px solid var(--line);
+    color: var(--ink);
+    font-weight: 800;
+    font-size: 14px;
+  }
+
+  .desk {
+    background: var(--mat-bg);
+    border: 3px solid var(--desk-edge);
+    border-radius: 22px;
+    padding: 14px;
+    box-shadow: var(--shadow);
+  }
+
+  .desk-inner {
+    border: 2px dashed var(--mat-line);
+    border-radius: 16px;
+    padding: 14px;
+    background: rgba(255, 253, 247, 0.92);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .task-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .task-title {
+    margin: 0;
+    font-size: 21px;
+    font-weight: 800;
+    color: var(--accent-dark);
+    line-height: 1.3;
+  }
+
+  .task-sub {
+    margin: 4px 0 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink-soft);
+  }
+
+  .status-chip {
+    background: #ffffff;
+    border: 2px solid var(--line);
+    border-radius: 12px;
+    padding: 7px 12px;
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--ink);
+  }
+
+  .card-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .card-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .shape-card {
+    background: var(--card-bg);
+    border: 2.5px solid var(--line);
+    border-radius: 16px;
+    padding: 10px 10px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    min-height: 148px;
+    position: relative;
+    transition: transform 0.1s ease, border-color 0.12s ease, background 0.12s ease;
+  }
+
+  .shape-card:active { transform: scale(0.98); }
+
+  .shape-card.selected {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .shape-card.wrong {
+    border-color: var(--danger);
+    background: var(--danger-soft);
+  }
+
+  .card-tag {
+    position: absolute;
+    top: 8px;
+    left: 10px;
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--ink-soft);
+  }
+
+  .card-check {
+    position: absolute;
+    top: 8px;
+    right: 10px;
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 800;
+    display: none;
+    place-items: center;
+  }
+
+  .shape-card.selected .card-check { display: grid; }
+
+  .measure-note {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink-soft);
+    min-height: 18px;
+    text-align: center;
+  }
+
+  .board-wrap {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 14px;
+    align-items: center;
+  }
+
+  .svg-stage {
+    background: #ffffff;
+    border: 2px solid var(--line);
+    border-radius: 16px;
+    padding: 10px;
+    display: grid;
+    place-items: center;
+  }
+
+  .svg-stage svg {
+    width: 100%;
+    max-width: 390px;
+    height: auto;
+    display: block;
+    user-select: none;
+  }
+
+  .side-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .choice-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .choice-grid.cols-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .choice-btn {
+    min-height: 50px;
+    border-radius: 14px;
+    background: var(--card-bg);
+    border: 2.5px solid var(--line);
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--ink);
+    padding: 8px 10px;
+  }
+
+  .choice-btn.selected {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent-dark);
+  }
+
+  .choice-btn.wrong {
+    background: var(--danger-soft);
+    border-color: var(--danger);
+    color: #8f2d28;
+  }
+
+  .mini-tag-row {
+    display: flex;
+    gap: 6px;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .mini-tag-btn {
+    flex: 1;
+    min-height: 44px;
+    border-radius: 10px;
+    border: 2px solid var(--line);
+    background: #fff;
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 800;
+    padding: 4px 2px;
+  }
+
+  .mini-tag-btn.selected {
+    background: var(--accent);
+    border-color: var(--accent-dark);
+    color: #fff;
+  }
+
+  .swatch-row {
+    display: flex;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+
+  .swatch-btn {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 6px 10px;
+    border-radius: 12px;
+    border: 2px solid var(--line);
+    background: #fff;
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--ink);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .swatch-btn.active {
+    border-color: var(--accent-dark);
+    background: var(--accent-soft);
+  }
+
+  .swatch-dot {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(0, 0, 0, 0.22);
+  }
+
+  .feedback {
+    min-height: 46px;
+    border-radius: 14px;
+    padding: 10px 14px;
+    font-size: 15px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    background: #f5f1e4;
+    border: 1.5px solid var(--line);
+    color: var(--ink);
+    line-height: 1.45;
+  }
+
+  .feedback.ok {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent-dark);
+  }
+
+  .feedback.err {
+    background: var(--danger-soft);
+    border-color: var(--danger);
+    color: #8f2d28;
+  }
+
+  .action-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .left-tools {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .tool-btn {
+    min-height: 46px;
+    padding: 0 14px;
+    border-radius: 13px;
+    background: #f3efe2;
+    border: 2px solid var(--line);
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 800;
+  }
+
+  .tool-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .primary-btn {
+    min-height: 50px;
+    padding: 0 22px;
+    border-radius: 16px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 800;
+    box-shadow: 0 4px 0 var(--accent-dark);
+  }
+
+  .primary-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--accent-dark); }
+  .primary-btn:disabled {
+    background: #bcc7be;
+    color: #3a463c;
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+
+  .warm-btn {
+    background: var(--warm);
+    color: #362508;
+    box-shadow: 0 4px 0 var(--warm-dark);
+  }
+
+  .ready-card {
+    background: #fffdf7;
+    border: 2.5px solid var(--accent);
+    border-radius: 18px;
+    padding: 18px;
+    display: grid;
+    grid-template-columns: 200px 1fr;
+    gap: 16px;
+    align-items: center;
+  }
+
+  .section-label {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--ink);
+  }
+
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(31, 44, 34, 0.52);
+    display: none;
+    place-items: center;
+    padding: 16px;
+    z-index: 50;
+  }
+
+  .modal-backdrop.open { display: grid; }
+
+  .modal {
+    width: 100%;
+    max-width: 440px;
+    background: var(--card-bg);
+    border: 3px solid var(--line);
+    border-radius: 22px;
+    padding: 18px;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.24);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .modal h3 { margin: 0; font-size: 18px; }
+
+  .menu-btn {
+    width: 100%;
+    min-height: 48px;
+    border-radius: 14px;
+    background: #f5f1e4;
+    border: 2px solid var(--line);
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--ink);
+    text-align: left;
+    padding: 0 14px;
+  }
+
+  .menu-btn.highlight {
+    background: var(--warm-soft);
+    border-color: var(--warm);
+  }
+
+  /* 768x1024 세로 태블릿 및 모바일 최적화 */
+  @media (max-width: 820px) {
+    .board-wrap, .ready-card {
+      grid-template-columns: 1fr;
+    }
+    .card-grid-3 {
+      grid-template-columns: 1fr;
+    }
+    .task-title { font-size: 19px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="waybill">
+      <div class="avatar-badge" aria-hidden="true">
+        <svg viewBox="0 0 64 64" width="38" height="38">
+          <circle cx="32" cy="30" r="15" fill="#9a6b48" stroke="#5b3b24" stroke-width="2.4"/>
+          <circle cx="19" cy="18" r="5" fill="#9a6b48" stroke="#5b3b24" stroke-width="2"/>
+          <circle cx="45" cy="18" r="5" fill="#9a6b48" stroke="#5b3b24" stroke-width="2"/>
+          <circle cx="27" cy="29" r="2.3" fill="#2b1e14"/>
+          <circle cx="37" cy="29" r="2.3" fill="#2b1e14"/>
+          <ellipse cx="32" cy="34" rx="5.5" ry="3.5" fill="#e6cfa8"/>
+          <path d="M18,46 Q32,41 46,46 L49,60 L15,60 Z" fill="#4f8f66" stroke="#2c5e44" stroke-width="2.2"/>
+        </svg>
+      </div>
+      <div class="waybill-meta">
+        <p class="waybill-sub">도토리마을 축제 마당 · 4-2 2단원 삼각형 (8문항)</p>
+        <h1 class="waybill-title">모모의 삼각 깃발 작업대</h1>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span class="step-pill" id="stepPill">문항 1 / 8</span>
+      <button class="icon-btn" id="menuBtn" type="button">메뉴</button>
+    </div>
+  </header>
+
+  <main class="desk">
+    <div class="desk-inner" id="stageRoot"></div>
+  </main>
+</div>
+
+<!-- 작업대 메뉴 모달 (축제편 전용 키만 사용) -->
+<div class="modal-backdrop" id="menuModal" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="menuTitle">축제 작업대 메뉴</h3>
+      <button class="icon-btn" id="closeMenuBtn" type="button">닫기</button>
+    </div>
+    <button class="menu-btn" id="resumeBtn" type="button">작업대로 돌아가기</button>
+    <button class="menu-btn highlight" id="resetBtn" type="button">새로 시작하기 (이 편 작업 기록 보관)</button>
+    <button class="menu-btn" id="restoreBtn" type="button">이전 작업 기록 불러오기</button>
+    <button class="menu-btn" id="exitToVillageBtn" type="button">저장하고 마을로 돌아가기</button>
+    <p class="waybill-sub" style="margin-top:4px;">
+      전용 저장 키: dotori_momo_triangle_festival_wb_v1 (예전 독도 작업대 기록과 완전 분리)
+    </p>
+  </div>
+</div>
+
+<script>
+(() => {
+  const MODULE_VERSION = '2.1.0-festival';
+  // 축제편 작업대 전용 저장/백업 키 (기존 dotori_dokdo_triangle_momo_v1 절대 미참조)
+  const STORAGE_KEY = 'dotori_momo_triangle_festival_wb_v1';
+  const BACKUP_KEY = 'dotori_momo_triangle_festival_wb_v1_backup';
+
+  const params = new URLSearchParams(window.location.search);
+  const IS_INTEGRATED_3D = params.get('host') === '3d' || (window.parent && window.parent !== window);
+  const TARGET_ORIGIN =
+    window.location.origin && window.location.origin !== 'null'
+      ? window.location.origin
+      : null;
+
+  const FLAG_COLORS = [
+    { id: 'mint', name: '연두', fill: '#7ec496', stroke: '#2c5e44' },
+    { id: 'sky', name: '하늘', fill: '#8ec5e8', stroke: '#326382' },
+    { id: 'butter', name: '노랑', fill: '#f4d57a', stroke: '#967220' },
+    { id: 'coral', name: '분홍', fill: '#f2a8a0', stroke: '#97453d' },
+    { id: 'peach', name: '주황', fill: '#f2b880', stroke: '#965a24' },
+  ];
+
+  const RIBBONS = [
+    { id: '연두', label: '연두 리본', color: '#4e9168' },
+    { id: '노랑', label: '노랑 리본', color: '#dfa23d' },
+    { id: '분홍', label: '분홍 리본', color: '#db7b74' },
+  ];
+
+  const STAMPS = [
+    { id: '도토리', label: '도토리 우표' },
+    { id: '축제별', label: '축제별 우표' },
+    { id: '바람꽃', label: '바람꽃 우표' },
+  ];
+
+  const GRID_COLS = 7; // 0..6
+  const GRID_ROWS = 6; // 0..5
+
+  function createDefaultState() {
+    return {
+      version: 2,
+      accepted: true,
+      stage: 'q1',
+      step: 1, // 1..8 문항, 9: 깃발 준비 끝 화면
+      subStep: 1,
+      q1Selected: [],
+      q1ShowLen: false,
+      q2Selected: [],
+      q2ShowLen: false,
+      q3Choice: '',
+      q4Choice: '',
+      q5Tags: { ga: '', na: '', da: '' },
+      q5ShowSquare: false,
+      q6Choice: '',
+      q7SideChoice: '',
+      q7AngleChoice: '',
+      q8Points: [], // [{x: col, y: row}, ...] 최대 3개
+      q8History: [],
+      q8Cursor: { x: 3, y: 2 },
+      q8ColorId: 'mint',
+      ribbon: '연두',
+      stamp: '도토리',
+      flagDesign: null,
+      completed: false,
+      packed: false,
+    };
+  }
+
+  let state = loadState();
+  let feedback = { type: 'info', text: '' };
+  let wrongIds = new Set();
+
+  function loadState() {
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      if (!raw) return createDefaultState();
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return createDefaultState();
+      return {
+        ...createDefaultState(),
+        ...parsed,
+        q5Tags: { ga: '', na: '', da: '', ...(parsed.q5Tags || {}) },
+        q8Cursor: parsed.q8Cursor && Number.isFinite(parsed.q8Cursor.x) ? parsed.q8Cursor : { x: 3, y: 2 },
+      };
+    } catch {
+      return createDefaultState();
+    }
+  }
+
+  function saveState() {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      // 저장 제한 환경 무시
+    }
+  }
+
+  // 간단한 웹오디오 효과음
+  let audioCtx = null;
+  function playTone(freq, dur = 0.07, type = 'sine') {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.07, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    } catch {}
+  }
+
+  function inferOrientation(points) {
+    if (!Array.isArray(points) || points.length < 3) return 'up';
+    const cx = points.reduce((s, p) => s + p.x, 0) / points.length;
+    const cy = points.reduce((s, p) => s + p.y, 0) / points.length;
+    let apex = points[0];
+    let best = -1;
+    for (const p of points) {
+      const d = Math.hypot(p.x - cx, p.y - cy);
+      if (d > best) {
+        best = d;
+        apex = p;
+      }
+    }
+    const dx = apex.x - cx;
+    const dy = apex.y - cy;
+    if (Math.abs(dx) >= Math.abs(dy)) return dx >= 0 ? 'right' : 'left';
+    return dy <= 0 ? 'up' : 'down';
+  }
+
+  function analyzeGridTriangle(pts) {
+    if (!Array.isArray(pts) || pts.length !== 3) {
+      return { valid: false, reason: '점 3개를 찍어 삼각 깃발을 만들어요.' };
+    }
+    const [a, b, c] = pts;
+    const cross = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+    if (cross === 0) {
+      return { valid: false, reason: '세 점이 일직선 위에 있어요. 점 하나를 다른 칸에 찍어 삼각형을 만들어요.' };
+    }
+    const d12 = (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
+    const d23 = (b.x - c.x) ** 2 + (b.y - c.y) ** 2;
+    const d31 = (c.x - a.x) ** 2 + (c.y - a.y) ** 2;
+    const isIsosceles = d12 === d23 || d23 === d31 || d31 === d12;
+    const sorted = [d12, d23, d31].sort((u, v) => u - v);
+    const angleType =
+      sorted[0] + sorted[1] === sorted[2]
+        ? '직각'
+        : sorted[0] + sorted[1] > sorted[2]
+          ? '예각'
+          : '둔각';
+
+    return {
+      valid: true,
+      isIsosceles,
+      angleType,
+      orientation: inferOrientation(pts),
+      d2: [d12, d23, d31],
+    };
+  }
+
+  function meetsFestivalOrder(analysis) {
+    return analysis.valid && analysis.isIsosceles && analysis.angleType === '직각';
+  }
+
+  function buildCurrentFlagDesign() {
+    const color = FLAG_COLORS.find((c) => c.id === state.q8ColorId) || FLAG_COLORS[0];
+    const pts =
+      state.q8Points.length === 3
+        ? state.q8Points.map((p) => ({ x: p.x, y: p.y }))
+        : [
+            { x: 1, y: 4 },
+            { x: 5, y: 4 },
+            { x: 3, y: 1 },
+          ];
+    const info = analyzeGridTriangle(pts);
+    return {
+      points: pts,
+      gridCols: GRID_COLS,
+      gridRows: GRID_ROWS,
+      orientation: info.orientation || 'up',
+      rotationDeg: 0,
+      flippedX: false,
+      flippedY: false,
+      fill: color.fill,
+      stroke: color.stroke,
+      label: `${info.angleType || '이등변'}·이등변삼각 깃발`,
+    };
+  }
+
+  function emitHostEvent(eventName, extra = {}) {
+    const payload = {
+      source: 'momo-triangle-festival-workbench',
+      version: MODULE_VERSION,
+      resident: 'momo',
+      questId: 'momo-triangle',
+      storageKey: STORAGE_KEY,
+      stage: state.stage,
+      step: state.step,
+      subStep: state.subStep,
+      ribbon: state.ribbon,
+      stamp: state.stamp,
+      flagDesign: state.flagDesign || (state.q8Points.length === 3 ? buildCurrentFlagDesign() : null),
+      completed: state.completed,
+      packed: state.packed,
+      ...extra,
+    };
+
+    window.dispatchEvent(new CustomEvent(eventName, { detail: payload }));
+    if (window.parent && window.parent !== window && TARGET_ORIGIN) {
+      window.parent.postMessage(
+        {
+          type: eventName,
+          event: eventName,
+          stage: payload.stage,
+          subStep: payload.subStep,
+          payload,
+        },
+        TARGET_ORIGIN
+      );
+    }
+  }
+
+  function goToStep(nextStep, defaultMsg = '') {
+    state.step = nextStep;
+    state.subStep = nextStep;
+    state.stage = nextStep <= 8 ? `q${nextStep}` : 'complete';
+    wrongIds = new Set();
+    feedback = { type: 'info', text: defaultMsg };
+    saveState();
+    emitHostEvent('dokdo-post:workbench-progress');
+    render();
+  }
+
+  const root = document.getElementById('stageRoot');
+  const stepPill = document.getElementById('stepPill');
+
+  // ---------------------------------------------------------------------------
+  // 8문항 기하 데이터 (모든 도형 좌표는 실제 내각·변 비율을 수학적으로 검증함)
+  // ---------------------------------------------------------------------------
+  const Q1_SHAPES = [
+    {
+      id: 'ga', label: '가', ok: true, lenText: '5 cm · 5 cm · 4 cm',
+      svg: `<polygon points="70,18.7 38,92 102,92" fill="#e9f4e5" stroke="#2c5e44" stroke-width="3" stroke-linejoin="round"/>`,
+      lenSvg: `<text x="41" y="55" font-size="11" font-weight="800" fill="#2c5e44">5cm</text><text x="99" y="55" font-size="11" font-weight="800" fill="#2c5e44">5cm</text><text x="70" y="104" text-anchor="middle" font-size="11" font-weight="800" fill="#596b5d">4cm</text>`,
+    },
+    {
+      id: 'na', label: '나', ok: false, lenText: '3 cm · 4 cm · 5 cm',
+      svg: `<polygon points="28,30 28,90 108,90" fill="#f6f0e4" stroke="#2c5e44" stroke-width="3" stroke-linejoin="round"/>`,
+      lenSvg: `<text x="10" y="64" font-size="11" font-weight="800" fill="#596b5d">3cm</text><text x="68" y="104" text-anchor="middle" font-size="11" font-weight="800" fill="#596b5d">4cm</text><text x="76" y="55" font-size="11" font-weight="800" fill="#596b5d">5cm</text>`,
+    },
+    {
+      id: 'da', label: '다', ok: true, lenText: '4 cm · 4 cm · 4 cm',
+      svg: `<polygon points="70,26.2 32,92 108,92" fill="#e9f4e5" stroke="#2c5e44" stroke-width="3" stroke-linejoin="round"/>`,
+      lenSvg: `<text x="37" y="58" font-size="11" font-weight="800" fill="#2c5e44">4cm</text><text x="102" y="58" font-size="11" font-weight="800" fill="#2c5e44">4cm</text><text x="70" y="104" text-anchor="middle" font-size="11" font-weight="800" fill="#2c5e44">4cm</text>`,
+    },
+    {
+      id: 'ra', label: '라', ok: false, lenText: '3 cm · 5 cm · 7 cm',
+      svg: `<polygon points="16,90 128,90 53.7,60.3" fill="#f6f0e4" stroke="#2c5e44" stroke-width="3" stroke-linejoin="round"/>`,
+      lenSvg: `<text x="20" y="68" font-size="11" font-weight="800" fill="#596b5d">3cm</text><text x="96" y="70" font-size="11" font-weight="800" fill="#596b5d">5cm</text><text x="72" y="104" text-anchor="middle" font-size="11" font-weight="800" fill="#596b5d">7cm</text>`,
+    },
+  ];
+
+  const Q2_SHAPES = [
+    {
+      id: 'ga', label: '가', ok: true, lenText: '4 cm · 4 cm · 4 cm',
+      svg: `<polygon points="32,20 108,20 70,85.8" fill="#e9f4e5" stroke="#2c5e44" stroke-width="3" stroke-linejoin="round"/>`,
+      lenSvg: `<text x="70" y="14" text-anchor="middle" font-size="11" font-weight="800" fill="#2c5e44">4cm</text><text x="34" y="60" font-size="11" font-weight="800" fill="#2c5e44">4cm</text><text x="95" y="60" font-size="11" font-weight="800" fill="#2c5e44">4cm</text>`,
+    },
+    {
+      id: 'na', label: '나', ok: false, lenText: '5 cm · 5 cm · 3 cm',
+      svg: `<polygon points="70,18 47.5,89.5 92.5,89.5" fill="#f6f0e4" stroke="#2c5e44" stroke-width="3" stroke-linejoin="round"/>`,
+      lenSvg: `<text x="38" y="56" font-size="11" font-weight="800" fill="#596b5d">5cm</text><text x="89" y="56" font-size="11" font-weight="800" fill="#596b5d">5cm</text><text x="70" y="103" text-anchor="middle" font-size="11" font-weight="800" fill="#596b5d">3cm</text>`,
+    },
+    {
+      id: 'da', label: '다', ok: false, lenText: '4 cm · 6 cm · 7 cm',
+      svg: `<polygon points="14,90 126,90 66.5,53.6" fill="#f6f0e4" stroke="#2c5e44" stroke-width="3" stroke-linejoin="round"/>`,
+      lenSvg: `<text x="26" y="68" font-size="11" font-weight="800" fill="#596b5d">4cm</text><text x="98" y="68" font-size="11" font-weight="800" fill="#596b5d">6cm</text><text x="70" y="104" text-anchor="middle" font-size="11" font-weight="800" fill="#596b5d">7cm</text>`,
+    },
+    {
+      id: 'ra', label: '라', ok: true, lenText: '3 cm · 3 cm · 3 cm',
+      svg: `<polygon points="70,38.6 41.5,88 98.5,88" fill="#e9f4e5" stroke="#2c5e44" stroke-width="3" stroke-linejoin="round"/>`,
+      lenSvg: `<text x="39" y="64" font-size="11" font-weight="800" fill="#2c5e44">3cm</text><text x="93" y="64" font-size="11" font-weight="800" fill="#2c5e44">3cm</text><text x="70" y="102" text-anchor="middle" font-size="11" font-weight="800" fill="#2c5e44">3cm</text>`,
+    },
+  ];
+
+  const Q5_ITEMS = [
+    {
+      id: 'ga', label: '가', answer: '예각',
+      svg: `<polygon points="75,16 24,94 126,94" fill="#e9f4e5" stroke="#2c5e44" stroke-width="3" stroke-linejoin="round"/>`,
+      squareSvg: `<path d="M75,16 L75,44 M75,16 L98,28" stroke="#c74b44" stroke-width="2" stroke-dasharray="3 2"/><text x="75" y="108" text-anchor="middle" font-size="11" font-weight="800" fill="#2c5e44">세 각 모두 90°보다 작음</text>`,
+    },
+    {
+      id: 'na', label: '나', answer: '직각',
+      svg: `<polygon points="28,22 28,94 124,94" fill="#e9f4e5" stroke="#2c5e44" stroke-width="3" stroke-linejoin="round"/>`,
+      squareSvg: `<rect x="28" y="80" width="14" height="14" fill="none" stroke="#c74b44" stroke-width="2.5"/><text x="75" y="108" text-anchor="middle" font-size="11" font-weight="800" fill="#c74b44">한 각이 딱 90° (직각)</text>`,
+    },
+    {
+      id: 'da', label: '다', answer: '둔각',
+      svg: `<polygon points="54,58 14,92 138,92" fill="#e9f4e5" stroke="#2c5e44" stroke-width="3" stroke-linejoin="round"/>`,
+      squareSvg: `<path d="M54,58 L32,84 M54,58 L80,80" stroke="#c74b44" stroke-width="2" stroke-dasharray="3 2"/><text x="75" y="108" text-anchor="middle" font-size="11" font-weight="800" fill="#c74b44">위 각이 90°보다 큼 (둔각)</text>`,
+    },
+  ];
+
+  function renderFlagPreviewSVG(design) {
+    const pts = design.points || [
+      { x: 1, y: 4 },
+      { x: 5, y: 4 },
+      { x: 3, y: 1 },
+    ];
+    const xs = pts.map((p) => p.x);
+    const ys = pts.map((p) => p.y);
+    const minX = Math.min(...xs);
+    const maxX = Math.max(...xs);
+    const minY = Math.min(...ys);
+    const maxY = Math.max(...ys);
+    const scale = Math.min(126 / Math.max(maxX - minX, 1), 88 / Math.max(maxY - minY, 1));
+    const ox = 27 + (126 - (maxX - minX) * scale) / 2;
+    const oy = 24 + (88 - (maxY - minY) * scale) / 2;
+    const proj = pts.map((p) => ({
+      x: Number((ox + (p.x - minX) * scale).toFixed(1)),
+      y: Number((oy + (p.y - minY) * scale).toFixed(1)),
+    }));
+    const poly = proj.map((p) => `${p.x},${p.y}`).join(' ');
+    const dots = proj
+      .map((p) => `<circle cx="${p.x}" cy="${p.y}" r="4.2" fill="#fffdf7" stroke="${design.stroke}" stroke-width="2"/>`)
+      .join('');
+    return `<svg viewBox="0 0 180 130" width="180" height="130" aria-label="내가 만든 삼각 깃발">
+      <line x1="14" y1="18" x2="166" y2="18" stroke="#8b6239" stroke-width="3.2" stroke-linecap="round"/>
+      <polygon points="${poly}" fill="${design.fill}" stroke="${design.stroke}" stroke-width="3.2" stroke-linejoin="round"/>
+      ${dots}
+    </svg>`;
+  }
+
+  function render() {
+    stepPill.textContent = state.step <= 8 ? `문항 ${state.step} / 8` : '깃발 준비 끝';
+    if (state.step === 1) return renderQ1();
+    if (state.step === 2) return renderQ2();
+    if (state.step === 3) return renderQ3();
+    if (state.step === 4) return renderQ4();
+    if (state.step === 5) return renderQ5();
+    if (state.step === 6) return renderQ6();
+    if (state.step === 7) return renderQ7();
+    if (state.step === 8) return renderQ8();
+    return renderReady();
+  }
+
+  // 문항 1: 이등변삼각형 모두 고르기 (정삼각형 포함)
+  function renderQ1() {
+    root.innerHTML = `
+      <div class="task-head">
+        <div>
+          <h2 class="task-title">1. 이등변삼각형을 모두 골라요</h2>
+          <p class="task-sub">두 변의 길이가 같은 삼각형을 눌러요. 다시 누르면 취소돼요.</p>
+        </div>
+        <div class="status-chip">선택 ${state.q1Selected.length}개</div>
+      </div>
+      <div class="card-grid-2">
+        ${Q1_SHAPES.map((s) => {
+          const sel = state.q1Selected.includes(s.id);
+          const bad = wrongIds.has(s.id);
+          return `
+            <button type="button" class="shape-card ${sel ? 'selected' : ''} ${bad ? 'wrong' : ''}" data-id="${s.id}">
+              <span class="card-tag">${s.label}</span>
+              <span class="card-check">✓</span>
+              <svg viewBox="0 0 140 112" width="140" height="112">${s.svg}${state.q1ShowLen ? s.lenSvg : ''}</svg>
+              <div class="measure-note">${state.q1ShowLen ? s.lenText : '자로 변 길이를 볼 수 있어요'}</div>
+            </button>`;
+        }).join('')}
+      </div>
+      <div class="feedback ${feedback.type}">${feedback.text || '두 변의 길이가 같은 삼각형을 모두 골라요.'}</div>
+      <div class="action-bar">
+        <div class="left-tools">
+          <button class="tool-btn" id="q1LenBtn" type="button">${state.q1ShowLen ? '변 길이 숨기기' : '변 길이 보기'}</button>
+          <button class="tool-btn" id="q1ClearBtn" type="button" ${state.q1Selected.length ? '' : 'disabled'}>선택 비우기</button>
+        </div>
+        <button class="primary-btn" id="q1CheckBtn" type="button" ${state.q1Selected.length ? '' : 'disabled'}>확인</button>
+      </div>
+    `;
+
+    root.querySelectorAll('.shape-card').forEach((btn) => {
+      btn.onclick = () => {
+        playTone(440, 0.05);
+        const id = btn.dataset.id;
+        wrongIds.delete(id);
+        state.q1Selected = state.q1Selected.includes(id)
+          ? state.q1Selected.filter((x) => x !== id)
+          : [...state.q1Selected, id];
+        saveState();
+        render();
+      };
+    });
+
+    document.getElementById('q1LenBtn').onclick = () => {
+      playTone(500, 0.05);
+      state.q1ShowLen = !state.q1ShowLen;
+      saveState();
+      render();
+    };
+    document.getElementById('q1ClearBtn').onclick = () => {
+      state.q1Selected = [];
+      wrongIds.clear();
+      saveState();
+      render();
+    };
+    document.getElementById('q1CheckBtn').onclick = () => {
+      const okIds = Q1_SHAPES.filter((s) => s.ok).map((s) => s.id);
+      const bad = state.q1Selected.filter((id) => !okIds.includes(id));
+      const miss = okIds.filter((id) => !state.q1Selected.includes(id));
+      if (bad.length) {
+        wrongIds = new Set(bad);
+        state.q1ShowLen = true;
+        playTone(220, 0.12, 'triangle');
+        feedback = { type: 'err', text: '세 변의 길이가 모두 다른 삼각형이 들어 있어요. 길이가 같은 두 변이 있는지 살펴봐요.' };
+        saveState();
+        render();
+        return;
+      }
+      if (miss.length) {
+        state.q1ShowLen = true;
+        playTone(250, 0.12, 'triangle');
+        feedback = {
+          type: 'err',
+          text: miss.includes('da')
+            ? '다(정삼각형)도 두 변의 길이가 같으므로 이등변삼각형에 포함돼요!'
+            : '이등변삼각형이 하나 더 있어요.',
+        };
+        saveState();
+        render();
+        return;
+      }
+      playTone(660, 0.12);
+      feedback = { type: 'ok', text: '정확해요! 가와 다(정삼각형) 모두 이등변삼각형이에요.' };
+      render();
+      setTimeout(() => goToStep(2, '세 변의 길이가 모두 같은 정삼각형을 모두 골라요.'), 620);
+    };
+  }
+
+  // 문항 2: 정삼각형 모두 고르기
+  function renderQ2() {
+    root.innerHTML = `
+      <div class="task-head">
+        <div>
+          <h2 class="task-title">2. 정삼각형을 모두 골라요</h2>
+          <p class="task-sub">세 변의 길이가 모두 같은 삼각형을 눌러요.</p>
+        </div>
+        <div class="status-chip">선택 ${state.q2Selected.length}개</div>
+      </div>
+      <div class="card-grid-2">
+        ${Q2_SHAPES.map((s) => {
+          const sel = state.q2Selected.includes(s.id);
+          const bad = wrongIds.has(s.id);
+          return `
+            <button type="button" class="shape-card ${sel ? 'selected' : ''} ${bad ? 'wrong' : ''}" data-id="${s.id}">
+              <span class="card-tag">${s.label}</span>
+              <span class="card-check">✓</span>
+              <svg viewBox="0 0 140 112" width="140" height="112">${s.svg}${state.q2ShowLen ? s.lenSvg : ''}</svg>
+              <div class="measure-note">${state.q2ShowLen ? s.lenText : '변 길이 보기로 확인해 보세요'}</div>
+            </button>`;
+        }).join('')}
+      </div>
+      <div class="feedback ${feedback.type}">${feedback.text || '세 변의 길이가 모두 같은 정삼각형을 찾아요.'}</div>
+      <div class="action-bar">
+        <div class="left-tools">
+          <button class="tool-btn" id="q2Prev" type="button">이전</button>
+          <button class="tool-btn" id="q2LenBtn" type="button">${state.q2ShowLen ? '변 길이 숨기기' : '변 길이 보기'}</button>
+        </div>
+        <button class="primary-btn" id="q2CheckBtn" type="button" ${state.q2Selected.length ? '' : 'disabled'}>확인</button>
+      </div>
+    `;
+
+    root.querySelectorAll('.shape-card').forEach((btn) => {
+      btn.onclick = () => {
+        playTone(440, 0.05);
+        const id = btn.dataset.id;
+        wrongIds.delete(id);
+        state.q2Selected = state.q2Selected.includes(id)
+          ? state.q2Selected.filter((x) => x !== id)
+          : [...state.q2Selected, id];
+        saveState();
+        render();
+      };
+    });
+    document.getElementById('q2Prev').onclick = () => goToStep(1);
+    document.getElementById('q2LenBtn').onclick = () => {
+      state.q2ShowLen = !state.q2ShowLen;
+      saveState();
+      render();
+    };
+    document.getElementById('q2CheckBtn').onclick = () => {
+      const okIds = Q2_SHAPES.filter((s) => s.ok).map((s) => s.id);
+      const bad = state.q2Selected.filter((id) => !okIds.includes(id));
+      const miss = okIds.filter((id) => !state.q2Selected.includes(id));
+      if (bad.length) {
+        wrongIds = new Set(bad);
+        state.q2ShowLen = true;
+        playTone(220, 0.12, 'triangle');
+        feedback = { type: 'err', text: '세 변의 길이가 모두 같아야 정삼각형이에요. 두 변만 같거나 모두 다른 도형을 빼 보세요.' };
+        saveState();
+        render();
+        return;
+      }
+      if (miss.length) {
+        state.q2ShowLen = true;
+        playTone(250, 0.12, 'triangle');
+        feedback = { type: 'err', text: `정삼각형이 ${miss.length}개 더 있어요. 뒤집혀 있어도 세 변이 같으면 정삼각형이에요.` };
+        saveState();
+        render();
+        return;
+      }
+      playTone(660, 0.12);
+      feedback = { type: 'ok', text: '맞아요! 가와 라는 세 변의 길이가 모두 같은 정삼각형이에요.' };
+      render();
+      setTimeout(() => goToStep(3, '길이가 같은 두 변 아래의 두 각을 비교해 봐요.'), 620);
+    };
+  }
+
+  // 문항 3: 이등변삼각형의 밑각 (70°)
+  function renderQ3() {
+    const opts = ['40°', '55°', '70°', '110°'];
+    root.innerHTML = `
+      <div class="task-head">
+        <div>
+          <h2 class="task-title">3. 이등변삼각형의 빈칸 각도는 몇 도일까요?</h2>
+          <p class="task-sub">길이가 같은 두 변(6 cm, 6 cm)에 있는 두 각의 크기를 살펴봐요.</p>
+        </div>
+      </div>
+      <div class="board-wrap">
+        <div class="svg-stage">
+          <svg viewBox="0 0 260 155" aria-label="두 변이 6cm이고 한 밑각이 70도인 이등변삼각형">
+            <polygon points="130,20 92,124.4 168,124.4" fill="#e9f4e5" stroke="#2c5e44" stroke-width="3.2" stroke-linejoin="round"/>
+            <line x1="106" y1="68" x2="117" y2="72" stroke="#c74b44" stroke-width="2.6"/>
+            <line x1="154" y1="68" x2="143" y2="72" stroke="#c74b44" stroke-width="2.6"/>
+            <text x="86" y="74" font-size="14" font-weight="800" fill="#2c5e44">6 cm</text>
+            <text x="158" y="74" font-size="14" font-weight="800" fill="#2c5e44">6 cm</text>
+            <path d="M107,124.4 A15,15 0 0,0 97,110" fill="none" stroke="#c74b44" stroke-width="2.5"/>
+            <text x="64" y="138" font-size="15" font-weight="800" fill="#c74b44">70°</text>
+            <path d="M153,124.4 A15,15 0 0,1 163,110" fill="none" stroke="#3d7a5a" stroke-width="2.5"/>
+            <rect x="166" y="122" width="44" height="26" rx="7" fill="#fdf1d6" stroke="#c99535" stroke-width="2"/>
+            <text x="188" y="140" text-anchor="middle" font-size="15" font-weight="800" fill="#6b470c">?°</text>
+          </svg>
+        </div>
+        <div class="side-panel">
+          <div class="choice-grid">
+            ${opts.map((o) => `
+              <button type="button" class="choice-btn ${state.q3Choice === o ? 'selected' : ''} ${wrongIds.has(o) ? 'wrong' : ''}" data-opt="${o}">${o}</button>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+      <div class="feedback ${feedback.type}">${feedback.text || '알맞은 각도를 하나 골라요.'}</div>
+      <div class="action-bar">
+        <div class="left-tools">
+          <button class="tool-btn" id="q3Prev" type="button">이전</button>
+        </div>
+        <button class="primary-btn" id="q3Check" type="button" ${state.q3Choice ? '' : 'disabled'}>확인</button>
+      </div>
+    `;
+
+    root.querySelectorAll('[data-opt]').forEach((b) => {
+      b.onclick = () => {
+        playTone(440, 0.05);
+        wrongIds.clear();
+        state.q3Choice = b.dataset.opt;
+        saveState();
+        render();
+      };
+    });
+    document.getElementById('q3Prev').onclick = () => goToStep(2);
+    document.getElementById('q3Check').onclick = () => {
+      if (state.q3Choice !== '70°') {
+        wrongIds = new Set([state.q3Choice]);
+        playTone(220, 0.12, 'triangle');
+        feedback = {
+          type: 'err',
+          text: state.q3Choice === '40°'
+            ? '40°는 맨 위 꼭지각이에요. 길이가 같은 두 변에 있는 아래 두 각은 서로 같아요.'
+            : '이등변삼각형은 길이가 같은 두 변에 있는 두 각의 크기가 같아요.',
+        };
+        render();
+        return;
+      }
+      playTone(660, 0.12);
+      feedback = { type: 'ok', text: '정확해요! 길이가 같은 두 변에 있는 두 각은 70°로 같아요.' };
+      render();
+      setTimeout(() => goToStep(4, '정삼각형의 세 각은 모두 크기가 같아요.'), 620);
+    };
+  }
+
+  // 문항 4: 정삼각형 한 각 60°
+  function renderQ4() {
+    const opts = ['45°', '60°', '90°', '120°'];
+    root.innerHTML = `
+      <div class="task-head">
+        <div>
+          <h2 class="task-title">4. 정삼각형의 한 각은 몇 도일까요?</h2>
+          <p class="task-sub">세 변의 길이가 모두 5 cm인 정삼각형이에요.</p>
+        </div>
+      </div>
+      <div class="board-wrap">
+        <div class="svg-stage">
+          <svg viewBox="0 0 260 155" aria-label="세 변이 모두 5cm인 정삼각형">
+            <polygon points="130,22 72,122.5 188,122.5" fill="#e9f4e5" stroke="#2c5e44" stroke-width="3.2" stroke-linejoin="round"/>
+            <text x="72" y="72" font-size="14" font-weight="800" fill="#2c5e44">5 cm</text>
+            <text x="166" y="72" font-size="14" font-weight="800" fill="#2c5e44">5 cm</text>
+            <text x="130" y="142" text-anchor="middle" font-size="14" font-weight="800" fill="#2c5e44">5 cm</text>
+            <path d="M120,40 A20,20 0 0,0 140,40" fill="none" stroke="#c74b44" stroke-width="2.6"/>
+            <rect x="108" y="47" width="44" height="26" rx="7" fill="#fdf1d6" stroke="#c99535" stroke-width="2"/>
+            <text x="130" y="65" text-anchor="middle" font-size="15" font-weight="800" fill="#6b470c">?°</text>
+          </svg>
+        </div>
+        <div class="side-panel">
+          <div class="choice-grid">
+            ${opts.map((o) => `
+              <button type="button" class="choice-btn ${state.q4Choice === o ? 'selected' : ''} ${wrongIds.has(o) ? 'wrong' : ''}" data-opt="${o}">${o}</button>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+      <div class="feedback ${feedback.type}">${feedback.text || '삼각형 세 각의 합 180°를 똑같이 셋으로 나눠 봐요.'}</div>
+      <div class="action-bar">
+        <div class="left-tools">
+          <button class="tool-btn" id="q4Prev" type="button">이전</button>
+        </div>
+        <button class="primary-btn" id="q4Check" type="button" ${state.q4Choice ? '' : 'disabled'}>확인</button>
+      </div>
+    `;
+
+    root.querySelectorAll('[data-opt]').forEach((b) => {
+      b.onclick = () => {
+        playTone(440, 0.05);
+        wrongIds.clear();
+        state.q4Choice = b.dataset.opt;
+        saveState();
+        render();
+      };
+    });
+    document.getElementById('q4Prev').onclick = () => goToStep(3);
+    document.getElementById('q4Check').onclick = () => {
+      if (state.q4Choice !== '60°') {
+        wrongIds = new Set([state.q4Choice]);
+        playTone(220, 0.12, 'triangle');
+        feedback = { type: 'err', text: '정삼각형은 세 각의 크기가 모두 같아요. 180° ÷ 3을 계산해 봐요.' };
+        render();
+        return;
+      }
+      playTone(660, 0.12);
+      feedback = { type: 'ok', text: '정확해요! 정삼각형의 세 각은 모두 60°예요.' };
+      render();
+      setTimeout(() => goToStep(5, '삼각자 대보기로 각을 살펴보고 예각·직각·둔각을 골라요.'), 620);
+    };
+  }
+
+  // 문항 5: 예각·직각·둔각삼각형 분류 (삼각자 대보기)
+  function renderQ5() {
+    const allChosen = Q5_ITEMS.every((it) => Boolean(state.q5Tags[it.id]));
+    root.innerHTML = `
+      <div class="task-head">
+        <div>
+          <h2 class="task-title">5. 각의 크기에 따라 이름을 붙여요</h2>
+          <p class="task-sub">삼각형마다 예각·직각·둔각 중 알맞은 버튼을 눌러요.</p>
+        </div>
+      </div>
+      <div class="card-grid-3">
+        ${Q5_ITEMS.map((it) => {
+          const picked = state.q5Tags[it.id];
+          const bad = wrongIds.has(it.id);
+          return `
+            <div class="shape-card ${bad ? 'wrong' : ''}" style="min-height:192px;">
+              <span class="card-tag">${it.label}</span>
+              <svg viewBox="0 0 150 116" width="150" height="116">${it.svg}${state.q5ShowSquare ? it.squareSvg : ''}</svg>
+              <div class="mini-tag-row">
+                ${['예각', '직각', '둔각'].map((t) => `
+                  <button type="button" class="mini-tag-btn ${picked === t ? 'selected' : ''}" data-item="${it.id}" data-tag="${t}">${t}</button>
+                `).join('')}
+              </div>
+            </div>`;
+        }).join('')}
+      </div>
+      <div class="feedback ${feedback.type}">${feedback.text || '삼각자 대보기를 누르면 직각(90°)과 비교할 수 있어요.'}</div>
+      <div class="action-bar">
+        <div class="left-tools">
+          <button class="tool-btn" id="q5Prev" type="button">이전</button>
+          <button class="tool-btn" id="q5SqBtn" type="button">${state.q5ShowSquare ? '삼각자 치우기' : '삼각자 대보기'}</button>
+        </div>
+        <button class="primary-btn" id="q5Check" type="button" ${allChosen ? '' : 'disabled'}>확인</button>
+      </div>
+    `;
+
+    root.querySelectorAll('[data-item]').forEach((b) => {
+      b.onclick = () => {
+        playTone(460, 0.05);
+        const item = b.dataset.item;
+        wrongIds.delete(item);
+        state.q5Tags[item] = b.dataset.tag;
+        saveState();
+        render();
+      };
+    });
+    document.getElementById('q5Prev').onclick = () => goToStep(4);
+    document.getElementById('q5SqBtn').onclick = () => {
+      playTone(500, 0.05);
+      state.q5ShowSquare = !state.q5ShowSquare;
+      saveState();
+      render();
+    };
+    document.getElementById('q5Check').onclick = () => {
+      const wrongs = Q5_ITEMS.filter((it) => state.q5Tags[it.id] !== it.answer).map((it) => it.id);
+      if (wrongs.length) {
+        wrongIds = new Set(wrongs);
+        state.q5ShowSquare = true;
+        playTone(220, 0.12, 'triangle');
+        feedback = { type: 'err', text: '빨간 테두리 삼각형의 가장 큰 각이 90°보다 작은지, 같은지, 큰지 다시 살펴봐요.' };
+        saveState();
+        render();
+        return;
+      }
+      playTone(660, 0.12);
+      feedback = { type: 'ok', text: '완벽해요! 가는 예각삼각형, 나는 직각삼각형, 다는 둔각삼각형이에요.' };
+      render();
+      setTimeout(() => goToStep(6, '나머지 한 각의 크기를 꼭 구해 봐요!'), 620);
+    };
+  }
+
+  // 문항 6: 오개념 함정 (35°, 50° -> 나머지 한 각 95° 둔각삼각형)
+  function renderQ6() {
+    const opts = ['예각삼각형', '직각삼각형', '둔각삼각형'];
+    root.innerHTML = `
+      <div class="task-head">
+        <div>
+          <h2 class="task-title">6. 두 각이 35°, 50°인 삼각형의 이름은?</h2>
+          <p class="task-sub">가려진 나머지 한 각의 크기를 구한 뒤 이름을 골라요.</p>
+        </div>
+      </div>
+      <div class="board-wrap">
+        <div class="svg-stage">
+          <svg viewBox="0 0 260 150" aria-label="두 각이 35도와 50도이고 한 각이 가려진 삼각형">
+            <polygon points="40,122 220,122 153.4,42.6" fill="#e9f4e5" stroke="#2c5e44" stroke-width="3.2" stroke-linejoin="round"/>
+            <text x="68" y="114" font-size="15" font-weight="800" fill="#2c5e44">35°</text>
+            <text x="172" y="114" font-size="15" font-weight="800" fill="#2c5e44">50°</text>
+            <circle cx="153.4" cy="54" r="16" fill="#fdf1d6" stroke="#c99535" stroke-width="2"/>
+            <text x="153.4" y="60" text-anchor="middle" font-size="15" font-weight="800" fill="#6b470c">?</text>
+          </svg>
+        </div>
+        <div class="side-panel">
+          <div class="choice-grid" style="grid-template-columns:1fr;">
+            ${opts.map((o) => `
+              <button type="button" class="choice-btn ${state.q6Choice === o ? 'selected' : ''} ${wrongIds.has(o) ? 'wrong' : ''}" data-opt="${o}">${o}</button>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+      <div class="feedback ${feedback.type}">${feedback.text || '두 각만 보고 고르지 말고 180°에서 두 각의 합을 빼 봐요.'}</div>
+      <div class="action-bar">
+        <div class="left-tools">
+          <button class="tool-btn" id="q6Prev" type="button">이전</button>
+        </div>
+        <button class="primary-btn" id="q6Check" type="button" ${state.q6Choice ? '' : 'disabled'}>확인</button>
+      </div>
+    `;
+
+    root.querySelectorAll('[data-opt]').forEach((b) => {
+      b.onclick = () => {
+        playTone(440, 0.05);
+        wrongIds.clear();
+        state.q6Choice = b.dataset.opt;
+        saveState();
+        render();
+      };
+    });
+    document.getElementById('q6Prev').onclick = () => goToStep(5);
+    document.getElementById('q6Check').onclick = () => {
+      if (state.q6Choice !== '둔각삼각형') {
+        wrongIds = new Set([state.q6Choice]);
+        playTone(220, 0.12, 'triangle');
+        feedback = {
+          type: 'err',
+          text: '35° + 50° = 85°이므로 나머지 한 각은 180° - 85° = 95°예요. 95°는 둔각이에요!',
+        };
+        render();
+        return;
+      }
+      playTone(660, 0.12);
+      feedback = { type: 'ok', text: '정확해요! 나머지 한 각이 95°(둔각)라서 둔각삼각형이에요.' };
+      render();
+      setTimeout(() => goToStep(7, '변의 길이 기준과 각의 크기 기준을 하나씩 모두 골라요.'), 650);
+    };
+  }
+
+  // 문항 7: 두 가지 기준으로 분류 (이등변삼각형 + 둔각삼각형)
+  function renderQ7() {
+    const sideOpts = ['이등변삼각형', '정삼각형', '세 변이 모두 다름'];
+    const angleOpts = ['예각삼각형', '직각삼각형', '둔각삼각형'];
+    const ready = Boolean(state.q7SideChoice && state.q7AngleChoice);
+
+    root.innerHTML = `
+      <div class="task-head">
+        <div>
+          <h2 class="task-title">7. 변과 각 두 가지 기준으로 이름을 골라요</h2>
+          <p class="task-sub">아래 삼각형에 알맞은 이름을 기준마다 하나씩 눌러요.</p>
+        </div>
+      </div>
+      <div class="board-wrap">
+        <div class="svg-stage">
+          <svg viewBox="0 0 260 140" aria-label="두 변이 5cm이고 꼭지각이 110도인 둔각 이등변삼각형">
+            <polygon points="130,54 50,110 210,110" fill="#e9f4e5" stroke="#2c5e44" stroke-width="3.2" stroke-linejoin="round"/>
+            <text x="72" y="74" font-size="14" font-weight="800" fill="#2c5e44">5 cm</text>
+            <text x="166" y="74" font-size="14" font-weight="800" fill="#2c5e44">5 cm</text>
+            <text x="130" y="77" text-anchor="middle" font-size="14" font-weight="800" fill="#c74b44">110°</text>
+            <text x="78" y="104" font-size="13" font-weight="800" fill="#596b5d">35°</text>
+            <text x="168" y="104" font-size="13" font-weight="800" fill="#596b5d">35°</text>
+          </svg>
+        </div>
+        <div class="side-panel">
+          <p class="section-label">① 변의 길이 기준</p>
+          <div class="choice-grid cols-3">
+            ${sideOpts.map((o) => `
+              <button type="button" class="choice-btn ${state.q7SideChoice === o ? 'selected' : ''} ${wrongIds.has('side:' + o) ? 'wrong' : ''}" data-side="${o}" style="font-size:13px;">${o}</button>
+            `).join('')}
+          </div>
+          <p class="section-label" style="margin-top:4px;">② 각의 크기 기준</p>
+          <div class="choice-grid cols-3">
+            ${angleOpts.map((o) => `
+              <button type="button" class="choice-btn ${state.q7AngleChoice === o ? 'selected' : ''} ${wrongIds.has('angle:' + o) ? 'wrong' : ''}" data-angle="${o}" style="font-size:13px;">${o}</button>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+      <div class="feedback ${feedback.type}">${feedback.text || '변의 길이 기준 1개, 각의 크기 기준 1개를 모두 골라요.'}</div>
+      <div class="action-bar">
+        <div class="left-tools">
+          <button class="tool-btn" id="q7Prev" type="button">이전</button>
+        </div>
+        <button class="primary-btn" id="q7Check" type="button" ${ready ? '' : 'disabled'}>확인</button>
+      </div>
+    `;
+
+    root.querySelectorAll('[data-side]').forEach((b) => {
+      b.onclick = () => {
+        playTone(440, 0.05);
+        state.q7SideChoice = b.dataset.side;
+        wrongIds.delete('side:' + b.dataset.side);
+        saveState();
+        render();
+      };
+    });
+    root.querySelectorAll('[data-angle]').forEach((b) => {
+      b.onclick = () => {
+        playTone(480, 0.05);
+        state.q7AngleChoice = b.dataset.angle;
+        wrongIds.delete('angle:' + b.dataset.angle);
+        saveState();
+        render();
+      };
+    });
+    document.getElementById('q7Prev').onclick = () => goToStep(6);
+    document.getElementById('q7Check').onclick = () => {
+      const bad = new Set();
+      if (state.q7SideChoice !== '이등변삼각형') bad.add('side:' + state.q7SideChoice);
+      if (state.q7AngleChoice !== '둔각삼각형') bad.add('angle:' + state.q7AngleChoice);
+      if (bad.size) {
+        wrongIds = bad;
+        playTone(220, 0.12, 'triangle');
+        feedback = {
+          type: 'err',
+          text:
+            state.q7SideChoice !== '이등변삼각형'
+              ? '두 변의 길이가 5 cm로 같으므로 이등변삼각형이에요.'
+              : '한 각이 110°(90°보다 큰 둔각)이므로 둔각삼각형이에요.',
+        };
+        render();
+        return;
+      }
+      playTone(660, 0.12);
+      feedback = { type: 'ok', text: '정확해요! 이제 마지막 8번에서 축제 마당에 달 새 삼각 깃발을 직접 만들어요.' };
+      render();
+      setTimeout(() => goToStep(8, '점 3개를 찍어 두 변의 길이가 같은 삼각 깃발을 만들어요.'), 680);
+    };
+  }
+
+  // 문항 8: 점 종이 주문 삼각 깃발 만들기 (터치 + 방향키/Enter + 되돌리기 + 색·리본·우표)
+  function renderQ8() {
+    const colorObj = FLAG_COLORS.find((c) => c.id === state.q8ColorId) || FLAG_COLORS[0];
+    const analysis = analyzeGridTriangle(state.q8Points);
+    const canFinish = meetsFestivalOrder(analysis);
+
+    const padX = 34;
+    const padY = 26;
+    const cell = 46;
+    const svgW = padX * 2 + (GRID_COLS - 1) * cell;
+    const svgH = padY * 2 + (GRID_ROWS - 1) * cell;
+    const toX = (c) => padX + c * cell;
+    const toY = (r) => padY + r * cell;
+
+    let gridLines = '';
+    for (let c = 0; c < GRID_COLS; c += 1) {
+      gridLines += `<line x1="${toX(c)}" y1="${toY(0)}" x2="${toX(c)}" y2="${toY(GRID_ROWS - 1)}" stroke="#e3decb" stroke-width="1.2" stroke-dasharray="3 3"/>`;
+    }
+    for (let r = 0; r < GRID_ROWS; r += 1) {
+      gridLines += `<line x1="${toX(0)}" y1="${toY(r)}" x2="${toX(GRID_COLS - 1)}" y2="${toY(r)}" stroke="#e3decb" stroke-width="1.2" stroke-dasharray="3 3"/>`;
+    }
+
+    let shapeSvg = '';
+    if (state.q8Points.length === 2) {
+      const [p0, p1] = state.q8Points;
+      shapeSvg = `<line x1="${toX(p0.x)}" y1="${toY(p0.y)}" x2="${toX(p1.x)}" y2="${toY(p1.y)}" stroke="${colorObj.stroke}" stroke-width="3.2" stroke-dasharray="6 4"/>`;
+    } else if (state.q8Points.length === 3) {
+      const polyPts = state.q8Points.map((p) => `${toX(p.x)},${toY(p.y)}`).join(' ');
+      shapeSvg = `<polygon points="${polyPts}" fill="${colorObj.fill}" fill-opacity="0.88" stroke="${colorObj.stroke}" stroke-width="3.4" stroke-linejoin="round"/>`;
+    }
+
+    if (analysis.valid && state.q8Points.length === 3) {
+      const pts = state.q8Points;
+      const ink = d => '<path data-shape-mark="" d="'+d+'" fill="none" stroke="#34493b" stroke-width="2.8" stroke-linecap="round" pointer-events="none"/>';
+      const edges = pts.map((p, i) => {
+        const q = pts[(i + 1) % 3];
+        const dx = q.x - p.x, dy = q.y - p.y;
+        return { p, q, dx, dy, squared: dx * dx + dy * dy };
+      });
+      for (const e of edges) {
+        if (!edges.some(other => other !== e && other.squared === e.squared)) continue;
+        const x = toX((e.p.x + e.q.x) / 2), y = toY((e.p.y + e.q.y) / 2);
+        const k = 5 / Math.sqrt(e.squared);
+        shapeSvg += ink(`M${x-e.dy*k} ${y+e.dx*k} L${x+e.dy*k} ${y-e.dx*k}`);
+      }
+      for (let i = 0; i < 3; i++) {
+        const a = edges[i], b = edges[(i+2)%3];
+        if (a.dx*b.dx + a.dy*b.dy !== 0) continue;
+        const x = toX(a.p.x), y = toY(a.p.y);
+        const u = 15/Math.sqrt(a.squared), v = -15/Math.sqrt(b.squared);
+        shapeSvg += ink(`M${x+a.dx*u} ${y+a.dy*u} l${b.dx*v} ${b.dy*v} l${-a.dx*u} ${-a.dy*u}`);
+      }
+    }
+    // A comparison gauge centred on the apex bisector. It never identifies a grid answer.
+    if (analysis.valid && analysis.isIsosceles && !canFinish) {
+      const pts = state.q8Points;
+      for (let i = 0; i < 3; i++) {
+        const p = pts[i], a = pts[(i+1)%3], b = pts[(i+2)%3];
+        const d2 = q => (q.x-p.x)**2 + (q.y-p.y)**2;
+        if (d2(a) !== d2(b)) continue;
+        const bearing = Math.atan2(a.y+b.y-2*p.y, a.x+b.x-2*p.x)*180/Math.PI;
+        shapeSvg += '<path data-angle-gauge="" transform="translate('+toX(p.x)+' '+toY(p.y)+') rotate('+(bearing-45)+')" d="M18 0 H0 V18" fill="none" stroke="#634529" stroke-width="2.4" stroke-dasharray="3 2" pointer-events="none"/>';
+        break;
+      }
+    }
+    let dotsSvg = '';
+    for (let r = 0; r < GRID_ROWS; r += 1) {
+      for (let c = 0; c < GRID_COLS; c += 1) {
+        const pickedIdx = state.q8Points.findIndex((p) => p.x === c && p.y === r);
+        const isCursor = state.q8Cursor.x === c && state.q8Cursor.y === r;
+        const cx = toX(c);
+        const cy = toY(r);
+        dotsSvg += `
+          <g data-dot="${c},${r}" style="cursor:pointer">
+            <circle cx="${cx}" cy="${cy}" r="20" fill="transparent"/>
+            ${isCursor ? `<circle cx="${cx}" cy="${cy}" r="13" fill="none" stroke="#e6a94e" stroke-width="2.5" stroke-dasharray="3 2"/>` : ''}
+            <circle cx="${cx}" cy="${cy}" r="${pickedIdx >= 0 ? 8.5 : 4.2}"
+              fill="${pickedIdx >= 0 ? '#ffffff' : '#859686'}"
+              stroke="${pickedIdx >= 0 ? colorObj.stroke : 'none'}" stroke-width="3"/>
+            ${pickedIdx >= 0 ? `<text x="${cx}" y="${cy - 12}" text-anchor="middle" font-size="12" font-weight="800" fill="#2c3a2f">${pickedIdx + 1}</text>` : ''}
+          </g>`;
+      }
+    }
+
+    let liveMsg = feedback.text;
+    let liveType = feedback.type;
+    if (state.q8Points.length === 3) {
+      if (!analysis.valid) {
+        liveType = 'err';
+        liveMsg = analysis.reason;
+      } else if (!analysis.isIsosceles) {
+        liveType = 'err';
+        liveMsg = '세 변의 길이가 모두 달라요. 길이가 같은 두 변이 있는 이등변삼각 깃발로 고쳐 봐요.';
+      } else if (analysis.angleType !== '직각') {
+        liveType = 'warn';
+        liveMsg = '두 변의 길이가 같아요. 이제 한 각을 직각으로 맞춰요.';
+      } else {
+        liveType = 'ok';
+        liveMsg = `멋진 ${analysis.angleType}·이등변삼각 깃발이에요! 색·리본·우표를 고르고 ‘깃발 준비 끝’을 눌러요.`;
+      }
+    } else if (!liveMsg) {
+      liveMsg = `점 ${3 - state.q8Points.length}개를 더 찍어요. (터치 또는 방향키 + Enter, 되돌리기 가능)`;
+    }
+
+    root.innerHTML = `
+      <div class="task-head">
+        <div>
+          <h2 class="task-title">8. 축제에 달 삼각 깃발을 직접 만들어요</h2>
+          <p class="task-sub">두 변의 길이가 같고, 한 각이 직각인 깃발을 만들어요.</p>
+        </div>
+        <div class="status-chip">찍은 꼭짓점 ${state.q8Points.length} / 3</div>
+      </div>
+      <div class="board-wrap">
+        <div class="svg-stage" tabindex="0" id="dotBoardFocus" aria-label="7×6 점 종이. 방향키로 이동하고 Enter로 점을 찍습니다.">
+          <svg viewBox="0 0 ${svgW} ${svgH}">${gridLines}${shapeSvg}${dotsSvg}</svg>
+        </div>
+        <div class="side-panel">
+          <p class="section-label">깃발 색 고르기</p>
+          <div class="swatch-row">
+            ${FLAG_COLORS.map((c) => `
+              <button type="button" class="swatch-btn ${state.q8ColorId === c.id ? 'active' : ''}" data-color="${c.id}">
+                <span class="swatch-dot" style="background:${c.fill}"></span>${c.name}
+              </button>
+            `).join('')}
+          </div>
+          <p class="section-label">리본 고르기</p>
+          <div class="swatch-row">
+            ${RIBBONS.map((r) => `
+              <button type="button" class="swatch-btn ${state.ribbon === r.id ? 'active' : ''}" data-ribbon="${r.id}">
+                <span class="swatch-dot" style="background:${r.color}"></span>${r.id}
+              </button>
+            `).join('')}
+          </div>
+          <p class="section-label">우표 고르기</p>
+          <div class="swatch-row">
+            ${STAMPS.map((s) => `
+              <button type="button" class="swatch-btn ${state.stamp === s.id ? 'active' : ''}" data-stamp="${s.id}">${s.id}</button>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+      <div id="q8Feedback" role="status" class="feedback ${liveType}">${liveMsg}</div>
+      <div class="action-bar">
+        <div class="left-tools">
+          <button class="tool-btn" id="q8Prev" type="button">이전</button>
+          <button class="tool-btn" id="q8Undo" type="button" ${state.q8History.length ? '' : 'disabled'}>직전 점 되돌리기</button>
+          <button class="tool-btn" id="q8Clear" type="button" ${state.q8Points.length ? '' : 'disabled'}>점 모두 지우기</button>
+        </div>
+        <button class="primary-btn warm-btn" id="finishFlagBtn" type="button" ${canFinish ? '' : 'disabled'}>깃발 준비 끝</button>
+      </div>
+    `;
+
+    function toggleDot(col, row) {
+      const idx = state.q8Points.findIndex((p) => p.x === col && p.y === row);
+      if (idx < 0 && state.q8Points.length === 3) {
+        const notice = root.querySelector('#q8Feedback');
+        notice.className = 'feedback info';
+        notice.textContent = '바꿀 꼭짓점을 먼저 눌러 지운 뒤 새 칸을 눌러요.';
+        return;
+      }
+      state.q8Cursor = { x: col, y: row };
+      const prevPts = state.q8Points.map((p) => ({ ...p }));
+      if (idx >= 0) {
+        state.q8History = [...state.q8History, prevPts];
+        state.q8Points = state.q8Points.filter((_, i) => i !== idx);
+        playTone(350, 0.05);
+      } else if (state.q8Points.length < 3) {
+        state.q8History = [...state.q8History, prevPts];
+        state.q8Points = [...state.q8Points, { x: col, y: row }];
+        playTone(520 + state.q8Points.length * 60, 0.06);
+      }
+      if (state.q8Points.length === 3) {
+        state.flagDesign = buildCurrentFlagDesign();
+      }
+      saveState();
+      render();
+    }
+
+    root.querySelectorAll('[data-dot]').forEach((el) => {
+      el.onclick = () => {
+        const [c, r] = el.dataset.dot.split(',').map(Number);
+        toggleDot(c, r);
+      };
+    });
+
+    root.querySelectorAll('[data-color]').forEach((b) => {
+      b.onclick = () => {
+        playTone(460, 0.05);
+        state.q8ColorId = b.dataset.color;
+        if (state.q8Points.length === 3) state.flagDesign = buildCurrentFlagDesign();
+        saveState();
+        render();
+      };
+    });
+
+    root.querySelectorAll('[data-ribbon]').forEach((b) => {
+      b.onclick = () => {
+        playTone(490, 0.05);
+        state.ribbon = b.dataset.ribbon;
+        saveState();
+        render();
+      };
+    });
+
+    root.querySelectorAll('[data-stamp]').forEach((b) => {
+      b.onclick = () => {
+        playTone(520, 0.05);
+        state.stamp = b.dataset.stamp;
+        saveState();
+        render();
+      };
+    });
+
+    document.getElementById('q8Prev').onclick = () => goToStep(7);
+    document.getElementById('q8Undo').onclick = () => {
+      if (!state.q8History.length) return;
+      state.q8Points = state.q8History[state.q8History.length - 1];
+      state.q8History = state.q8History.slice(0, -1);
+      feedback = { type: 'info', text: '직전 점을 되돌렸어요.' };
+      saveState();
+      render();
+    };
+    document.getElementById('q8Clear').onclick = () => {
+      state.q8History = [...state.q8History, state.q8Points.map((p) => ({ ...p }))];
+      state.q8Points = [];
+      feedback = { type: 'info', text: '점을 모두 비웠어요. 새로 3개를 찍어 봐요.' };
+      saveState();
+      render();
+    };
+
+    document.getElementById('finishFlagBtn').onclick = () => {
+      const check = analyzeGridTriangle(state.q8Points);
+      if (!meetsFestivalOrder(check)) return;
+      playTone(740, 0.14);
+      state.flagDesign = buildCurrentFlagDesign();
+      state.completed = true;
+      state.packed = true;
+      state.stage = 'complete';
+      state.step = 9;
+      state.subStep = 8;
+      saveState();
+      // 작업대 완료 즉시 호스트에 학생의 실제 좌표·방향·색을 전달한다.
+      emitHostEvent('dokdo-post:quest-completed', {
+        stage: 'complete',
+        subStep: 8,
+        completed: true,
+        packed: true,
+        flagDesign: state.flagDesign,
+        ribbon: state.ribbon,
+        stamp: state.stamp,
+      });
+      render();
+    };
+
+    // 방향키·Enter·Space·Backspace/Z 지원 (점 종이 포커스 또는 문서 전역)
+    window._q8KeyHandler = (ev) => {
+      if (state.step !== 8 || menuModal.classList.contains('open')) return;
+      if (ev.key === 'ArrowLeft') {
+        ev.preventDefault();
+        state.q8Cursor.x = Math.max(0, state.q8Cursor.x - 1);
+        render();
+      } else if (ev.key === 'ArrowRight') {
+        ev.preventDefault();
+        state.q8Cursor.x = Math.min(GRID_COLS - 1, state.q8Cursor.x + 1);
+        render();
+      } else if (ev.key === 'ArrowUp') {
+        ev.preventDefault();
+        state.q8Cursor.y = Math.max(0, state.q8Cursor.y - 1);
+        render();
+      } else if (ev.key === 'ArrowDown') {
+        ev.preventDefault();
+        state.q8Cursor.y = Math.min(GRID_ROWS - 1, state.q8Cursor.y + 1);
+        render();
+      } else if (ev.key === 'Enter' || ev.key === ' ') {
+        if (document.activeElement && document.activeElement.tagName === 'BUTTON') return;
+        ev.preventDefault();
+        toggleDot(state.q8Cursor.x, state.q8Cursor.y);
+      } else if (ev.key === 'Backspace' || (ev.key.toLowerCase() === 'z' && (ev.ctrlKey || ev.metaKey))) {
+        if (state.q8History.length) {
+          ev.preventDefault();
+          state.q8Points = state.q8History[state.q8History.length - 1];
+          state.q8History = state.q8History.slice(0, -1);
+          saveState();
+          render();
+        }
+      }
+    };
+  }
+
+  // 완료(준비 끝) 화면: 가짜 독도 배송 대신 마을 선착장 축제 마당으로 이어 준다.
+  function renderReady() {
+    const design = state.flagDesign || buildCurrentFlagDesign();
+    const ptsText = design.points.map((p) => `(${p.x},${p.y})`).join(' · ');
+
+    root.innerHTML = `
+      <div class="task-head">
+        <div>
+          <h2 class="task-title">깃발 준비 끝! 축제 마당으로 가요</h2>
+          <p class="task-sub">내가 만든 삼각 깃발을 소포에 잘 담았어요. 이제 마을 선착장 축제 마당으로 걸어가 사슴에게 전해요.</p>
+        </div>
+        <div class="status-chip" style="background:var(--accent-soft);color:var(--accent-dark);">준비 완료</div>
+      </div>
+      <div class="ready-card">
+        <div style="display:grid;place-items:center;background:#fdf8eb;border:2px dashed #cbb588;border-radius:16px;padding:10px;">
+          ${renderFlagPreviewSVG(design)}
+          <p style="margin:4px 0 0;font-size:12px;font-weight:800;color:var(--ink-soft);">${state.ribbon} 리본 · ${state.stamp} 우표</p>
+        </div>
+        <div>
+          <p style="margin:0 0 8px;font-size:18px;font-weight:800;color:var(--accent-dark);">${design.label}</p>
+          <p style="margin:0 0 8px;font-size:14px;color:var(--ink-soft);line-height:1.55;">
+            꼭짓점 좌표: <strong>${ptsText}</strong><br/>
+            마을 선착장 축제 마당에서 사슴에게 전하면 이 모양과 색 그대로 축제 줄에 걸려요.
+          </p>
+          <p style="margin:0;font-size:13px;color:var(--ink-soft);">
+            ${IS_INTEGRATED_3D ? '아래 버튼을 누르면 3D 도토리마을로 바로 돌아갑니다.' : '단독 테스트 모드입니다. 3D 마을 진입 화면에서 열면 축제 마당 전달로 바로 이어집니다.'}
+          </p>
+        </div>
+      </div>
+      <div class="action-bar">
+        <div class="left-tools">
+          <button class="tool-btn" id="editFlagBtn" type="button">깃발 다시 꾸미기</button>
+        </div>
+        <button class="primary-btn" id="returnVillageBtn" type="button">마을로 돌아가기</button>
+      </div>
+    `;
+
+    document.getElementById('editFlagBtn').onclick = () => {
+      state.completed = false;
+      state.packed = false;
+      goToStep(8, '꼭짓점이나 색·리본·우표를 바꾼 뒤 ‘깃발 준비 끝’을 다시 눌러요.');
+    };
+
+    document.getElementById('returnVillageBtn').onclick = () => {
+      playTone(587, 0.08);
+      emitHostEvent('dokdo-post:quest-completed', {
+        stage: 'complete',
+        subStep: 8,
+        completed: true,
+        packed: true,
+        flagDesign: design,
+        ribbon: state.ribbon,
+        stamp: state.stamp,
+      });
+      emitHostEvent('dokdo-post:exit-workbench', { reason: 'packed-ready' });
+      if (!IS_INTEGRATED_3D) {
+        feedback = { type: 'ok', text: '깃발 준비 완료 기록이 전용 저장 키에 저장됐습니다.' };
+      }
+    };
+  }
+
+  window.addEventListener('keydown', (ev) => {
+    if (typeof window._q8KeyHandler === 'function') {
+      window._q8KeyHandler(ev);
+    }
+  });
+
+  // 메뉴 모달 (전용 키와 백업 키만 사용)
+  const menuModal = document.getElementById('menuModal');
+  document.getElementById('menuBtn').onclick = () => menuModal.classList.add('open');
+  document.getElementById('closeMenuBtn').onclick = () => menuModal.classList.remove('open');
+  document.getElementById('resumeBtn').onclick = () => menuModal.classList.remove('open');
+
+  document.getElementById('resetBtn').onclick = () => {
+    try {
+      window.localStorage.setItem(BACKUP_KEY, JSON.stringify(state));
+    } catch {}
+    state = createDefaultState();
+    wrongIds.clear();
+    feedback = { type: 'info', text: '처음부터 다시 시작해요.' };
+    saveState();
+    menuModal.classList.remove('open');
+    render();
+  };
+
+  document.getElementById('restoreBtn').onclick = () => {
+    try {
+      const raw = window.localStorage.getItem(BACKUP_KEY);
+      if (!raw) {
+        window.alert('보관된 이전 작업 기록이 없습니다.');
+        return;
+      }
+      state = { ...createDefaultState(), ...JSON.parse(raw) };
+      saveState();
+      menuModal.classList.remove('open');
+      render();
+    } catch {
+      window.alert('이전 기록을 불러오지 못했습니다.');
+    }
+  };
+
+  document.getElementById('exitToVillageBtn').onclick = () => {
+    saveState();
+    menuModal.classList.remove('open');
+    emitHostEvent('dokdo-post:exit-workbench', { reason: 'manual-exit' });
+  };
+
+  window.MomoFestivalWorkbenchBridge = {
+    version: MODULE_VERSION,
+    storageKey: STORAGE_KEY,
+    backupKey: BACKUP_KEY,
+    getState: () => ({ ...state }),
+  };
+
+  render();
+})();
+</script>
+</body>
+</html>

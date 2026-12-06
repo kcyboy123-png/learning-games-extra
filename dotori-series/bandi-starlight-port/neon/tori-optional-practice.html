@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>토리의 겨울 매듭집 | 끈 자르기 연습</title>
+<style>
+  :root{color-scheme:dark;font:17px "Malgun Gothic",sans-serif;background:#0e172a;color:#eef5ff}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;padding:24px;display:grid;place-items:center;background:radial-gradient(ellipse at top left,#253b64,transparent 68%)}
+  main{width:min(700px,100%);border:1px solid #50628a;background:#18243d;border-radius:22px;padding:20px}
+  h1{font-size:1.45rem;margin:0 0 12px}
+  nav,.actions{display:flex;flex-wrap:wrap;gap:8px}
+  button{font:inherit;min-height:46px;padding:8px 12px;border:1px solid #8095bc;border-radius:10px;background:#253659;color:#eef5ff;touch-action:manipulation}
+  [aria-pressed="true"],#check{background:#ffe1a0;color:#2f2010;font-weight:bold}
+  button:disabled{opacity:.5}
+  #rope{display:grid;margin:18px 0;align-items:center;background:linear-gradient(transparent 42%,#d18763 42%,#d18763 57%,transparent 57%)}
+  .cut{padding:0;min-width:0}
+  #status{min-height:48px;margin:14px 0 0}
+  .legend{margin:0;color:#cad9f0}
+  @media(max-width:480px){body{padding:12px}main{padding:14px}.cut{font-size:.85rem}}
+</style>
+<main>
+  <h1>토리의 끈 자르기 연습</h1>
+  <nav aria-label="연습 문제">
+    <button type="button" data-order="0">2 m 끈</button>
+    <button type="button" data-order="1">1½ m 끈</button>
+  </nav>
+  <h2 id="task"></h2>
+  <p class="legend" id="tickSize"></p>
+  <div id="rope" aria-label="끈에 자를 자리 표시하기"></div>
+  <div class="actions">
+    <button type="button" id="check">확인하기</button>
+    <button type="button" id="undo">되돌리기</button>
+  </div>
+  <p id="status" role="status"></p>
+</main>
+<script type="module">
+  import {knotPractice,checkCuts} from './optional-practice-data.mjs';
+
+  const prompts=['2 m를 ⅖ m씩 잘라요.','1½ m를 ¼ m씩 잘라요.'];
+  const $=id=>document.getElementById(id);
+  let order=0;
+  const cutsByOrder=knotPractice.map(()=>[]);
+  const orderButtons=[...document.querySelectorAll('[data-order]')];
+  orderButtons.forEach(button=>button.onclick=()=>{order=Number(button.dataset.order);render();});
+
+  function render(message='') {
+    const exercise=knotPractice[order], cuts=cutsByOrder[order];
+    $('task').textContent=prompts[order];
+    $('tickSize').textContent='한 칸은 1/'+exercise.unitsPerMetre+' m예요. 자를 눈금을 누르세요.';
+    orderButtons.forEach((button,index)=>button.setAttribute('aria-pressed',String(index===order)));
+    const rope=$('rope');
+    rope.style.gridTemplateColumns='repeat('+(exercise.totalUnits-1)+',minmax(0,1fr))';
+    const switches=Array.from({length:exercise.totalUnits-1},(_,index)=>{
+      const position=index+1, button=document.createElement('button');
+      button.type='button';
+      button.className='cut';
+      button.textContent=position;
+      button.setAttribute('aria-label',position+'칸 뒤를 자르기');
+      button.setAttribute('aria-pressed',String(cuts.includes(position)));
+      button.onclick=()=>{
+        const cut=cuts.indexOf(position);
+        if(cut===-1) cuts.push(position);
+        else cuts.splice(cut,1);
+        render();
+        rope.children[index].focus({preventScroll:true});
+      };
+      return button;
+    });
+    rope.replaceChildren(...switches);
+    $('undo').disabled=!cuts.length;
+    $('status').textContent=message || '현재 '+(cuts.length+1)+'벌';
+  }
+
+  $('undo').onclick=()=>{
+    cutsByOrder[order].pop();
+    render();
+  };
+  $('check').onclick=()=>{
+    const q=knotPractice[order], result=checkCuts(q,cutsByOrder[order]);
+    const wrong=result.pieces.findIndex(size=>size!==q.pieceUnits);
+    render(result.correct ? '같은 길이 끈 '+result.pieces.length+'벌 완성!' :
+      (wrong+1)+'번째 끈이 '+(result.pieces[wrong]>q.pieceUnits?'길어요.':'짧아요.')+' 눈금을 다시 봐요.');
+  };
+  render();
+</script>
+</html>

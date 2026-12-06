@@ -1,0 +1,96 @@
+import {button} from '../dotori-choroki-claude/choroki.mjs';
+import {createShadeClothVillageHost, extractOverlapKeys, isValidShadeClothCompletion} from './shade-cloth-village-host.mjs';
+
+const activityUrl = new URL('./shade-cloth.html', import.meta.url).href;
+
+function openCloth({stage,saved,keep,done}) {
+ if (isValidShadeClothCompletion(saved.source)) {
+  stage.textContent = '두 겹 그늘을 만들었어요.';
+  done('강가에서 그림을 살펴봐요.');
+  return;
+ }
+ const open = button('햇빛천 펼치기', () => {
+  const overlay = document.createElement('dialog');
+  overlay.setAttribute('aria-label','솔이의 햇빛천 작업대');
+  overlay.style.cssText = 'width:98vw;max-width:none;height:97dvh;max-height:none;padding:4px;overflow:hidden;background:#fbf5e6';
+  const mount = document.createElement('div');
+  mount.style.height = 'calc(100% - 44px)';
+  const close = button('마을로 돌아가기', () => overlay.close());
+  close.style.minHeight = '44px';
+  const host = createShadeClothVillageHost({
+   container:mount, iframeSrc:activityUrl,
+   onComplete(record) {
+    keep({source:record.source});
+    stage.replaceChildren('두 겹 그늘을 만들었어요.');
+    done('강가에서 그림을 살펴봐요.');
+    overlay.close();
+   }
+  });
+  overlay.append(close,mount);
+  overlay.addEventListener('close', () => {host.cancel();overlay.remove();}, {once:true});
+  document.body.append(overlay);
+  overlay.showModal();
+  const frame = host.start();
+  if (frame) frame.title = '햇빛천 겹치기';
+ },true);
+ stage.append(open);
+}
+
+function draw(result) {
+ const canvas = Object.assign(document.createElement('canvas'),{width:450,height:630});
+ const ctx = canvas.getContext('2d');
+ ctx.fillStyle = '#fff1cb';
+ ctx.fillRect(0,0,450,630);
+ ctx.font = 'bold 30px sans-serif';
+ ctx.textAlign = 'center';
+ ctx.fillStyle = '#3e5844';
+ ctx.fillText('솔이의 두 겹 햇빛천',225,58);
+ const face = Object.assign(document.createElement('canvas'),{width:300,height:400});
+ const fabric = face.getContext('2d');
+ const light = Object.assign(document.createElement('canvas'),{width:300,height:400});
+ const shade = light.getContext('2d');
+ const selected = new Set(extractOverlapKeys(result));
+ for (let row=0;row<4;row++) {
+  for (let col=0;col<3;col++) {
+   const overlap = selected.has(col+','+row);
+   fabric.fillStyle = overlap ? '#436b68' :
+    col<result.horizCols ? '#f0c96a' : row<result.vertRows ? '#a4c8b0' : '#fff1c8';
+   fabric.fillRect(col*100,row*100,100,100);
+   fabric.strokeStyle = '#fff5db';
+   fabric.lineWidth = 2;
+   fabric.strokeRect(col*100,row*100,100,100);
+   if (overlap) {
+    shade.fillStyle = '#263d4277';
+    shade.fillRect(col*100,row*100,100,100);
+    shade.strokeStyle = '#e2f0ce79';
+    shade.lineWidth = 2;
+    shade.strokeRect(col*100+1,row*100+1,98,98);
+   }
+  }
+ }
+ ctx.drawImage(face,60,105,330,412);
+ ctx.fillStyle = '#3e5844';
+ ctx.font = 'bold 37px sans-serif';
+ ctx.fillText(result.num12+'/'+result.den12+' = '+result.numSimple+'/'+result.denSimple,225,578);
+ return {face,card:canvas,light};
+}
+
+export default {
+ key:'dotori-choroki-soli-village:v1',unit:'5-2 분수의 곱셈',title:'솔이의 두 겹 햇빛천',
+ resident:'솔이',portrait:'../dokdo-post-game/assets/resident-3.png',home:'r3',homeName:'솔이의 집 앞',
+ homeApproach:[0,1.4],
+ object:'햇빛에 바랜 그림',risk:'그림 앞에 천 두 장을 겹쳐요.',
+ objectArt:'<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="10" y="10" width="80" height="80" rx="8" fill="#eed69c"/><path d="M20 74 43 47l12 14 15-20 13 33Z" fill="#85a88a"/><circle cx="34" cy="32" r="9" fill="#fff8db"/></svg>',
+ request:'그림이 햇빛에 바랬어. 천 두 장으로 그늘을 만들어 줄래?',chorokiLine:'두 천이 겹치는 자리를 찾아볼게!',
+ workTitle:'두 겹 그늘을 만들어요',workPlace:'햇빛천 작업대',sealButton:'그늘 완성하기',
+ sealed:'두 천이 겹치는 자리에 그늘을 만들었어요.',
+ steps:[{title:'햇빛천을 겹쳐요',run:openCloth}],
+ showTitle:'창에 만든 그늘을 살펴봐요',
+ helper:{name:'초록이',portrait:'assets/choroki.webp',line:'두 겹이 된 여섯 칸은 창 전체의 반이야.'},
+ reply:'이제 그림 앞에 그늘이 생겼어. 고마워!',chorokiReply:'두 천이 겹친 곳만 셌어!',
+ doneTitle:'솔이의 햇빛천을 완성했어요',resultAlt:'두 천이 겹친 여섯 칸이 전체 열두 칸의 절반인 결과',
+ notes:['창 전체를 1로 봐요.','두 천이 겹친 6칸은 전체 12칸의 절반이에요.'],
+ exhibitKind:'shade',exhibitSpot:[8.2,16.2],
+ landscape:[['hydrangea',8.6,20.9,.65,.33],['daisy',13.1,4.8,.52]],
+ result:work=>work[0]?.source,check:isValidShadeClothCompletion,draw,
+};

@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>동동이의 첫눈 찻집</title>
+<style>
+  :root{color-scheme:dark;font:16px "Malgun Gothic",sans-serif;color:#eef5ff;background:#0e172a}
+  *{box-sizing:border-box}
+  body{min-height:100vh;margin:0;padding:16px;display:grid;place-items:center;background:radial-gradient(ellipse at top left,#253b64,transparent 65%)}
+  main{width:min(680px,100%);padding:20px;border:1px solid #405374;border-radius:22px;background:#18243d}
+  h1{margin:0;font-size:1.3rem}
+  #guide{padding:12px;border-radius:10px;background:#101a30;min-height:3rem}
+  .stage{display:grid;grid-template-columns:140px 1fr;gap:12px}
+  section{padding:12px;border:1px solid #405374;border-radius:12px;background:#101a30}
+  .pot-panel{text-align:center}
+  .pot{margin:10px auto;width:min(90px,100%);height:100px;border:3px solid #a6bfe7;border-radius:12px 12px 20px 20px;position:relative;overflow:hidden}
+  #fill{position:absolute;inset:auto 0 0;background:linear-gradient(#f6c667,#e89b3c);transition:height .2s}
+  #cups{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:10px 0}
+  .cup{display:grid;place-items:end center;padding:5px 0;height:60px;border:2px dashed #597094;border-radius:5px 5px 10px 10px;font-size:.82rem;text-align:center}
+  .cup.full{background:linear-gradient(transparent 10%,#f6c667 10%,#e89b3c);border-style:solid;color:#291707}
+  #check:not([hidden]),footer{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+  input,button{font:inherit;min-height:46px;border:1px solid #597094;border-radius:10px}
+  input{width:4.5rem;padding:4px 6px}
+  button{padding:6px 12px;background:#253659;color:#eef5ff;touch-action:manipulation;cursor:pointer}
+  button:disabled{opacity:.55;cursor:default}
+  #act{background:#f6c667;color:#291707;font-weight:bold;flex:1}
+  footer{margin-top:12px}
+  @media(max-width:500px){.stage{grid-template-columns:1fr}.pot{height:72px}#act{flex-basis:100%}}
+</style>
+<main>
+  <h1>동동이의 첫눈 찻집</h1>
+  <p id="orderTitle"></p><p id="guide" role="status"></p>
+  <div class="stage">
+    <section class="pot-panel" aria-label="주전자">
+      주전자
+      <div class="pot" aria-hidden="true"><div id="fill"></div></div>
+      <strong id="volume"></strong>
+    </section>
+    <section aria-label="탁자">
+      <span id="cupLabel"></span>
+      <div id="cups"></div>
+      <div id="check" hidden>
+        <label>완성 잔 <input id="inCups" inputmode="numeric" autocomplete="off"></label>
+        <label id="remainingField">남은 차(L) <input id="inRem" inputmode="decimal" autocomplete="off"></label>
+      </div>
+    </section>
+  </div>
+  <footer>
+    <button id="act" type="button"></button>
+    <button id="undo" type="button">되돌리기</button>
+    <button id="reset" type="button">처음부터</button>
+  </footer>
+</main>
+<script>
+  const KEY = 'bandi_starlight_r4_dongdong_teahouse_sample_v1';
+  const orders = [
+    {total: 120, cup: 20, max: 6, decimals: 1},
+    {total: 134, cup: 25, max: 5, decimals: 2}
+  ];
+  const $ = id => document.getElementById(id);
+  const fresh = () => ({v: 2, step: 0, orders: orders.map(() => ({cups: 0, handled: false}))});
+  const valid = (value, max) => value && Number.isInteger(value.cups) &&
+    value.cups >= 0 && value.cups <= max && typeof value.handled === 'boolean' &&
+    (!value.handled || value.cups === max);
+
+  function load() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(KEY));
+      if (saved?.v === 2 && [0, 1].includes(saved.step) && Array.isArray(saved.orders) &&
+          saved.orders.length === orders.length && orders.every((order, i) => valid(saved.orders[i], order.max))) {
+        return saved;
+      }
+      if (saved?.v === undefined && valid(saved, orders[1].max) && saved.cups > 0) {
+        const migrated = fresh();
+        migrated.step = 1;
+        migrated.orders[1] = {cups: saved.cups, handled: saved.handled};
+        return migrated;
+      }
+    } catch {}
+    return fresh();
+  }
+
+  let state = load();
+
+  function render(message = '') {
+    const order = orders[state.step], current = state.orders[state.step];
+    const format = amount => (amount / 100).toFixed(order.decimals) + ' L';
+    const remaining = order.total - current.cups * order.cup;
+    const full = current.cups === order.max;
+    const hasRemainder = order.total % order.cup > 0;
+    const first = state.step === 0;
+    $('orderTitle').textContent = (first ? '첫 주문' : '두 번째 주문') + ' · ' + format(order.total);
+    $('cupLabel').textContent = '한 잔에 ' + format(order.cup);
+    $('volume').textContent = format(remaining);
+    $('fill').style.height = remaining / order.total * 100 + '%';
+    $('cups').style.gridTemplateColumns = 'repeat(' + order.max + ', minmax(0,1fr))';
+    $('cups').innerHTML = Array.from({length: order.max}, (_, i) =>
+      `<div class="cup ${i < current.cups ? 'full' : ''}">${i < current.cups ? format(order.cup) : (i + 1) + '잔'}</div>`
+    ).join('');
+    $('check').hidden = !full;
+    $('remainingField').hidden = !hasRemainder;
+    for (const id of ['inCups', 'inRem']) $(id).disabled = current.handled;
+    if (current.handled) {
+      $('inCups').value = order.max;
+      $('inRem').value = hasRemainder ? (remaining / 100).toFixed(order.decimals) : '';
+    }
+    $('act').disabled = current.handled && !first;
+    $('act').textContent = current.handled ? (first ? '다음 주문' : '손님에게 내기 완료') :
+      full ? '확인하고 내기' : format(order.cup) + ' 따르기';
+    $('guide').textContent = message || (current.handled ? '동동이가 손님에게 차를 내주었어요.' :
+      full ? (hasRemainder ? '완성 잔 수와 남은 차를 적어요.' : '완성 잔 수를 적어요.') : '손님에게 낼 차를 한 잔씩 따라요.');
+    $('undo').disabled = current.cups === 0 && (first || !state.orders[0].handled);
+    $('reset').disabled = first && current.cups === 0 && state.orders[1].cups === 0;
+  }
+
+  function saveAndRender() {
+    let message = '';
+    try { localStorage.setItem(KEY, JSON.stringify(state)); }
+    catch { message = '이 기기에서 진행을 저장할 수 없어요.'; }
+    render(message);
+  }
+
+  function clearAnswers() {
+    for (const id of ['inCups', 'inRem']) $(id).value = '';
+  }
+
+  $('act').onclick = () => {
+    const order = orders[state.step], current = state.orders[state.step];
+    if (current.handled) {
+      if (state.step !== 0) return;
+      state.step = 1;
+      clearAnswers();
+    } else if (current.cups < order.max) {
+      current.cups += 1;
+    } else {
+      const count = $('inCups').value.trim(), amount = $('inRem').value.trim();
+      const remainder = order.total - order.max * order.cup;
+      if (!/^\d+$/.test(count) || Number(count) !== order.max) return render('탁자 위의 완성 잔을 다시 세어 봐요.');
+      if (remainder > 0 &&
+          (!/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(amount) || Math.abs(Number(amount) * 100 - remainder) > 1e-6)) {
+        return render('주전자에 남은 차의 양을 다시 봐요.');
+      }
+      current.handled = true;
+    }
+    saveAndRender();
+  };
+  $('undo').onclick = () => {
+    const current = state.orders[state.step];
+    if (current.handled) current.handled = false;
+    else if (current.cups > 0) current.cups -= 1;
+    else if (state.step === 1 && state.orders[0].handled) state.step = 0;
+    clearAnswers();
+    saveAndRender();
+  };
+  $('reset').onclick = () => {
+    state = fresh();
+    clearAnswers();
+    saveAndRender();
+  };
+  render();
+</script>
+</html>

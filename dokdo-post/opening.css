@@ -36,3 +36,17 @@ dialog.entry-opening::backdrop{background:#17281e}
 .entry-opening .entry-title{position:absolute;bottom:max(25px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);font-size:clamp(18px,3vw,27px);white-space:nowrap;text-shadow:0 2px 5px #1c3022;background:#253a2c88;padding:10px 20px;border-radius:22px;pointer-events:none}
 .entry-opening .entry-play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);min-height:64px;padding:16px 28px;border-radius:28px;background:#fff6df;color:#375641;border:2px solid #abc08b;font-size:22px;white-space:nowrap}
 .entry-opening .entry-play[hidden]{display:none}
+
+/* A maritime postcard keeps the film and the immediate village entrance together. */
+dialog.postal-opening[open]{display:grid;place-items:center;padding:clamp(12px,3vw,40px);box-sizing:border-box;background:#173e45}
+dialog.postal-opening:before{inset:0;filter:none;background:radial-gradient(ellipse at 22% 0%,#497a72,transparent 60%),repeating-linear-gradient(112deg,transparent 0 32px,#fff1 33px,transparent 34px 67px);opacity:.65}
+.entry-postcard{position:relative;box-sizing:border-box;width:min(100%,1000px,calc((100dvh - 144px)*1.68));border-radius:13px;padding:7px;overflow:hidden;background:repeating-linear-gradient(-52deg,#497e83 0 13px,#fff7de 13px 23px,#bb6047 23px 36px,#fff7de 36px 46px);box-shadow:0 20px 60px #102b3580}
+.postcard-picture{position:relative;aspect-ratio:16/9;border-radius:7px 7px 0 0;overflow:hidden;background:#4c7168 var(--entry-poster) center/contain no-repeat}
+.postcard-address{display:flex;gap:clamp(12px,2vw,24px);align-items:center;padding:clamp(13px,2vw,25px);border-radius:0 0 7px 7px;background:linear-gradient(105deg,#fffaf0,#efe6d3);color:#23494b}
+.postcard-stamp{width:clamp(44px,6vw,73px);aspect-ratio:1;object-fit:contain;background:#e2ece0;border:3px dotted #91a99a;transform:rotate(-5deg);border-radius:4px}
+.postcard-heading{flex:1;text-align:left}.postal-opening .entry-title{position:static;display:block;transform:none;padding:0;background:transparent;text-shadow:none;color:#203f43;font-size:clamp(20px,3vw,34px);letter-spacing:-.055em}
+.postcard-route{display:block;font-size:clamp(13px,1.6vw,17px);color:#49635d;margin-top:3px}
+.postal-opening .entry-skip{position:static;background:#225c5b;color:#fffbee;white-space:nowrap;border:1px solid #164748;border-radius:12px;box-shadow:0 3px 0 #164748;font-size:clamp(15px,1.8vw,19px)}
+.postal-opening .entry-skip:focus-visible{outline:3px solid #af602a;outline-offset:3px}
+@media(max-width:550px){.postcard-address{display:grid;grid-template-columns:44px 1fr}.postal-opening .entry-skip{grid-column:1/-1;width:100%}}
+.postal-opening .entry-play{left:auto;top:12px;right:12px;transform:none;min-height:44px;padding:8px 14px;font-size:16px;border-radius:12px}

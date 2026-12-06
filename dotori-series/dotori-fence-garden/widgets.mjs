@@ -1,0 +1,58 @@
+// Small workbench parts shared by both games: elements, buttons, on-screen number pad, unit choice, SVG helpers.
+export function make(tag,cls='',text=''){const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e;}
+export function button(label,handler,primary=false){const b=make('button',primary?'primary':'',label);b.type='button';b.addEventListener('click',handler);return b;}
+// First-touch cue (soft pulse) and fix mark (red outline) for board parts; a fix mark stays until the next check.
+export function cue(els,on=true){for(const e of [els].flat())e?.classList.toggle('cue',on);}
+export function flash(...els){document.querySelectorAll('#dialog .fix').forEach(e=>e.classList.remove('fix'));for(const e of els.flat())e?.classList.add('fix');}
+export function strip(html,cls='eq'){const e=make('p',cls);e.innerHTML=html;return e;}
+export const NS='http://www.w3.org/2000/svg';
+export function svgEl(tag,attrs={},parent){const e=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);parent?.append(e);return e;}
+export function svgRoot(w,h,cls='board'){return svgEl('svg',{viewBox:`0 0 ${w} ${h}`,class:cls,role:'img'});}
+
+// Number boxes filled from an on-screen pad, so the tablet keyboard never covers the work.
+// fields: [{id,label,unit?,units?}] — units gives a choice such as ['m','m²'] the child must pick.
+export function answerPad(ui,fields,onCheck,checkLabel='확인',opts={}){
+ const wrap=make('div','answers'),state={},boxes={};let focus=fields[0].id;
+ for(const f of fields){
+  const row=make('div','answer'),label=make('span','answer-label',f.label),box=make('button','answer-box');box.type='button';
+  box.addEventListener('click',()=>{focus=f.id;paint();});
+  // Restores what was typed before a reload; only digits and offered units come back.
+  const was=ui.draft?.pad?.[f.id],value=typeof was?.value==='string'&&/^\d{0,5}$/.test(was.value)?was.value:'',unit=f.units?(f.units.includes(was?.unit)?was.unit:null):f.unit??'';
+  state[f.id]={value,unit};boxes[f.id]={row,box,units:[]};
+  row.append(label,box);
+  if(f.unit&&!f.units)row.append(make('span','answer-unit',f.unit));
+  if(f.units)for(const u of f.units){const b=button(u,()=>{state[f.id].unit=u;focus=f.id;paint();});b.className='unit';boxes[f.id].units.push([u,b]);row.append(b);}
+  wrap.append(row);
+ }
+ const pad=make('div','pad');
+ // Three rows of four keys keep the pad short enough for a 660 px-high Chromebook screen.
+ for(const k of ['1','2','3','⌫','4','5','6','0','7','8','9','✓']){
+  const b=button(k,()=>{
+   const s=state[focus];
+   if(k==='⌫')s.value=s.value.slice(0,-1);
+   else if(k==='✓'){check();return;}
+   else if(s.value.length<5)s.value+=k;
+   paint();ui.say('');
+  });
+  if(k==='✓'){b.textContent=checkLabel;b.classList.add('primary');}
+  b.setAttribute('aria-label',k==='⌫'?'지우기':k==='✓'?checkLabel:k);pad.append(b);
+ }
+ function paint(){
+  for(const f of fields){const {box,units,row}=boxes[f.id];box.textContent=state[f.id].value||'　';box.classList.toggle('focus',focus===f.id);row.classList.toggle('focus',focus===f.id);
+   for(const [u,b] of units)b.setAttribute('aria-pressed',state[f.id].unit===u);}
+  ui.keep?.({pad:structuredClone(state)});
+  opts.onPaint?.(focus,Object.fromEntries(fields.map(f=>[f.id,state[f.id].value])));
+ }
+ function check(){
+  const values=Object.fromEntries(fields.map(f=>[f.id,{n:state[f.id].value===''?null:Number(state[f.id].value),unit:state[f.id].unit}]));
+  const empty=fields.find(f=>values[f.id].n===null);
+  if(empty){focus=empty.id;paint();ui.say(empty.label+' 칸을 채워요.');return;}
+  const r=onCheck(values);
+  // A wrong field gets focus and is cleared, so the child fixes only that box.
+  for(const f of fields)boxes[f.id].row.classList.toggle('fix',!!r&&r.wrong===f.id);
+  if(r&&r.wrong){focus=r.wrong;if(r.clear!==false)state[r.wrong].value='';paint();}
+ }
+ paint();
+ ui.controls.append(wrap,pad);
+ return {set(id,v){state[id].value=String(v);paint();},focus(id){focus=id;paint();},lock(){pad.hidden=true;wrap.querySelectorAll('button').forEach(b=>b.disabled=true);},el:wrap,pad};
+}

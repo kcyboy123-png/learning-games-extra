@@ -1,11 +1,11 @@
-import {entryOpening} from './opening.mjs?v=gifts-math-final-20261119';
+import {entryOpening} from './opening.mjs?v=postcard-20261206';
 import {createPostSound} from './sound.mjs?v=gifts-math-final-20261119';
 let soundStorage;try{soundStorage=localStorage;}catch{}
 const openingSound=createPostSound(soundStorage);
 
 // Show the film without waiting for the map's 3D dependency graph.
 let ready=false;
-const village=import('./post.mjs?v=tablet-performance-20261202').then(module=>{
+const village=import('./post.mjs?v=postcard-20261206').then(module=>{
   ready=true;return module;
 }).catch(error=>{console.error('Village loading failed',error);return null;});
 entryOpening(async()=>{

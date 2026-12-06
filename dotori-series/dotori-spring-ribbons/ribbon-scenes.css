@@ -1,0 +1,57 @@
+#bench { display: block; }
+#task { width: min(330px, calc(100vw - 184px)); }
+#task #eyebrow { display: block; margin-bottom: 5px; color: #466449; font-size: 14px; font-weight: 800; }
+#task h1 { margin-right: 0; }
+body.ribbon-sailing #movement, body.postal-entering #movement, body.postal-entering #task { visibility: hidden; }
+#skipPostalEntrance { position: fixed; right: 24px; bottom: 32px; z-index: 10; }
+#dialog { width: min(650px, 92vw); max-height: 88dvh; padding: 14px; border-color: #d3ba88; background: #fff8e8; }
+#dialog::backdrop { background: #233b35a0; }
+#dialog h2 { margin: 4px 0 8px; font-size: clamp(21px, 3.3vw, 26px); line-height: 1.22; color: #254d3b; }
+#dialog p { margin: 0; font-size: 16px; word-break: keep-all; }
+#orderSlip, .ribbon-receipt { display: grid; gap: 14px; }
+.order-head, .receipt-hero {
+  display: grid; align-items: center; position: relative; isolation: isolate;
+  border: 1px solid #bda877; border-radius: 16px; overflow: hidden;
+}
+.order-head {
+  grid-template-columns: 104px 1fr 108px; gap: 12px; min-height: 170px; padding: 20px;
+  background: linear-gradient(90deg,#fdf4ddf0,#fff8e8e5 68%,#fdf3d285), url("../dokdo-post-game/math/assets/post-desk-v2.webp") center 33% / cover;
+}
+.order-head img { width: 100%; height: 128px; object-fit: contain; align-self: end; filter: drop-shadow(0 6px 4px #59472035); }
+.order-bouquet svg, .receipt-gift svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 8px 4px #26382230); }
+.order-copy small, .receipt-message small { color: #4f694a; font-weight: 800; font-size: 13px; }
+.order-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px,100%),1fr)); gap: 10px; }
+.order-options .order-card {
+  display: grid; grid-template-columns: 52px 1fr; align-items: center; gap: 3px 10px; text-align: left;
+  min-height: 88px; padding: 10px 12px; border: 1px solid #b9c3a1; border-radius: 13px; background: #f3f6e7;
+}
+.order-options .order-2 { border-color: #d7b694; background: #fcf0e0; }
+.order-options .order-card:hover { border-color: #496d4d; background: #eaf0db; }
+.order-card strong { font-size: 17px; }
+.order-card small { color: #516451; font-size: 13px; line-height: 1.35; word-break: keep-all; }
+.order-sketch { grid-row: span 2; display: flex; gap: 1px; padding: 2px; height: 19px; border: 1px solid #789169; border-radius: 3px; background: #fbfaf0; transform: rotate(-8deg); }
+.order-sketch i { flex: 1; background: #8ca975; border-radius: 1px; }
+.order-2 .order-sketch { border-color: #b26b58; }
+.order-2 .order-sketch i { background: #d47160; }
+.order-2 .order-sketch i:last-child { background: #e8aa72; flex: .65; }
+.quiet-control { justify-self: center; border-color: transparent; box-shadow: none; background: transparent; }
+.receipt-hero {
+  grid-template-columns: minmax(120px,33%) 1fr; gap: 16px; min-height: 216px; padding: 16px 20px;
+  background-color: #e1e9cf;
+  background-image: linear-gradient(115deg,#f5f0d8b0,#fff9e7 70%), repeating-linear-gradient(135deg,#e8ecd400 0 8px,#72814a16 8px 9px);
+}
+.receipt-gift { height: clamp(145px,25dvh,220px); animation: bouquet-delivered .54s ease-out both; }
+.receipt-details { display: flex; align-items: center; gap: 6px 20px; flex-wrap: wrap; padding: 10px 15px; border-radius: 8px; border: 1px dashed #c8ae78; background: #faf1d9; }
+.receipt-details span { font-size: 14px; color: #4f674d; }
+.ribbon-receipt > .primary { width: 100%; }
+@keyframes bouquet-delivered { from { opacity: .7; transform: translateY(12px) rotate(-7deg) scale(.88); } to { opacity: 1; transform: none; } }
+@media (max-width: 500px) {
+  .order-head { grid-template-columns: 62px 1fr; gap: 10px; padding: 12px; min-height: 110px; }
+  .order-head img { height: 80px; }
+  .order-bouquet { display: none; }
+  .receipt-hero { grid-template-columns: minmax(88px,30%) 1fr; gap: 8px; padding: 12px; min-height: 155px; }
+  .receipt-gift { height: 125px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .receipt-gift { animation: none; }
+}

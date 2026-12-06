@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../dokdo-post-game/"><link rel="stylesheet" href="post.css"><title>솔이의 사각 표지판</title></head>
+<body><canvas id="world" aria-label="독도 솔이의 사각 표지판"></canvas>
+<header><div class="brand"><b>솔이의 사각 표지판</b></div><nav><button id="back">작업대로</button></nav></header>
+<div id="fieldPad" hidden><span></span></div><div id="movement"><button id="stick" aria-label="자유 걷기"><span id="stickKnob">✦</span></button></div>
+<aside id="task"><h1 id="title" aria-live="polite">솔이를 만나요</h1><div id="actions"><button id="hand" disabled>준비 중</button><button id="inspectArtwork" hidden>표지판 크게 보기</button></div></aside>
+<style>
+#inspectArtwork[hidden]{display:none}
+#signPreview{width:min(82vw,680px);max-height:85dvh;text-align:center;border:2px solid #aa9573;border-radius:18px;background:#fff8e8;color:#374f43}
+#signPreview::backdrop{background:#263c34a6}
+#signPreview img{display:block;width:100%;height:min(45dvh,320px);object-fit:contain}
+#signPreview button{min-height:48px}
+</style>
+<dialog id="signPreview" aria-label="내가 만든 표지판"><img alt="내가 만든 서도 쉼터 표지판"><form method="dialog"><button autofocus>산책으로</button></form></dialog>
+<dialog id="dialog"></dialog><script type="module" src="../dotori-grade4-neon-20261203/soli-village.mjs"></script></body></html>

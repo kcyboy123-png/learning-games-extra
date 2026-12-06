@@ -1,0 +1,1684 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>도토리마을 독도우체국 · 여울의 다각형 엽서 배달</title>
+<style>
+  :root {
+    --bg-sky: #eef6e8;
+    --desk-wood: #e7c99f;
+    --desk-edge: #caa372;
+    --mat-bg: #f6f3e6;
+    --mat-line: #c9d8b6;
+    --card-bg: #fffdf7;
+    --ink: #2c3a2f;
+    --ink-soft: #596b5d;
+    --accent: #3d7a5a;
+    --accent-dark: #2c5e44;
+    --accent-soft: #dcefe2;
+    --warm: #e6a94e;
+    --warm-soft: #fdf1d6;
+    --danger: #c74b44;
+    --danger-soft: #fdeae8;
+    --line: #d6ceb8;
+    --shadow: 0 6px 18px rgba(44, 58, 47, 0.12);
+    --radius: 18px;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100%;
+    font-family: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+    background: linear-gradient(180deg, #dff0d8 0%, #eef5e6 38%, var(--desk-wood) 38%, #dfb987 100%);
+    color: var(--ink);
+  }
+
+  button {
+    font-family: inherit;
+    cursor: pointer;
+    border: none;
+    touch-action: manipulation;
+  }
+
+  .app {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 12px 14px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  /* 상단 송장 바 */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--card-bg);
+    border: 2px solid var(--line);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    box-shadow: var(--shadow);
+  }
+
+  .waybill {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .avatar-badge {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    background: var(--warm-soft);
+    border: 2px solid #e7cf9c;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+
+  .waybill-meta { min-width: 0; }
+  .waybill-sub {
+    font-size: 13px;
+    color: var(--ink-soft);
+    margin: 0;
+  }
+  .waybill-title {
+    font-size: 18px;
+    font-weight: 800;
+    margin: 2px 0 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .step-pill {
+    background: var(--accent-soft);
+    color: var(--accent-dark);
+    font-weight: 700;
+    font-size: 14px;
+    padding: 8px 12px;
+    border-radius: 999px;
+    border: 1.5px solid #b5d8c0;
+  }
+
+  .icon-btn {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 12px;
+    background: #f3efe2;
+    border: 2px solid var(--line);
+    color: var(--ink);
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .icon-btn:active { transform: scale(0.97); }
+
+  /* 작업대 프레임 */
+  .desk {
+    background: var(--mat-bg);
+    border: 3px solid var(--desk-edge);
+    border-radius: 24px;
+    padding: 16px;
+    box-shadow: var(--shadow);
+    position: relative;
+  }
+
+  .desk-inner {
+    border: 2px dashed var(--mat-line);
+    border-radius: 16px;
+    padding: 16px;
+    background: rgba(255, 253, 247, 0.72);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .task-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .task-title {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--accent-dark);
+    line-height: 1.3;
+  }
+
+  .task-sub {
+    margin: 4px 0 0;
+    font-size: 15px;
+    color: var(--ink-soft);
+  }
+
+  .status-chip {
+    background: #ffffff;
+    border: 2px solid var(--line);
+    border-radius: 12px;
+    padding: 8px 12px;
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--ink);
+  }
+
+  /* 카드 그리드 */
+  .shape-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .shape-grid.two-col {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .shape-card {
+    background: var(--card-bg);
+    border: 2.5px solid var(--line);
+    border-radius: 16px;
+    padding: 12px 10px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    min-height: 156px;
+    position: relative;
+    transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+  }
+
+  .shape-card:active { transform: scale(0.98); }
+
+  .shape-card.selected {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .shape-card.wrong {
+    border-color: var(--danger);
+    background: var(--danger-soft);
+  }
+
+  .card-tag {
+    position: absolute;
+    top: 8px;
+    left: 10px;
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--ink-soft);
+  }
+
+  .card-check {
+    position: absolute;
+    top: 8px;
+    right: 10px;
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 800;
+    display: none;
+    place-items: center;
+  }
+
+  .shape-card.selected .card-check { display: grid; }
+
+  .card-measure {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink-soft);
+    text-align: center;
+    min-height: 18px;
+  }
+
+  /* 인터랙티브 보드 */
+  .board-wrap {
+    display: grid;
+    grid-template-columns: 1.2fr 0.8fr;
+    gap: 14px;
+    align-items: center;
+  }
+
+  .svg-stage {
+    background: #fffdf7;
+    border: 2px solid var(--line);
+    border-radius: 16px;
+    padding: 10px;
+    display: grid;
+    place-items: center;
+  }
+
+  .svg-stage svg {
+    width: 100%;
+    max-width: 420px;
+    height: auto;
+    display: block;
+    user-select: none;
+  }
+
+  .side-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .choice-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .choice-btn {
+    min-height: 52px;
+    border-radius: 14px;
+    background: var(--card-bg);
+    border: 2.5px solid var(--line);
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--ink);
+    padding: 8px 10px;
+  }
+
+  .choice-btn.selected {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent-dark);
+  }
+
+  .swatch-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .swatch-btn {
+    min-width: 48px;
+    min-height: 44px;
+    padding: 6px 12px;
+    border-radius: 12px;
+    border: 2.5px solid var(--line);
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: #fff;
+  }
+
+  .swatch-btn.active {
+    border-color: var(--accent-dark);
+    box-shadow: 0 0 0 2px #b5d8c0;
+  }
+
+  .swatch-dot {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(0, 0, 0, 0.2);
+  }
+
+  /* 피드백 및 하단 액션 */
+  .feedback {
+    min-height: 48px;
+    border-radius: 14px;
+    padding: 11px 14px;
+    font-size: 15px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #f5f1e4;
+    border: 1.5px solid var(--line);
+    color: var(--ink);
+  }
+
+  .feedback.ok {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent-dark);
+  }
+
+  .feedback.err {
+    background: var(--danger-soft);
+    border-color: var(--danger);
+    color: #8f2d28;
+  }
+
+  .action-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .left-tools {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .tool-btn {
+    min-height: 48px;
+    padding: 0 16px;
+    border-radius: 14px;
+    background: #f3efe2;
+    border: 2px solid var(--line);
+    color: var(--ink);
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  #s5UndoBtn { min-height:44px; }
+  #s5UndoBtn:not(:disabled) { border-color:#42664f; }
+  #s5UndoBtn:disabled { border-style:dashed; }
+  .undo-chip { display:inline-block; width:12px; height:12px; border:1.5px solid #516451; border-radius:50%; }
+  .tool-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .primary-btn {
+    min-height: 52px;
+    padding: 0 24px;
+    border-radius: 16px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 17px;
+    font-weight: 800;
+    box-shadow: 0 4px 0 var(--accent-dark);
+  }
+
+  .primary-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--accent-dark); }
+  .primary-btn:disabled {
+    background: #b7c2b9;
+    color: #3a463c;
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+
+  .warm-btn {
+    background: var(--warm);
+    color: #362508;
+    box-shadow: 0 4px 0 #b87e28;
+  }
+
+  /* 인트로 및 완료 엽서 */
+  .story-box {
+    display: grid;
+    grid-template-columns: 150px 1fr;
+    gap: 16px;
+    align-items: center;
+    background: #fffdf7;
+    border: 2px solid var(--line);
+    border-radius: 18px;
+    padding: 16px;
+  }
+
+  .postcard-preview {
+    background: #fffdf5;
+    border: 3px solid #d5c49f;
+    border-radius: 18px;
+    padding: 16px;
+    display: grid;
+    grid-template-columns: 200px 1fr;
+    gap: 16px;
+    align-items: center;
+    position: relative;
+  }
+
+  .stamp-box {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 58px;
+    height: 68px;
+    border: 2px dashed #b9a47c;
+    border-radius: 8px;
+    background: #fdf6e2;
+    display: grid;
+    place-items: center;
+    font-size: 13px;
+    font-weight: 800;
+    text-align: center;
+    padding: 4px;
+  }
+
+  /* 모달 */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(31, 44, 34, 0.5);
+    display: none;
+    place-items: center;
+    padding: 16px;
+    z-index: 50;
+  }
+  .modal-backdrop.open { display: grid; }
+
+  .modal {
+    width: 100%;
+    max-width: 480px;
+    max-height: 86vh;
+    overflow-y: auto;
+    background: var(--card-bg);
+    border: 3px solid var(--line);
+    border-radius: 22px;
+    padding: 18px;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.24);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .modal h3 { margin: 0; font-size: 19px; }
+
+  .log-box {
+    background: #f3efe2;
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    padding: 10px;
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 12px;
+    max-height: 180px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+  }
+
+  .menu-btn {
+    width: 100%;
+    min-height: 48px;
+    border-radius: 14px;
+    background: #f5f1e4;
+    border: 2px solid var(--line);
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--ink);
+    text-align: left;
+    padding: 0 14px;
+  }
+
+  .menu-btn.highlight {
+    background: var(--warm-soft);
+    border-color: var(--warm);
+  }
+
+  /* 태블릿 세로 및 모바일 대응 */
+  @media (max-width: 780px) {
+    .board-wrap, .story-box, .postcard-preview {
+      grid-template-columns: 1fr;
+    }
+    .shape-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .task-title { font-size: 20px; }
+    .stamp-box { position: static; margin-left: auto; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="waybill">
+      <div class="avatar-badge" aria-hidden="true">
+        <svg viewBox="0 0 64 64" width="40" height="40">
+          <circle cx="32" cy="36" r="19" fill="#f3cfa0" stroke="#7d5936" stroke-width="2.5"/>
+          <polygon points="16,24 12,8 26,18" fill="#f3cfa0" stroke="#7d5936" stroke-width="2.5"/>
+          <polygon points="48,24 52,8 38,18" fill="#f3cfa0" stroke="#7d5936" stroke-width="2.5"/>
+          <circle cx="25" cy="35" r="2.8" fill="#3a2a1c"/>
+          <circle cx="39" cy="35" r="2.8" fill="#3a2a1c"/>
+          <ellipse cx="20" cy="40" rx="3.2" ry="2" fill="#f2a29b"/>
+          <ellipse cx="44" cy="40" rx="3.2" ry="2" fill="#f2a29b"/>
+          <path d="M29 40 Q32 43 35 40" fill="none" stroke="#5a3c22" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="waybill-meta">
+        <p class="waybill-sub">도토리마을 독도우체국 · 4-2 6단원 다각형</p>
+        <h1 class="waybill-title">여울의 다각형 엽서 배달</h1>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span class="step-pill" id="stepPill">부탁 듣기</span>
+      <button class="icon-btn" id="menuBtn" type="button">메뉴</button>
+    </div>
+  </header>
+
+  <main class="desk">
+    <div class="desk-inner" id="stageRoot"></div>
+  </main>
+</div>
+
+<!-- 메뉴 모달 -->
+<div class="modal-backdrop" id="menuModal" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="menuTitle">우체국 작업대 메뉴</h3>
+      <button class="icon-btn" id="closeMenuBtn" type="button">닫기</button>
+    </div>
+    <button class="menu-btn" id="resumeBtn" type="button">작업대로 돌아가기</button>
+    <button class="menu-btn highlight" id="resetBtn" type="button">새로 시작하기 (현재 기록 보관)</button>
+    <button class="menu-btn" id="restoreBtn" type="button">이전 기록 불러오기</button>
+    <button class="menu-btn" id="exitEngineBtn" type="button">마을로 나가기 (로컬 엔진 이벤트 발송)</button>
+    <div>
+      <p class="waybill-sub" style="margin: 4px 0 6px;">로컬 3D 엔진 연결 로그 (키: dotori_dokdo_polygon_yeoul_v1)</p>
+      <div class="log-box" id="eventLogBox">아직 발송된 이벤트가 없습니다.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const STORAGE_KEY = "dotori_dokdo_polygon_yeoul_v1";
+  const BACKUP_KEY = "dotori_dokdo_polygon_yeoul_v1_backup";
+
+  const PALETTE = [
+    { id: "mint", name: "연두", fill: "#9ad1a6", stroke: "#3b7552" },
+    { id: "sky", name: "하늘", fill: "#9ecae8", stroke: "#396a8c" },
+    { id: "butter", name: "노랑", fill: "#f6db88", stroke: "#9c7826" },
+    { id: "peach", name: "분홍", fill: "#f2b2a8", stroke: "#9b4d44" }
+  ];
+
+  const STAMPS = [
+    { id: "camellia", label: "동백꽃" },
+    { id: "gull", label: "갈매기" },
+    { id: "star", label: "바다별" }
+  ];
+
+  const RIBBONS = [
+    { id: "green", label: "연두 리본", color: "#589c72" },
+    { id: "gold", label: "노랑 리본", color: "#dfa23d" },
+    { id: "coral", label: "분홍 리본", color: "#db7b74" }
+  ];
+
+  const DEFAULT_STATE = () => ({
+    step: 0, // 0:부탁, 1:다각형고르기, 2:변의수이름, 3:정다각형고르기, 4:대각선긋기, 5:엽서틀채우기, 6:꾸미기·배송, 7:완료답장
+    accepted: false,
+    s1Selected: [],
+    s2Sub: 0, // 0: 육각형, 1: 팔각형
+    s2CountedEdges: [],
+    s2Answer: "",
+    s3Selected: [],
+    s3ShowMeasure: false,
+    s4Sub: 0, // 0: 사각형(2개), 1: 오각형(5개)
+    s4StartVertex: null,
+    s4Lines: [], // ["0-2", ...]
+    s5Color: "mint",
+    s5ShowGuide: true,
+    s5Slots: [null, null, null, null, null, null],
+    s5History: [],
+    stamp: "camellia",
+    ribbon: "green",
+    delivered: false
+  });
+
+  let state = loadState();
+  const eventLogs = [];
+  const listeners = new Set();
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return DEFAULT_STATE();
+      const parsed = JSON.parse(raw);
+      return { ...DEFAULT_STATE(), ...parsed };
+    } catch {
+      return DEFAULT_STATE();
+    }
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      // 저장 공간 제한 환경 무시
+    }
+  }
+
+  function emitEngineEvent(name, detail) {
+    const payload = {
+      source: "yeoul-polygon-workbench",
+      unit: "4-2-6-polygon",
+      resident: "yeoul",
+      storageKey: STORAGE_KEY,
+      timestamp: new Date().toISOString(),
+      ...detail
+    };
+    const line = `[${new Date().toLocaleTimeString()}] ${name} ${JSON.stringify(detail)}`;
+    eventLogs.unshift(line);
+    if (eventLogs.length > 30) eventLogs.pop();
+
+    window.dispatchEvent(new CustomEvent(name, { detail: payload }));
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: name, payload }, "*");
+    }
+    listeners.forEach((fn) => {
+      try { fn(name, payload); } catch {}
+    });
+    updateLogBox();
+  }
+
+  function updateLogBox() {
+    const box = document.getElementById("eventLogBox");
+    if (box) {
+      box.textContent = eventLogs.length ? eventLogs.join("\n") : "아직 발송된 이벤트가 없습니다.";
+    }
+  }
+
+  // 간단한 웹오디오 손맛 효과음
+  let audioCtx = null;
+  function playTone(freq, duration = 0.08, type = "sine") {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    } catch {}
+  }
+
+  function setStep(nextStep) {
+    state.step = nextStep;
+    saveState();
+    emitEngineEvent("dokdo-post:workbench-progress", {
+      step: state.step,
+      delivered: state.delivered
+    });
+    render();
+  }
+
+  const root = document.getElementById("stageRoot");
+  const stepPill = document.getElementById("stepPill");
+
+  const STEP_LABELS = [
+    "부탁 듣기",
+    "1 / 5 · 다각형 고르기",
+    "2 / 5 · 변의 수와 이름",
+    "3 / 5 · 정다각형 찾기",
+    "4 / 5 · 대각선 긋기",
+    "5 / 5 · 엽서 틀 채우기",
+    "엽서 꾸미기",
+    "배달 완료"
+  ];
+
+  let feedbackMsg = { type: "info", text: "" };
+  let wrongIds = new Set();
+
+  function setFeedback(type, text) {
+    feedbackMsg = { type, text };
+  }
+
+  // ---------- 단계별 데이터 ----------
+  const S1_SHAPES = [
+    { id: "ga", label: "가", isPoly: true, reason: "", svg: `<polygon points="28,22 92,18 102,78 18,74" fill="#edf4e4" stroke="#35523d" stroke-width="3"/>` },
+    { id: "na", label: "나", isPoly: true, reason: "", svg: `<polygon points="40,14 80,14 102,48 80,82 40,82 18,48" fill="#edf4e4" stroke="#35523d" stroke-width="3"/>` },
+    { id: "da", label: "다", isPoly: false, reason: "다는 굽은 선이 있어서 다각형이 아니에요.", svg: `<path d="M20,26 L100,26 A40,48 0 0,1 20,26 Z" fill="#f7efe3" stroke="#35523d" stroke-width="3"/>` },
+    { id: "ra", label: "라", isPoly: false, reason: "라는 끝이 열려 있어 둘러싸인 도형이 아니에요.", svg: `<polyline points="96,76 22,76 58,16 84,54" fill="none" stroke="#35523d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>` },
+    { id: "ma", label: "마", isPoly: true, reason: "", svg: `<polygon points="60,14 100,40 88,82 32,82 20,40" fill="#edf4e4" stroke="#35523d" stroke-width="3"/>` },
+    { id: "ba", label: "바", isPoly: true, reason: "", svg: `<polygon points="60,12 94,26 102,58 80,84 40,84 18,58 26,26" fill="#edf4e4" stroke="#35523d" stroke-width="3"/>` }
+  ];
+
+  const S2_TASKS = [
+    {
+      answer: "육각형",
+      points: [[110, 40], [220, 40], [275, 115], [220, 195], [105, 195], [55, 118]]
+    },
+    {
+      answer: "팔각형",
+      points: [[125, 34], [205, 34], [262, 82], [262, 148], [205, 196], [125, 196], [68, 148], [68, 82]]
+    }
+  ];
+
+  const S3_SHAPES = [
+    {
+      id: "ga", label: "가", isRegular: true,
+      measure: "변 모두 3cm · 각 모두 108°",
+      reason: "",
+      svg: `<polygon points="60,12 104,44 87,94 33,94 16,44" fill="#edf4e4" stroke="#35523d" stroke-width="3"/>`
+    },
+    {
+      id: "na", label: "나", isRegular: false,
+      measure: "변 4cm·2.5cm · 각 모두 90°",
+      reason: "나는 각의 크기는 모두 같지만 변의 길이가 달라 정다각형이 아니에요.",
+      svg: `<rect x="14" y="28" width="92" height="54" fill="#edf4e4" stroke="#35523d" stroke-width="3"/>`
+    },
+    {
+      id: "da", label: "다", isRegular: true,
+      measure: "변 모두 2.5cm · 각 모두 120°",
+      reason: "",
+      svg: `<polygon points="36,16 84,16 106,54 84,92 36,92 14,54" fill="#edf4e4" stroke="#35523d" stroke-width="3"/>`
+    },
+    {
+      id: "ra", label: "라", isRegular: false,
+      measure: "변 모두 3cm · 각 65°·115°",
+      reason: "라는 변의 길이는 모두 같지만 각의 크기가 달라 정다각형이 아니에요.",
+      svg: `<polygon points="60,12 104,54 60,96 16,54" fill="#edf4e4" stroke="#35523d" stroke-width="3"/>`
+    }
+  ];
+
+  const S4_TASKS = [
+    {
+      name: "사각형",
+      targetCount: 2,
+      vertices: [
+        { label: "ㄱ", x: 90, y: 52 },
+        { label: "ㄴ", x: 252, y: 66 },
+        { label: "ㄷ", x: 230, y: 196 },
+        { label: "ㄹ", x: 74, y: 184 }
+      ]
+    },
+    {
+      name: "오각형",
+      targetCount: 5,
+      vertices: [
+        { label: "ㄱ", x: 165, y: 28 },
+        { label: "ㄴ", x: 274, y: 102 },
+        { label: "ㄷ", x: 234, y: 212 },
+        { label: "ㄹ", x: 96, y: 212 },
+        { label: "ㅁ", x: 56, y: 102 }
+      ]
+    }
+  ];
+
+  // 정육각형 6개 정삼각형 슬롯 좌표 (중심 165, 120, 반지름 94)
+  const HEX_CX = 165;
+  const HEX_CY = 120;
+  const HEX_R = 94;
+  const HEX_PTS = Array.from({ length: 6 }, (_, i) => {
+    const rad = (-90 + i * 60) * Math.PI / 180;
+    return [
+      Number((HEX_CX + HEX_R * Math.cos(rad)).toFixed(1)),
+      Number((HEX_CY + HEX_R * Math.sin(rad)).toFixed(1))
+    ];
+  });
+
+  function renderHexPostcardSVG(slots, interactive, showGuide) {
+    const outerPts = HEX_PTS.map((p) => p.join(",")).join(" ");
+    const tris = HEX_PTS.map((p1, i) => {
+      const p2 = HEX_PTS[(i + 1) % 6];
+      const colorId = slots[i];
+      const pal = PALETTE.find((c) => c.id === colorId);
+      const fill = pal ? pal.fill : "#fcfaf2";
+      const stroke = pal ? pal.stroke : (showGuide ? "#c5bda8" : "transparent");
+      const dash = pal ? "" : (showGuide ? 'stroke-dasharray="5 5"' : "");
+      const cx = ((HEX_CX + p1[0] + p2[0]) / 3).toFixed(1);
+      const cy = ((HEX_CY + p1[1] + p2[1]) / 3).toFixed(1);
+      return `
+        <g ${interactive ? `data-slot="${i}" style="cursor:pointer"` : ""}>
+          <polygon points="${HEX_CX},${HEX_CY} ${p1[0]},${p1[1]} ${p2[0]},${p2[1]}"
+            fill="${fill}" stroke="${stroke}" stroke-width="${pal ? 2.4 : 1.5}" ${dash} />
+          ${interactive && pal ? `<g class="filled-pin" transform="translate(${cx} ${cy})" pointer-events="none" aria-hidden="true">
+            <circle r="8" fill="#fff" stroke="#344c3e" stroke-width="1.5"/>
+            <path d="m-4 0 2.5 3 5-6" fill="none" stroke="#344c3e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>` : ""}
+          ${interactive && !pal ? `<text x="${cx}" y="${Number(cy) + 5}" text-anchor="middle" font-size="14" font-weight="800" fill="#9a9380">${i + 1}</text>` : ""}
+        </g>`;
+    }).join("");
+
+    return `
+      <svg viewBox="0 0 330 240" aria-label="정육각형 엽서 틀">
+        ${tris}
+        <polygon points="${outerPts}" fill="none" stroke="#35523d" stroke-width="3.5" stroke-linejoin="round"/>
+      </svg>`;
+  }
+
+  // ---------- 렌더링 ----------
+  function render() {
+    stepPill.textContent = STEP_LABELS[state.step] || "";
+    wrongIds = wrongIds || new Set();
+
+    if (state.step === 0) return renderIntro();
+    if (state.step === 1) return renderStep1();
+    if (state.step === 2) return renderStep2();
+    if (state.step === 3) return renderStep3();
+    if (state.step === 4) return renderStep4();
+    if (state.step === 5) return renderStep5();
+    if (state.step === 6) return renderStep6();
+    return renderStep7();
+  }
+
+  function renderIntro() {
+    root.innerHTML = `
+      <div class="task-head">
+        <div>
+          <h2 class="task-title">여울의 다각형 엽서 부탁</h2>
+          <p class="task-sub">독도 친구에게 보낼 다각형 엽서를 함께 만들어요.</p>
+        </div>
+      </div>
+      <div class="story-box">
+        <div style="display:grid;place-items:center;">
+          <svg viewBox="0 0 120 120" width="124" height="124" aria-hidden="true">
+            <rect x="8" y="18" width="104" height="84" rx="14" fill="#fdf5e2" stroke="#cbb892" stroke-width="3"/>
+            <polygon points="60,28 84,42 84,70 60,84 36,70 36,42" fill="#9ad1a6" stroke="#35523d" stroke-width="2.5"/>
+            <line x1="60" y1="28" x2="60" y2="84" stroke="#35523d" stroke-width="1.5" stroke-dasharray="3 3"/>
+            <line x1="36" y1="42" x2="84" y2="70" stroke="#35523d" stroke-width="1.5" stroke-dasharray="3 3"/>
+            <line x1="84" y1="42" x2="36" y2="70" stroke="#35523d" stroke-width="1.5" stroke-dasharray="3 3"/>
+          </svg>
+        </div>
+        <div>
+          <p style="margin:0 0 8px;font-size:17px;font-weight:800;">여울: “독도 바다를 기록하는 친구에게 다각형 엽서를 보내고 싶어.”</p>
+          <p style="margin:0;font-size:15px;color:var(--ink-soft);line-height:1.6;">
+            다각형과 정다각형을 고르고, 대각선을 그어 본 뒤, 정육각형 엽서 틀을 정삼각형 조각 6개로 빈틈없이 채워 주세요.
+          </p>
+        </div>
+      </div>
+      <div class="action-bar" style="justify-content:flex-end;">
+        <button class="primary-btn" id="acceptBtn" type="button">부탁 수락하고 작업대 열기</button>
+      </div>
+    `;
+    document.getElementById("acceptBtn").onclick = () => {
+      playTone(523);
+      state.accepted = true;
+      setFeedback("info", "선분으로만 둘러싸인 도형을 모두 눌러 골라요.");
+      emitEngineEvent("dokdo-post:quest-accepted", { questId: "yeoul-polygon" });
+      setStep(1);
+    };
+  }
+
+  function renderStep1() {
+    const cards = S1_SHAPES.map((item) => {
+      const sel = state.s1Selected.includes(item.id);
+      const isWrong = wrongIds.has(item.id);
+      return `
+        <button type="button" class="shape-card ${sel ? "selected" : ""} ${isWrong ? "wrong" : ""}" data-id="${item.id}">
+          <span class="card-tag">${item.label}</span>
+          <span class="card-check">✓</span>
+          <svg viewBox="0 0 120 96" width="120" height="96">${item.svg}</svg>
+        </button>`;
+    }).join("");
+
+    root.innerHTML = `
+      <div class="task-head">
+        <div>
+          <h2 class="task-title">다각형을 모두 골라요</h2>
+          <p class="task-sub">선분으로만 둘러싸인 도형을 눌러 선택해요. 다시 누르면 취소돼요.</p>
+        </div>
+        <div class="status-chip">고른 도형 ${state.s1Selected.length}개</div>
+      </div>
+      <div class="shape-grid">${cards}</div>
+      <div class="feedback ${feedbackMsg.type}">${feedbackMsg.text || "선분으로만 둘러싸인 도형을 모두 눌러요."}</div>
+      <div class="action-bar">
+        <div class="left-tools">
+          <button class="tool-btn" id="s1ClearBtn" type="button" ${state.s1Selected.length ? "" : "disabled"}>선택 비우기</button>
+        </div>
+        <button class="primary-btn" id="s1CheckBtn" type="button" ${state.s1Selected.length ? "" : "disabled"}>고른 도형 확인</button>
+      </div>
+    `;
+
+    root.querySelectorAll(".shape-card").forEach((btn) => {
+      btn.onclick = () => {
+        playTone(440, 0.05);
+        const id = btn.dataset.id;
+        wrongIds.delete(id);
+        if (state.s1Selected.includes(id)) {
+          state.s1Selected = state.s1Selected.filter((x) => x !== id);
+        } else {
+          state.s1Selected = [...state.s1Selected, id];
+        }
+        setFeedback("info", `지금 ${state.s1Selected.length}개를 골랐어요. 다 골랐으면 확인을 눌러요.`);
+        saveState();
+        render();
+      };
+    });
+
+    document.getElementById("s1ClearBtn").onclick = () => {
+      state.s1Selected = [];
+      wrongIds.clear();
+      setFeedback("info", "선택을 비웠어요. 선분으로만 둘러싸인 도형을 골라요.");
+      saveState();
+      render();
+    };
+
+    document.getElementById("s1CheckBtn").onclick = () => {
+      const correct = S1_SHAPES.filter((s) => s.isPoly).map((s) => s.id);
+      const pickedWrong = state.s1Selected.filter((id) => !correct.includes(id));
+      const missing = correct.filter((id) => !state.s1Selected.includes(id));
+
+      if (pickedWrong.length) {
+        wrongIds = new Set(pickedWrong);
+        const first = S1_SHAPES.find((s) => s.id === pickedWrong[0]);
+        playTone(220, 0.12, "triangle");
+        setFeedback("err", first.reason);
+        render();
+        return;
+      }
+      if (missing.length) {
+        playTone(260, 0.12, "triangle");
+        setFeedback("err", `선분으로만 둘러싸인 다각형이 ${missing.length}개 더 있어요.`);
+        render();
+        return;
+      }
+      playTone(660, 0.12);
+      wrongIds.clear();
+      setFeedback("ok", "정확해요! 가, 나, 마, 바는 모두 선분으로만 둘러싸인 다각형이에요.");
+      setTimeout(() => {
+        state.s2Sub = 0;
+        state.s2CountedEdges = [];
+        state.s2Answer = "";
+        setFeedback("info", "변을 눌러 개수를 세어 보고, 알맞은 이름을 골라요.");
+        setStep(2);
+      }, 650);
+    };
+  }
+
+  function renderStep2() {
+    const task = S2_TASKS[state.s2Sub];
+    const pts = task.points;
+    const polyStr = pts.map((p) => p.join(",")).join(" ");
+    const edgesSvg = pts.map((p1, i) => {
+      const p2 = pts[(i + 1) % pts.length];
+      const counted = state.s2CountedEdges.includes(i);
+      const mx = (p1[0] + p2[0]) / 2;
+      const my = (p1[1] + p2[1]) / 2;
+      return `
+        <line x1="${p1[0]}" y1="${p1[1]}" x2="${p2[0]}" y2="${p2[1]}"
+          stroke="${counted ? "#3d7a5a" : "#35523d"}" stroke-width="${counted ? 6 : 3.5}" stroke-linecap="round"
+          data-edge="${i}" style="cursor:pointer" />
+        <line x1="${p1[0]}" y1="${p1[1]}" x2="${p2[0]}" y2="${p2[1]}"
+          stroke="transparent" stroke-width="22" data-edge="${i}" style="cursor:pointer" />
+        ${counted ? `<circle cx="${mx}" cy="${my}" r="11" fill="#3d7a5a"/><text x="${mx}" y="${my + 4}" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">${state.s2CountedEdges.indexOf(i) + 1}</text>` : ""}
+      `;
+    }).join("");
+
+    const options = ["오각형", "육각형", "칠각형", "팔각형"];
+
+    root.innerHTML = `
+      <div class="task-head">
+        <div>
+          <h2 class="task-title">변의 수로 다각형 이름을 붙여요 (${state.s2Sub + 1} / ${S2_TASKS.length})</h2>
+          <p class="task-sub">도형의 변을 톡 눌러 세어 보고, 알맞은 이름을 골라요.</p>
+        </div>
+        <div class="status-chip">센 변 ${state.s2CountedEdges.length}개</div>
+      </div>
+      <div class="board-wrap">
+        <div class="svg-stage">
+          <svg viewBox="0 0 330 230" aria-label="변의 수 세기 도형">
+            <polygon points="${polyStr}" fill="#edf4e4" stroke="none"/>
+            ${edgesSvg}
+          </svg>
+        </div>
+        <div class="side-panel">
+          <div class="choice-list">
+            ${options.map((opt) => `
+              <button type="button" class="choice-btn ${state.s2Answer === opt ? "selected" : ""}" data-opt="${opt}">${opt}</button>
+            `).join("")}
+          </div>
+          <button class="tool-btn" id="s2ClearEdges" type="button">변 표시 지우기</button>
+        </div>
+      </div>
+      <div class="feedback ${feedbackMsg.type}">${feedbackMsg.text || "변을 눌러 번호를 붙이면 세기 쉬워요."}</div>
+      <div class="action-bar">
+        <div class="left-tools">
+          <button class="tool-btn" id="s2Prev" type="button">이전 단계</button>
+        </div>
+        <button class="primary-btn" id="s2Check" type="button" ${state.s2Answer ? "" : "disabled"}>이름 확인</button>
+      </div>
+    `;
+
+    root.querySelectorAll("[data-edge]").forEach((el) => {
+      el.onclick = () => {
+        const idx = Number(el.dataset.edge);
+        playTone(480 + idx * 25, 0.05);
+        if (state.s2CountedEdges.includes(idx)) {
+          state.s2CountedEdges = state.s2CountedEdges.filter((x) => x !== idx);
+        } else {
+          state.s2CountedEdges = [...state.s2CountedEdges, idx];
+        }
+        saveState();
+        render();
+      };
+    });
+
+    root.querySelectorAll("[data-opt]").forEach((btn) => {
+      btn.onclick = () => {
+        playTone(440, 0.05);
+        state.s2Answer = btn.dataset.opt;
+        setFeedback("info", `'${state.s2Answer}'을 골랐어요. 확인을 눌러요.`);
+        saveState();
+        render();
+      };
+    });
+
+    document.getElementById("s2ClearEdges").onclick = () => {
+      state.s2CountedEdges = [];
+      saveState();
+      render();
+    };
+
+    document.getElementById("s2Prev").onclick = () => setStep(1);
+
+    document.getElementById("s2Check").onclick = () => {
+      if (state.s2Answer !== task.answer) {
+        playTone(220, 0.12, "triangle");
+        setFeedback("err", "변을 하나씩 눌러 끝까지 세어 보세요. 변의 수에 따라 이름이 정해져요.");
+        render();
+        return;
+      }
+      playTone(660, 0.12);
+      if (state.s2Sub === 0) {
+        setFeedback("ok", "맞아요! 변이 6개라서 육각형이에요. 다음 도형도 살펴봐요.");
+        setTimeout(() => {
+          state.s2Sub = 1;
+          state.s2CountedEdges = [];
+          state.s2Answer = "";
+          setFeedback("info", "이번 도형의 변도 눌러 세어 보고 이름을 골라요.");
+          saveState();
+          render();
+        }, 650);
+      } else {
+        setFeedback("ok", "정확해요! 변이 8개라서 팔각형이에요.");
+        setTimeout(() => {
+          wrongIds.clear();
+          setFeedback("info", "변의 길이와 각의 크기가 모두 같은 정다각형을 골라요.");
+          setStep(3);
+        }, 650);
+      }
+    };
+  }
+
+  function renderStep3() {
+    const cards = S3_SHAPES.map((item) => {
+      const sel = state.s3Selected.includes(item.id);
+      const isWrong = wrongIds.has(item.id);
+      return `
+        <button type="button" class="shape-card ${sel ? "selected" : ""} ${isWrong ? "wrong" : ""}" data-id="${item.id}">
+          <span class="card-tag">${item.label}</span>
+          <span class="card-check">✓</span>
+          <svg viewBox="0 0 120 106" width="120" height="106">${item.svg}</svg>
+          <div class="card-measure">${state.s3ShowMeasure ? item.measure : "자·각도기로 재어 볼 수 있어요"}</div>
+        </button>`;
+    }).join("");
+
+    root.innerHTML = `
+      <div class="task-head">
+        <div>
+          <h2 class="task-title">정다각형을 모두 골라요</h2>
+          <p class="task-sub">변의 길이가 모두 같고, 각의 크기도 모두 같은 다각형을 찾아요.</p>
+        </div>
+        <div class="status-chip">고른 도형 ${state.s3Selected.length}개</div>
+      </div>
+      <div class="shape-grid two-col">${cards}</div>
+      <div class="feedback ${feedbackMsg.type}">${feedbackMsg.text || "자·각도기 보기를 눌러 변과 각을 확인해 볼 수 있어요."}</div>
+      <div class="action-bar">
+        <div class="left-tools">
+          <button class="tool-btn" id="s3Prev" type="button">이전 단계</button>
+          <button class="tool-btn" id="s3MeasureBtn" type="button">${state.s3ShowMeasure ? "자·각도기 숨기기" : "자·각도기로 재어 보기"}</button>
+        </div>
+        <button class="primary-btn" id="s3CheckBtn" type="button" ${state.s3Selected.length ? "" : "disabled"}>정다각형 확인</button>
+      </div>
+    `;
+
+    root.querySelectorAll(".shape-card").forEach((btn) => {
+      btn.onclick = () => {
+        playTone(440, 0.05);
+        const id = btn.dataset.id;
+        wrongIds.delete(id);
+        if (state.s3Selected.includes(id)) {
+          state.s3Selected = state.s3Selected.filter((x) => x !== id);
+        } else {
+          state.s3Selected = [...state.s3Selected, id];
+        }
+        saveState();
+        render();
+      };
+    });
+
+    document.getElementById("s3Prev").onclick = () => setStep(2);
+
+    document.getElementById("s3MeasureBtn").onclick = () => {
+      playTone(500, 0.05);
+      state.s3ShowMeasure = !state.s3ShowMeasure;
+      saveState();
+      render();
+    };
+
+    document.getElementById("s3CheckBtn").onclick = () => {
+      const correct = S3_SHAPES.filter((s) => s.isRegular).map((s) => s.id);
+      const pickedWrong = state.s3Selected.filter((id) => !correct.includes(id));
+      const missing = correct.filter((id) => !state.s3Selected.includes(id));
+
+      if (pickedWrong.length) {
+        wrongIds = new Set(pickedWrong);
+        const first = S3_SHAPES.find((s) => s.id === pickedWrong[0]);
+        state.s3ShowMeasure = true;
+        playTone(220, 0.12, "triangle");
+        setFeedback("err", first.reason);
+        saveState();
+        render();
+        return;
+      }
+      if (missing.length) {
+        playTone(260, 0.12, "triangle");
+        setFeedback("err", `정다각형이 ${missing.length}개 더 있어요. 변과 각이 모두 같은 도형을 찾아요.`);
+        render();
+        return;
+      }
+      playTone(660, 0.12);
+      wrongIds.clear();
+      setFeedback("ok", "잘 찾았어요! 가는 정오각형, 다는 정육각형이에요.");
+      setTimeout(() => {
+        state.s4Sub = 0;
+        state.s4StartVertex = null;
+        state.s4Lines = [];
+        setFeedback("info", "서로 이웃하지 않는 두 꼭짓점을 차례로 눌러 대각선을 그어요.");
+        setStep(4);
+      }, 650);
+    };
+  }
+
+  function renderStep4() {
+    const task = S4_TASKS[state.s4Sub];
+    const verts = task.vertices;
+    const n = verts.length;
+    const polyStr = verts.map((v) => `${v.x},${v.y}`).join(" ");
+
+    const diagSvg = state.s4Lines.map((key) => {
+      const [a, b] = key.split("-").map(Number);
+      return `<line x1="${verts[a].x}" y1="${verts[a].y}" x2="${verts[b].x}" y2="${verts[b].y}"
+        stroke="#c95249" stroke-width="3.5" stroke-linecap="round"/>`;
+    }).join("");
+
+    const vertsSvg = verts.map((v, i) => {
+      const active = state.s4StartVertex === i;
+      return `
+        <g data-vertex="${i}" style="cursor:pointer">
+          <circle cx="${v.x}" cy="${v.y}" r="22" fill="transparent"/>
+          <circle cx="${v.x}" cy="${v.y}" r="${active ? 11 : 8}"
+            fill="${active ? "#e6a94e" : "#ffffff"}" stroke="#35523d" stroke-width="3"/>
+          <text x="${v.x}" y="${v.y - 14}" text-anchor="middle" font-size="15" font-weight="800" fill="#2c3a2f">${v.label}</text>
+        </g>`;
+    }).join("");
+
+    root.innerHTML = `
+      <div class="task-head">
+        <div>
+          <h2 class="task-title">${task.name}에 대각선을 모두 그어요 (${state.s4Sub + 1} / ${S4_TASKS.length})</h2>
+          <p class="task-sub">서로 이웃하지 않는 두 꼭짓점을 차례로 눌러 선을 그어요.</p>
+        </div>
+        <div class="status-chip">그은 대각선 ${state.s4Lines.length} / ${task.targetCount}</div>
+      </div>
+      <div class="board-wrap">
+        <div class="svg-stage">
+          <svg viewBox="0 0 330 245" aria-label="대각선 긋기 보드">
+            <polygon points="${polyStr}" fill="#edf4e4" stroke="#35523d" stroke-width="3.2" stroke-linejoin="round"/>
+            ${diagSvg}
+            ${vertsSvg}
+          </svg>
+        </div>
+        <div class="side-panel">
+          <div class="status-chip" style="font-size:14px;line-height:1.5;">
+            ${state.s4StartVertex === null
+              ? "① 첫 번째 꼭짓점을 눌러요."
+              : `② '${verts[state.s4StartVertex].label}'과 이웃하지 않는 꼭짓점을 눌러요.`}
+          </div>
+          <button class="tool-btn" id="s4Undo" type="button" ${state.s4Lines.length || state.s4StartVertex !== null ? "" : "disabled"}>직전 선 되돌리기</button>
+          <button class="tool-btn" id="s4Clear" type="button" ${state.s4Lines.length ? "" : "disabled"}>모두 지우기</button>
+        </div>
+      </div>
+      <div class="feedback ${feedbackMsg.type}">${feedbackMsg.text || "이웃한 꼭짓점을 이으면 대각선이 아니라 변이 돼요."}</div>
+      <div class="action-bar">
+        <div class="left-tools">
+          <button class="tool-btn" id="s4Prev" type="button">이전 단계</button>
+        </div>
+        <button class="primary-btn" id="s4Check" type="button" ${state.s4Lines.length === task.targetCount ? "" : "disabled"}>대각선 확인</button>
+      </div>
+    `;
+
+    root.querySelectorAll("[data-vertex]").forEach((el) => {
+      el.onclick = () => {
+        const idx = Number(el.dataset.vertex);
+        if (state.s4StartVertex === null) {
+          playTone(460, 0.05);
+          state.s4StartVertex = idx;
+          setFeedback("info", `'${verts[idx].label}'을 잡았어요. 이웃하지 않는 꼭짓점을 눌러 이어 보세요.`);
+          saveState();
+          render();
+          return;
+        }
+        if (state.s4StartVertex === idx) {
+          state.s4StartVertex = null;
+          setFeedback("info", "선택을 취소했어요. 다른 꼭짓점을 눌러 보세요.");
+          saveState();
+          render();
+          return;
+        }
+        const a = state.s4StartVertex;
+        const b = idx;
+        const diff = Math.abs(a - b);
+        const isAdjacent = diff === 1 || diff === n - 1;
+        if (isAdjacent) {
+          playTone(220, 0.1, "triangle");
+          state.s4StartVertex = null;
+          setFeedback("err", `'${verts[a].label}'과 '${verts[b].label}'은 서로 이웃한 꼭짓점이라 변이 돼요. 이웃하지 않는 꼭짓점을 이어 보세요.`);
+          saveState();
+          render();
+          return;
+        }
+        const key = a < b ? `${a}-${b}` : `${b}-${a}`;
+        if (state.s4Lines.includes(key)) {
+          state.s4StartVertex = null;
+          setFeedback("info", "이미 그은 대각선이에요. 다른 두 꼭짓점을 이어 보세요.");
+          saveState();
+          render();
+          return;
+        }
+        playTone(620, 0.08);
+        state.s4Lines = [...state.s4Lines, key];
+        state.s4StartVertex = null;
+        if (state.s4Lines.length === task.targetCount) {
+          setFeedback("ok", `${task.name}의 대각선 ${task.targetCount}개를 모두 그었어요! 확인을 눌러요.`);
+        } else {
+          setFeedback("info", `대각선을 그었어요! 남은 대각선은 ${task.targetCount - state.s4Lines.length}개예요.`);
+        }
+        saveState();
+        render();
+      };
+    });
+
+    document.getElementById("s4Undo").onclick = () => {
+      if (state.s4StartVertex !== null) {
+        state.s4StartVertex = null;
+      } else if (state.s4Lines.length) {
+        state.s4Lines = state.s4Lines.slice(0, -1);
+      }
+      saveState();
+      render();
+    };
+
+    document.getElementById("s4Clear").onclick = () => {
+      state.s4StartVertex = null;
+      state.s4Lines = [];
+      saveState();
+      render();
+    };
+
+    document.getElementById("s4Prev").onclick = () => setStep(3);
+
+    document.getElementById("s4Check").onclick = () => {
+      playTone(700, 0.12);
+      if (state.s4Sub === 0) {
+        setFeedback("ok", "맞아요! 사각형의 대각선은 2개예요. 이제 오각형에도 그어 봐요.");
+        setTimeout(() => {
+          state.s4Sub = 1;
+          state.s4StartVertex = null;
+          state.s4Lines = [];
+          setFeedback("info", "오각형에 대각선 5개를 모두 그어 보세요.");
+          saveState();
+          render();
+        }, 650);
+      } else {
+        setFeedback("ok", "완벽해요! 오각형의 대각선은 모두 5개예요.");
+        setTimeout(() => {
+          setFeedback("info", "원하는 색 조각을 고른 뒤, 정육각형 엽서 틀의 빈 칸을 눌러 채워요.");
+          setStep(5);
+        }, 650);
+      }
+    };
+  }
+
+  function renderStep5() {
+    const filled = state.s5Slots.filter(Boolean).length;
+    const lastEdit = state.s5History.at(-1);
+    const previousColor = PALETTE.find(c => c.id === lastEdit?.prev);
+
+    root.innerHTML = `
+      <div class="task-head">
+        <div>
+          <h2 class="task-title">정육각형 엽서 틀을 정삼각형 6개로 채워요</h2>
+          <p class="task-sub">조각 색을 고르고 엽서 틀의 빈 칸을 눌러 빈틈·겹침 없이 채워요.</p>
+        </div>
+        <div class="status-chip">채운 조각 ${filled} / 6</div>
+      </div>
+      <div class="board-wrap">
+        <div class="svg-stage">
+          ${renderHexPostcardSVG(state.s5Slots, true, state.s5ShowGuide)}
+        </div>
+        <div class="side-panel">
+          <p style="margin:0;font-size:15px;font-weight:800;">정삼각형 조각 색 고르기</p>
+          <div class="swatch-row">
+            ${PALETTE.map((c) => `
+              <button type="button" class="swatch-btn ${state.s5Color === c.id ? "active" : ""}" data-color="${c.id}" aria-pressed="${state.s5Color === c.id}">
+                <span class="swatch-dot" style="background:${c.fill}"></span>${c.name}
+              </button>
+            `).join("")}
+          </div>
+          <button class="tool-btn" id="s5GuideBtn" type="button">${state.s5ShowGuide ? "안내선 숨기기" : "안내선 보기"}</button>
+          <button class="tool-btn" id="s5UndoBtn" type="button" ${state.s5History.length ? "" : "disabled"} aria-label="${lastEdit ? (lastEdit.idx + 1) + '번 조각을 ' + (previousColor?.name || '빈칸') + '으로 되돌리기' : '한 칸 되돌리기'}"><span aria-hidden="true">↶</span> 한 칸 되돌리기${lastEdit ? `<i aria-hidden="true" class="undo-chip" style="background:${previousColor?.fill || 'transparent'};border-style:${previousColor ? 'solid' : 'dashed'}"></i>` : ''}</button>
+          <button class="tool-btn" id="s5ClearBtn" type="button" ${filled ? "" : "disabled"}>틀 비우기</button>
+        </div>
+      </div>
+      <div class="feedback ${feedbackMsg.type}">${feedbackMsg.text || "이미 채운 칸을 다시 누르면 조각을 떼어낼 수 있어요."}</div>
+      <div class="action-bar">
+        <div class="left-tools">
+          <button class="tool-btn" id="s5Prev" type="button">이전 단계</button>
+        </div>
+        <button class="primary-btn" id="s5Check" type="button" ${filled === 6 ? "" : "disabled"}>엽서 틀 완성 확인</button>
+      </div>
+    `;
+
+    root.querySelectorAll("[data-color]").forEach((btn) => {
+      btn.onclick = () => {
+        playTone(440, 0.05);
+        state.s5Color = btn.dataset.color;
+        saveState();
+        render();
+      };
+    });
+
+    root.querySelectorAll("[data-slot]").forEach((el) => {
+      el.onclick = () => {
+        const idx = Number(el.dataset.slot);
+        const prev = state.s5Slots[idx];
+        state.s5History = [...state.s5History, { idx, prev }];
+        if (prev === state.s5Color) {
+          state.s5Slots[idx] = null;
+          playTone(340, 0.05);
+        } else {
+          state.s5Slots[idx] = state.s5Color;
+          playTone(540 + idx * 20, 0.06);
+        }
+        const nowFilled = state.s5Slots.filter(Boolean).length;
+        if (nowFilled === 6) {
+          setFeedback("ok", "정삼각형 6개로 정육각형 엽서 틀을 빈틈없이 채웠어요!");
+        } else {
+          setFeedback("info", `앞으로 ${6 - nowFilled}조각 더 채우면 엽서 틀이 완성돼요.`);
+        }
+        saveState();
+        render();
+      };
+    });
+
+    document.getElementById("s5GuideBtn").onclick = () => {
+      state.s5ShowGuide = !state.s5ShowGuide;
+      saveState();
+      render();
+    };
+
+    document.getElementById("s5UndoBtn").onclick = () => {
+      if (!state.s5History.length) return;
+      const last = state.s5History[state.s5History.length - 1];
+      state.s5History = state.s5History.slice(0, -1);
+      state.s5Slots[last.idx] = last.prev;
+      saveState();
+      render();
+    };
+
+    document.getElementById("s5ClearBtn").onclick = () => {
+      state.s5Slots = [null, null, null, null, null, null];
+      state.s5History = [];
+      saveState();
+      render();
+    };
+
+    document.getElementById("s5Prev").onclick = () => setStep(4);
+
+    document.getElementById("s5Check").onclick = () => {
+      playTone(720, 0.14);
+      setFeedback("ok", "멋진 다각형 엽서 그림이 완성됐어요. 이제 우표와 리본을 골라요.");
+      setStep(6);
+    };
+  }
+
+  function renderStep6() {
+    const stampObj = STAMPS.find((s) => s.id === state.stamp) || STAMPS[0];
+    const ribbonObj = RIBBONS.find((r) => r.id === state.ribbon) || RIBBONS[0];
+
+    root.innerHTML = `
+      <div class="task-head">
+        <div>
+          <h2 class="task-title">완성한 엽서를 꾸며 독도로 보내요</h2>
+          <p class="task-sub">우표와 리본을 고르고 배달 버튼을 눌러요.</p>
+        </div>
+      </div>
+      <div class="postcard-preview" style="border-color:${ribbonObj.color}">
+        <div>${renderHexPostcardSVG(state.s5Slots, false, false)}</div>
+        <div>
+          <p style="margin:0 0 6px;font-weight:800;font-size:17px;">독도 바다를 기록하는 친구에게</p>
+          <p style="margin:0 0 12px;font-size:15px;color:var(--ink-soft);line-height:1.55;">
+            정삼각형 6개로 정육각형 모양을 빈틈없이 채워 엽서를 만들었어. 독도 책상 위에 예쁘게 전시해 줘!
+          </p>
+          <span class="step-pill" style="background:${ribbonObj.color};color:#fff;border:none;">${ribbonObj.label}</span>
+        </div>
+        <div class="stamp-box">${stampObj.label}<br/>우표</div>
+      </div>
+      <div class="board-wrap" style="grid-template-columns:1fr 1fr;">
+        <div class="side-panel">
+          <p style="margin:0;font-weight:800;">우표 고르기</p>
+          <div class="swatch-row">
+            ${STAMPS.map((s) => `
+              <button type="button" class="swatch-btn ${state.stamp === s.id ? "active" : ""}" data-stamp="${s.id}">${s.label}</button>
+            `).join("")}
+          </div>
+        </div>
+        <div class="side-panel">
+          <p style="margin:0;font-weight:800;">리본 고르기</p>
+          <div class="swatch-row">
+            ${RIBBONS.map((r) => `
+              <button type="button" class="swatch-btn ${state.ribbon === r.id ? "active" : ""}" data-ribbon="${r.id}">
+                <span class="swatch-dot" style="background:${r.color}"></span>${r.label}
+              </button>
+            `).join("")}
+          </div>
+        </div>
+      </div>
+      <div class="action-bar">
+        <div class="left-tools">
+          <button class="tool-btn" id="s6Prev" type="button">엽서 다시 채우기</button>
+        </div>
+        <button class="primary-btn warm-btn" id="deliverBtn" type="button">독도로 엽서 배달하기</button>
+      </div>
+    `;
+
+    root.querySelectorAll("[data-stamp]").forEach((btn) => {
+      btn.onclick = () => {
+        playTone(500, 0.05);
+        state.stamp = btn.dataset.stamp;
+        saveState();
+        render();
+      };
+    });
+
+    root.querySelectorAll("[data-ribbon]").forEach((btn) => {
+      btn.onclick = () => {
+        playTone(540, 0.05);
+        state.ribbon = btn.dataset.ribbon;
+        saveState();
+        render();
+      };
+    });
+
+    document.getElementById("s6Prev").onclick = () => setStep(5);
+
+    document.getElementById("deliverBtn").onclick = () => openDesk(true);
+  }
+
+  function validSlots(slots) {
+    return Array.isArray(slots) && slots.length === 6 &&
+      slots.every(id => PALETTE.some(color => color.id === id));
+  }
+
+  function openDesk(delivering) {
+    if (delivering && !validSlots(state.s5Slots)) return setStep(5);
+    state.deskOpen = true;
+    state.deskPending = delivering;
+    saveState();
+    if (document.getElementById('islandDesk')) return;
+    const frame = document.createElement('iframe');
+    frame.id = 'islandDesk';
+    frame.title = '독도 엽서 배송';
+    frame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:1000;background:#e9f4e2';
+    frame.src = 'yeoul-desk.html';
+    document.body.append(frame);
+    frame.focus();
+  }
+
+  function closeDesk() {
+    state.deskOpen = false;
+    state.deskPending = false;
+    saveState();
+    document.getElementById('islandDesk')?.remove();
+    render();
+  }
+
+  function receive() {
+    if (!state.deskOpen || !state.deskPending || !validSlots(state.s5Slots)) return false;
+    const next = {...state, receivedSlots:[...state.s5Slots], delivered:true, deskPending:false, step:7};
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch { return false; }
+    state = next;
+    emitEngineEvent('dokdo-post:quest-completed', {questId:'yeoul-polygon',stamp:state.stamp,ribbon:state.ribbon,slots:[...state.receivedSlots]});
+    render();
+    return true;
+  }
+  function renderStep7() {
+    const stampObj = STAMPS.find((s) => s.id === state.stamp) || STAMPS[0];
+    const ribbonObj = RIBBONS.find((r) => r.id === state.ribbon) || RIBBONS[0];
+
+    root.innerHTML = `
+      <div class="task-head">
+        <div>
+          <h2 class="task-title">독도 전시 완료! 답장이 도착했어요</h2>
+          <p class="task-sub">내가 만든 다각형 엽서가 독도 책상 위에 예쁘게 놓였어요.</p>
+        </div>
+        <div class="status-chip" style="background:var(--accent-soft);color:var(--accent-dark);">여울 배달 완료</div>
+      </div>
+      <div class="postcard-preview" style="border-color:${ribbonObj.color}">
+        <div>${renderHexPostcardSVG(state.s5Slots, false, false)}</div>
+        <div>
+          <p style="margin:0 0 8px;font-weight:800;font-size:18px;color:var(--accent-dark);">독도 친구의 답장</p>
+          <p style="margin:0 0 10px;font-size:16px;line-height:1.6;">
+            “빈틈없이 채운 정육각형 엽서가 무사히 도착했어! 창가 책상에 세워 두니 바다랑 정말 잘 어울려. 고마워!”
+          </p>
+          <p style="margin:0;font-size:14px;color:var(--ink-soft);">
+            함께 익힌 내용: 다각형 · 변의 수와 이름 · 정다각형 · 대각선 · 모양 채우기
+          </p>
+        </div>
+        <div class="stamp-box">${stampObj.label}<br/>도착</div>
+      </div>
+      <div class="action-bar">
+        <div class="left-tools">
+          <button class="tool-btn" id="visitDeskBtn" type="button">독도 책상 보기</button><button class="tool-btn" id="replayBtn" type="button">엽서 다시 꾸미기</button>
+        </div>
+        <button class="primary-btn" id="exitDoneBtn" type="button">마을로 돌아가기</button>
+      </div>
+    `;
+
+    document.getElementById("visitDeskBtn").onclick = () => openDesk(!validSlots(state.receivedSlots));
+    document.getElementById("replayBtn").onclick = () => setStep(6);
+    document.getElementById("exitDoneBtn").onclick = () => {
+      playTone(587, 0.08);
+      emitEngineEvent("dokdo-post:exit-workbench", { reason: "completed", delivered: true });
+      alert("마을로 돌아가기 이벤트를 보냈습니다. (독립 테스트 화면에서는 메뉴에서 새로 시작할 수 있습니다.)");
+    };
+  }
+
+  // ---------- 메뉴 모달 ----------
+  const menuModal = document.getElementById("menuModal");
+  document.getElementById("menuBtn").onclick = () => {
+    updateLogBox();
+    menuModal.classList.add("open");
+  };
+  document.getElementById("closeMenuBtn").onclick = () => menuModal.classList.remove("open");
+  document.getElementById("resumeBtn").onclick = () => menuModal.classList.remove("open");
+
+  document.getElementById("resetBtn").onclick = () => {
+    try { localStorage.setItem(BACKUP_KEY, JSON.stringify(state)); } catch {}
+    state = DEFAULT_STATE();
+    wrongIds.clear();
+    setFeedback("info", "");
+    saveState();
+    menuModal.classList.remove("open");
+    render();
+  };
+
+  document.getElementById("restoreBtn").onclick = () => {
+    try {
+      const raw = localStorage.getItem(BACKUP_KEY);
+      if (!raw) {
+        alert("보관된 이전 기록이 없습니다.");
+        return;
+      }
+      state = { ...DEFAULT_STATE(), ...JSON.parse(raw) };
+      saveState();
+      menuModal.classList.remove("open");
+      render();
+    } catch {
+      alert("이전 기록을 불러오지 못했습니다.");
+    }
+  };
+
+  document.getElementById("exitEngineBtn").onclick = () => {
+    emitEngineEvent("dokdo-post:exit-workbench", { reason: "manual-exit", delivered: state.delivered });
+    menuModal.classList.remove("open");
+  };
+
+  // ---------- 로컬 3D 독도우체국 엔진 연결 브리지 ----------
+  window.YeoulPolygonBridge = {
+    storageKey: STORAGE_KEY,
+    backupKey: BACKUP_KEY,
+    closeDesk, receive,
+    needsHandoff: () => state.deskPending === true,
+    receivedColors: () => validSlots(state.receivedSlots) ? state.receivedSlots.map(id => PALETTE.find(c => c.id === id).fill) : null,
+    getState: () => ({ ...state }),
+    reset: () => {
+      try { localStorage.setItem(BACKUP_KEY, JSON.stringify(state)); } catch {}
+      state = DEFAULT_STATE();
+      saveState();
+      render();
+    },
+    restoreBackup: () => {
+      const raw = localStorage.getItem(BACKUP_KEY);
+      if (!raw) return false;
+      state = { ...DEFAULT_STATE(), ...JSON.parse(raw) };
+      saveState();
+      render();
+      return true;
+    },
+    mountEvents: (cb) => {
+      if (typeof cb === "function") listeners.add(cb);
+      return () => listeners.delete(cb);
+    }
+  };
+
+  render();
+  if (state.deskOpen) openDesk(state.deskPending === true);
+})();
+</script>
+</body>
+</html>

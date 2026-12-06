@@ -52,6 +52,12 @@ export function createNetBoard(opts = {}) {
         rect.addEventListener('click', () => actOn(c, r));
         rect.style.cursor = 'pointer';
       }
+      if(opts.bori && state.held){
+        const [x,y]=toNet(c,r);
+        if(!state.pieces.some(p=>p.x===x&&p.y===y) && state.pieces.some(p=>Math.abs(p.x-x)+Math.abs(p.y-y)===1)){
+          gLabels.append(svg('rect',{x:c*cell+3,y:r*cell+3,width:cell-6,height:cell-6,rx:5,fill:'#c6dcb4','fill-opacity':.55,stroke:'#647b52','stroke-dasharray':'4 3','pointer-events':'none'}));
+        }
+      }
       gCells.append(rect);
     }
     if (state.held && state.cursor && !drag?.active) ghost(gCells, state.cursor[0], state.cursor[1]);
@@ -65,6 +71,7 @@ export function createNetBoard(opts = {}) {
       }else if(!state.held)hint.append(svg('text',{x:W/2,y:H/2,'text-anchor':'middle',text:'① 옆에서 종이 한 장을 골라요'}));
       gLabels.append(hint);
     }
+    const changedPapers = opts.postal && state.pieces.length === 6 ? state.pieces.filter(p => !opts.pieces?.some(q => p.id === q.id && p.x === q.x && p.y === q.y && p.w === q.w && p.h === q.h)) : [];
     const {full} = adjacency(state.pieces);
     for (const p of state.pieces) {
       const [dx, dy] = toDisp(p.x, p.y);
@@ -75,9 +82,11 @@ export function createNetBoard(opts = {}) {
         rect.style.cursor = canPick(p) ? 'grab' : 'default';
       }
       gPieces.append(rect);
+      if(opts.bori && p.fromTray)rect.style.fill='#e4ab78';
       gLabels.append(svg('rect', {x: dx + 2, y: dy + 2, width: Math.max(0, p.w * cell - 4), height: Math.max(0, p.h * cell - 4), rx: 2, fill: grain, stroke: '#fbe7bf', 'stroke-width': 1, class: 'paper-grain', 'pointer-events': 'none'}));
+      if(changedPapers.length === 1 && changedPapers[0].id === p.id) gLabels.append(parcelPostmark(dx,dy,p.w*cell,0,0,p.h*cell));
       if(opts.postal&&landed===p.id)gLabels.append(svg('rect',{x:dx,y:dy,width:p.w*cell,height:p.h*cell,rx:3,class:'paper-seat-outline','pointer-events':'none'}));
-      if (opts.postal && mode === 'build') gLabels.append(svg('rect', {x: dx + p.w * cell / 2 - 7, y: dy + 2, width: 14, height: 5, rx: 1, fill: '#96ad78', opacity: .85, class: 'fixed-tape', 'pointer-events': 'none'}));
+      if (opts.postal && mode === 'build' && !canPick(p)) gLabels.append(svg('rect', {x: dx + p.w * cell / 2 - 7, y: dy + 2, width: 14, height: 5, rx: 1, fill: '#96ad78', opacity: .85, class: 'fixed-tape', 'pointer-events': 'none'}));
       if (opts.pieceLabels?.[p.id]) gLabels.append(svg('text', {x: dx + p.w * cell / 2, y: dy + p.h * cell / 2 + 7, class: 'label', 'text-anchor': 'middle', text: opts.pieceLabels[p.id]}));
       if (opts.showLengths) {
         const blank = opts.blank && opts.blank.piece === p.id;
@@ -260,7 +269,7 @@ export function createNetBoard(opts = {}) {
       preview.style.touchAction='none';preview.style.cursor='grab';
       preview.addEventListener('pointerdown',e=>beginDrag(e,()=>{},null));
     }
-    trayEl.append(heldInfo);
+    if(!(opts.postal && !state.held && state.pieces.length===6 && changed && state.message))trayEl.append(heldInfo);
     if(repair)trayEl.prepend(returnPad);
   }
   // 키보드 커서
@@ -400,32 +409,96 @@ export function netFigure(pieces, {size = 150, showLengths = false, blanks = [],
 }
 
 // 접기 보기: 슬라이더로 0(평면)~1(상자). 겹치는 면은 빨갛게 표시한다.
-export function createFoldView({pieces, dims, highlight = [], size = 380, labelOf = null}) {
+function parcelPostmark(x,y,ux,uy,vx,vy){
+  const mark=svg('g',{transform:`matrix(${ux} ${uy} ${vx} ${vy} ${x} ${y})`,class:'parcel-face-postmark','pointer-events':'none','aria-hidden':'true'});
+  // The same postal seal is printed on the paper and projected with its corners.
+  mark.append(svg('circle',{cx:.68,cy:.69,r:.205,fill:'#fff3cd',stroke:'#634631','stroke-width':.025}),
+    svg('circle',{cx:.68,cy:.69,r:.173,fill:'none',stroke:'#be9d66','stroke-width':.012}),
+    svg('path',{d:'M.567 .765 Q.555 .590 .803 .567 Q.786 .744 .630 .754 L.593 .801 Z',fill:'#285d49'}),
+    svg('path',{d:'M.600 .758 L.742 .629',fill:'none',stroke:'#ffeabe','stroke-width':.015}));
+  return mark;
+}
+
+export function createFoldView({pieces, dims, highlight = [], size = 380, labelOf = null, interactive=false, tracked=null}) {
   const result = foldNet(pieces, dims || null);
   const tree = result.tree;
   const overlap = new Set(highlight.length ? highlight : result.errors.filter(e => e.type === 'overlap').flatMap(e => e.pieces));
-  const root = node('div', {class: 'fold-view', style: {display: 'inline-block', textAlign: 'center', width: `${size}px`}});
+  const root = node('div', {class: interactive && tracked ? 'fold-view parcel-preview' : 'fold-view', style: {display: 'inline-block', textAlign: 'center', width: `${size}px`}});
   const el = svg('svg', {viewBox: `${-size / 2} ${-size / 2} ${size} ${size}`, width: size, height: size * .8, role: 'img', 'aria-label': '접는 모습'});
   const b = boundsOf(pieces);
   const unit = Math.min(40, (size - 60) / Math.max(b.w, b.h, 3));
   const base = pieces[0];
   const center0 = [base.x + base.w / 2, 0, base.y + base.h / 2];
   const LIGHT = norm([0.3, 0.8, 0.5]);
-  let t = 0, target = 1;
+  let homeYaw=-.55, homePitch=.5;
+  if(interactive && tracked && result.errors.length===0){
+    const corners=foldPositions(pieces,tree,1);
+    const centers=pieces.map(p=>corners[p.id].reduce((sum,pt)=>sum.map((n,i)=>n+pt[i]/4),[0,0,0]));
+    const boxCenter=centers.reduce((sum,c)=>sum.map((n,i)=>n+c[i]/centers.length),[0,0,0]);
+    const paperCenter=centers[pieces.findIndex(p=>p.id===tracked)];
+    const outward=norm(paperCenter.map((n,i)=>n-boxCenter[i]));
+    // Pick the initial camera once. The child can follow the face without a mid-fold camera turn.
+    let best=-Infinity;
+    for(const tilt of [.56,-.56])for(const turn of [-.55,.55,2.59,-2.59]){
+      const depth=rotate(outward,turn,tilt)[2];
+      if(depth>best+1e-5){best=depth;homeYaw=turn;homePitch=tilt;}
+    }
+  }
+  let t = 0, target = 1, yaw=homeYaw, pitch=homePitch, drag=null;
+  const orbitHint = node('small',{class:'mini',text:'소포를 밀어 돌려요'});
+  function resetView(){yaw=homeYaw;pitch=homePitch;draw();}
+  const resetOrbit = interactive && tracked ? button('도장 찍은 면 다시 보기',resetView,{cls:'small'}) : null;
+  function syncOrbit(){
+    if(!resetOrbit)return;
+    const moved=Math.abs(Math.sin((yaw-homeYaw)/2))>.012 || Math.abs(pitch-homePitch)>.024;
+    resetOrbit.hidden=!moved;
+    orbitHint.hidden=moved;
+  }
+  if(interactive){
+    el.style.touchAction='none';el.style.cursor='grab';el.setAttribute('tabindex','0');
+    el.setAttribute('aria-label','접은 소포. 끌거나 방향키로 돌려요.');
+    el.onpointerdown=e=>{if(!e.isPrimary || e.button!==0)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw,pitch};el.setPointerCapture(e.pointerId);};
+    el.onpointermove=e=>{if(drag?.id!==e.pointerId)return;yaw=drag.yaw+(e.clientX-drag.x)*.013;pitch=Math.max(-1.5,Math.min(1.5,drag.pitch+(e.clientY-drag.y)*.012));draw();};
+    el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null;};
+    el.onkeydown=e=>{if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home'].includes(e.key))return;e.preventDefault();
+      if(e.key==='Home'){resetView();return;}else if(e.key==='ArrowLeft'||e.key==='ArrowRight')yaw+=e.key==='ArrowRight'?.25:-.25;
+      else pitch=Math.max(-1.5,Math.min(1.5,pitch+(e.key==='ArrowUp'?-.2:.2)));draw();};
+  }
   function draw() {
+    syncOrbit();
     clear(el);
     const grain = paperSurface(el);
     const pos = foldPositions(pieces, tree, t);
     const faces = pieces.map(p => {
-      const pts3 = pos[p.id].map(q => rotate([q[0] - center0[0], q[1] - center0[1] - (t * (dims ? dims.y : 1)) / 2, q[2] - center0[2]], -0.55, 0.5));
+      const pts3 = pos[p.id].map(q => rotate([q[0] - center0[0], q[1] - center0[1] - (t * (dims ? dims.y : 1)) / 2, q[2] - center0[2]], yaw, pitch));
       const n = normalOf(pts3);
       return {p, pts: pts3.map(q => [q[0] * unit, -q[1] * unit]), depth: pts3.reduce((s, q) => s + q[2], 0) / 4, n};
     }).sort((a, b2) => a.depth - b2.depth);
+    if(interactive && faces.length){
+      // Frame the projected parcel, so a closed cube remains legible beside the flat net.
+      const points=faces.flatMap(face=>face.pts);
+      const xs=points.map(p=>p[0]), ys=points.map(p=>p[1]);
+      const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys);
+      const cx=(left+right)/2,cy=(top+bottom)/2;
+      const scale=size*.83/Math.max(1,right-left,bottom-top);
+      if(t>0){
+        const bottomY=(bottom-cy)*scale;
+        el.append(svg('ellipse',{cx:0,cy:bottomY+3,rx:(right-left)*scale*.42,ry:Math.max(2,size*.017),fill:'#746448',opacity:.11*t,'pointer-events':'none'}));
+      }
+      for(const face of faces)face.pts=face.pts.map(([x,y])=>[(x-cx)*scale,(y-cy)*scale]);
+    }
     for (const f of faces) {
       const bright = 0.62 + 0.38 * Math.abs(dot(f.n, LIGHT));
-      const fill = overlap.has(f.p.id) ? '#e97b6b' : `rgb(${Math.round(214 * bright)},${Math.round(178 * bright)},${Math.round(131 * bright)})`;
-      el.append(svg('polygon', {points: f.pts.map(q => q.join(',')).join(' '), fill, class: 'fold-face' + (overlap.has(f.p.id) ? ' overlap' : ''), opacity: .96}));
+      const fill = overlap.has(f.p.id) ? '#e97b6b' : tracked===f.p.id ? `rgb(${Math.round(248*(.7+.3*bright))},${Math.round(159*(.7+.3*bright))},${Math.round(91*(.7+.3*bright))})` : `rgb(${Math.round(214 * bright)},${Math.round(178 * bright)},${Math.round(131 * bright)})`;
+      el.append(svg('polygon', {points: f.pts.map(q => q.join(',')).join(' '), fill,'data-fold-face':f.p.id, class: 'fold-face' + (overlap.has(f.p.id) ? ' overlap' : ''), opacity: .96}));
       el.append(svg('polygon', {points: f.pts.map(q => q.join(',')).join(' '), fill: grain, class: 'paper-grain', 'pointer-events': 'none'}));
+      if(tracked===f.p.id){
+        const [a,b,,d]=f.pts;
+        el.append(parcelPostmark(a[0],a[1],b[0]-a[0],b[1]-a[1],d[0]-a[0],d[1]-a[1]));
+        const center=f.pts.reduce(([x,y],p)=>[x+p[0]/4,y+p[1]/4],[0,0]);
+        const inset=f.pts.map(([x,y])=>[x+(center[0]-x)*.11,y+(center[1]-y)*.11]);
+        el.append(svg('polygon',{points:inset.map(p=>p.join(',')).join(' '),fill:'none',stroke:'#673f28','stroke-width':1.8,'stroke-dasharray':'4 2','pointer-events':'none','data-tracked-face':f.p.id}));
+      }
       if (labelOf) { const c = f.pts.reduce((a, q) => [a[0] + q[0] / 4, a[1] + q[1] / 4], [0, 0]); el.append(svg('text', {x: c[0], y: c[1] + 5, class: 'label', style: 'font-size:13px', 'text-anchor': 'middle', text: labelOf(f.p.id)})); }
     }
   }
@@ -450,7 +523,13 @@ export function createFoldView({pieces, dims, highlight = [], size = 380, labelO
   }, {cls: 'small', icon: '▶'});
   const pause = button('잠시 멈춤', stop, {cls: 'small'});
   const row = node('div', {class: 'slider-row'}, [play, pause, node('span', {class: 'mini', text: '펼침'}), slider, node('span', {class: 'mini', text: '상자'})]);
-  root.append(el, row);
+  root.append(el);
+  if(interactive){
+    const orbitTools=node('div',{class:'parcel-view-tools'},[orbitHint]);
+    if(resetOrbit)orbitTools.append(resetOrbit);
+    root.append(orbitTools);
+  }
+  root.append(row);
   draw();syncControls();
   return {el: root, setT(v) { stop();t = v;target=t>=1?0:1; slider.value = String(v * 100); draw();syncControls(); }, play: () => play.click(), result, stop};
 }
