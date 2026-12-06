@@ -6,13 +6,44 @@ export function cue(els,on=true){for(const e of [els].flat())e?.classList.toggle
 export function flash(...els){document.querySelectorAll('#dialog .fix').forEach(e=>e.classList.remove('fix'));for(const e of els.flat())e?.classList.add('fix');}
 export function strip(html,cls='eq'){const e=make('p',cls);e.innerHTML=html;return e;}
 export const NS='http://www.w3.org/2000/svg';
+
+// Apply a single add/remove gesture to every target crossed, even on a quick swipe.
+export function sweepBoard(svg, selector, begin){
+ let stroke=null;
+ const clear=e=>{if(stroke?.id===e.pointerId)stroke=null;};
+ svg.addEventListener('pointerdown',e=>{
+  if(stroke||!e.isPrimary||e.button!==0)return;
+  const hit=e.target.closest(selector);
+  if(!hit||!svg.contains(hit))return;
+  const apply=begin(hit);
+  if(!apply)return;
+  stroke={id:e.pointerId,x:e.clientX,y:e.clientY,seen:new Set([hit]),apply};
+  svg.setPointerCapture(e.pointerId);
+ });
+ const move=e=>{
+  if(stroke?.id!==e.pointerId)return;
+  const dx=e.clientX-stroke.x,dy=e.clientY-stroke.y;
+  const steps=Math.max(1,Math.ceil(Math.hypot(dx,dy)/6));
+  for(let i=1;i<=steps;i++){
+   const hit=document.elementFromPoint(stroke.x+dx*i/steps,stroke.y+dy*i/steps)?.closest(selector);
+   if(!hit||!svg.contains(hit)||stroke.seen.has(hit))continue;
+   stroke.seen.add(hit);stroke.apply(hit);
+  }
+  stroke.x=e.clientX;stroke.y=e.clientY;
+ };
+ svg.addEventListener('pointermove',move);
+ svg.addEventListener('pointerup',e=>{move(e);clear(e);});
+ svg.addEventListener('pointercancel',clear);
+ svg.addEventListener('lostpointercapture',clear);
+}
 export function svgEl(tag,attrs={},parent){const e=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);parent?.append(e);return e;}
 export function svgRoot(w,h,cls='board'){return svgEl('svg',{viewBox:`0 0 ${w} ${h}`,class:cls,role:'img'});}
 
 // Number boxes filled from an on-screen pad, so the tablet keyboard never covers the work.
 // fields: [{id,label,unit?,units?}] — units gives a choice such as ['m','m²'] the child must pick.
 export function answerPad(ui,fields,onCheck,checkLabel='확인',opts={}){
- const wrap=make('div','answers'),state={},boxes={};let focus=fields[0].id;
+ const wrap=make('div','answers'),state={},boxes={};
+ let focus=fields.find(f=>f.id===ui.draft?.padFocus)?.id??fields[0].id;
  for(const f of fields){
   const row=make('div','answer'),label=make('span','answer-label',f.label),box=make('button','answer-box');box.type='button';
   box.addEventListener('click',()=>{focus=f.id;paint();});
@@ -40,7 +71,7 @@ export function answerPad(ui,fields,onCheck,checkLabel='확인',opts={}){
  function paint(){
   for(const f of fields){const {box,units,row}=boxes[f.id];box.textContent=state[f.id].value||'　';box.classList.toggle('focus',focus===f.id);row.classList.toggle('focus',focus===f.id);
    for(const [u,b] of units)b.setAttribute('aria-pressed',state[f.id].unit===u);}
-  ui.keep?.({pad:structuredClone(state)});
+  ui.keep?.({pad:structuredClone(state),padFocus:focus});
   opts.onPaint?.(focus,Object.fromEntries(fields.map(f=>[f.id,state[f.id].value])));
  }
  function check(){

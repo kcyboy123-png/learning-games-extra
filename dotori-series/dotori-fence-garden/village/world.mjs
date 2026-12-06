@@ -771,7 +771,7 @@ export class World{
   for(const p of this.people){if(!p.g.visible||this.paused&&!welcomeMotion)continue;const speed=advancePersonRoute(p,motionDt,this.people);
    p.moving+=(speed-p.moving)*Math.min(1,motionDt*12);p.seatBlend=(p.seatBlend||0)+((p.sitting?1:0)-(p.seatBlend||0))*Math.min(1,motionDt*7);const personality=p.id==='player'?0:(p.id.charCodeAt(0)-96)*1.37,localIdle=idleTime+personality;
    if(p.sitting&&Number.isFinite(p.seatAngle)){const diff=Math.atan2(Math.sin(p.seatAngle-p.g.rotation.y),Math.cos(p.seatAngle-p.g.rotation.y));p.g.rotation.y+=diff*Math.min(1,motionDt*7);}
-   const gx=Math.round(p.g.position.x/CELL+(SIZE-1)/2),gy=Math.round(p.g.position.z/CELL+(SIZE-1)/2);p.g.position.y=(this.dokdo?(p.g.position.walkEdge!==undefined?p.g.position.y:walkHeight(p.g.position.x,p.g.position.z,p.g.position.y)):(this.roads.has(`${gx},${gy}`)?ROAD_Y:GROUND_Y))+p.seatBlend*.08;
+   const gx=Math.round(p.g.position.x/CELL+(SIZE-1)/2),gy=Math.round(p.g.position.z/CELL+(SIZE-1)/2);p.g.position.y=(this.dokdo?(p.g.position.walkEdge!==undefined?p.g.position.y:walkHeight(p.g.position.x,p.g.position.z,p.g.position.y)):(this.roads.has(`${gx},${gy}`)?ROAD_Y:GROUND_Y))+p.seatBlend*.08+(p.careLift??0);
    if(p.wateringDrops){p.wateringDrops.visible=!!p.watering&&this.se!==0&&!reduced;if(p.wateringDrops.visible)for(let i=0;i<p.wateringDrops.children.length;i++)p.wateringDrops.children[i].position.y=.08+(1-((localIdle*1.7+i/5)%1))*.30;}
    // The painted NPC owns the visible animation; do not animate its hidden fallback rig.
    if((p.residentArt?.e.ready&&!p.residentArt.e.failed)||(p.rabbitArt?.e.ready&&!p.rabbitArt.e.failed&&!p.sitting))continue;

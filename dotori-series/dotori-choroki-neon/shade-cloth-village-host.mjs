@@ -46,7 +46,7 @@ export function createShadeClothVillageHost({
     throw new Error('hostStorageKey must not equal SOURCE_STORAGE_KEY.');
   }
 
-  let iframe = null, timer = null, active = false;
+  let iframe = null, timer = null, loading = null, active = false;
 
   const readHostRecord = () => {
     try {
@@ -65,6 +65,8 @@ export function createShadeClothVillageHost({
     active = false;
     if (timer !== null) { window.clearInterval(timer); timer = null; }
     window.removeEventListener('storage', onStorageEvent);
+    window.removeEventListener('message', onFirstFrame);
+    if (loading) { loading.remove(); loading = null; }
     if (iframe) { iframe.remove(); iframe = null; }
   };
 
@@ -79,6 +81,14 @@ export function createShadeClothVillageHost({
   };
 
   const onStorageEvent = (e) => { if (e.key === SOURCE_STORAGE_KEY) checkCompletion(); };
+  const onFirstFrame = (event) => {
+    if (!active || event.origin !== window.location.origin ||
+        event.source !== iframe?.contentWindow || event.data !== 'shade-cloth:first-frame') return;
+    iframe.style.visibility = '';
+    loading.remove();
+    loading = null;
+    window.removeEventListener('message', onFirstFrame);
+  };
 
   return {
     restore() {
@@ -93,13 +103,21 @@ export function createShadeClothVillageHost({
         throw new Error('Same-origin iframeSrc is required.');
       }
       cleanup();
+      loading = document.createElement('div');
+      loading.setAttribute('role', 'status');
+      const draft = readSourceState(window.localStorage);
+      loading.textContent = draft && draft.step !== 'intro' && !draft.completed
+        ? '하던 햇빛천 작업을 불러오고 있어요.'
+        : '햇빛천 작업대를 준비하고 있어요.';
+      loading.style.cssText = 'position:absolute;inset:0;display:grid;place-items:center;background:#fbf5e6;color:#523a30;font-weight:700;text-align:center';
       iframe = document.createElement('iframe');
       iframe.src = resolved.href;
       iframe.title = 'Shade Cloth Activity';
-      iframe.style.cssText = 'width:100%;height:100%;border:0;display:block;';
-      container.appendChild(iframe);
+      iframe.style.cssText = 'width:100%;height:100%;border:0;display:block;visibility:hidden;';
       active = true;
+      window.addEventListener('message', onFirstFrame);
       window.addEventListener('storage', onStorageEvent);
+      container.append(iframe, loading);
       timer = window.setInterval(checkCompletion, pollMs);
       onStart?.({ iframe, src: resolved.href });
       checkCompletion();

@@ -69,7 +69,7 @@ function drawProtractor(b, parent, cx, cy, rotDeg = 0, R = 3.5) {
 const COMPARE_SPOTS = [
  { id: '가', vx: 2.0, vy: 5.5, len: 3.1, deg: 35, why: '빛줄기 길이는 가장 길지만, 두 빛줄기가 벌어진 정도는 가장 작아요.' },
  { id: '나', vx: 6.0, vy: 5.5, len: 1.9, deg: 75, ok: true },
- { id: '다', vx: 9.8, vy: 5.5, len: 2.5, deg: 50, why: '가 조명보다는 넓지만 나 조명만큼 크게 벌어지지는 않았어요.' }
+ { id: '다', vx: 9.25, vy: 5.5, len: 2.5, deg: 50, why: '가 조명보다는 넓지만 나 조명만큼 크게 벌어지지는 않았어요.' }
 ];
 
 function compareStep(ui) {
@@ -83,20 +83,23 @@ function compareStep(ui) {
   g.replaceChildren();
   for (const s of COMPARE_SPOTS) {
    const V = [s.vx, s.vy];
+   const spot = b.el('g', { class: 'spot-option', 'data-spot': s.id, cursor: 'pointer' }, g);
    const active = pick === s.id;
    b.el('path', {
     d: sectorPath(V, s.len, 15, 15 + s.deg),
-    fill: active ? (s.ok ? '#8fd19e88' : '#f4a39388') : '#ffc67055'
-   }, g);
+    fill: active ? (s.ok ? '#8fd19ebb' : '#f4a393bb') : '#ffc67077',
+    stroke: active ? '#fff3d1' : 'none', 'stroke-width': .08
+   }, spot);
    for (const a of [15, 15 + s.deg]) {
     const [ex, ey] = rayPt(V, s.len, a);
-    b.el('line', { x1: V[0], y1: V[1], x2: ex, y2: ey, class: 'ray' }, g);
+    b.el('line', { x1: V[0], y1: V[1], x2: ex, y2: ey, class: 'ray' }, spot);
    }
-   b.el('path', { d: arcPath(V, 0.72, 15, 15 + s.deg), class: active && !s.ok ? 'arc-guide bad' : 'arc-guide' }, g);
-   b.el('circle', { cx: V[0], cy: V[1], r: 0.14, class: 'vertex' }, g);
-   b.text(V[0] + 0.9, V[1] + 0.85, s.id + ' 조명', 'tag big', g);
-   const hit = b.el('circle', { cx: V[0] + 0.8, cy: V[1] - 1.2, r: 1.55, class: 'cell-hit' }, g);
-   hit.addEventListener('pointerdown', () => choose(s.id));
+   b.el('circle', { cx: V[0], cy: V[1], r: .29, class: 'lamp-rim', 'pointer-events':'none' }, spot);
+   b.el('path', { d: arcPath(V, 0.72, 15, 15 + s.deg), class: active && !s.ok ? 'arc-guide bad' : 'arc-guide' }, spot);
+   b.el('circle', { cx: V[0], cy: V[1], r: 0.14, class: 'vertex' }, spot);
+   b.text(V[0] + 0.9, V[1] + 0.85, s.id + ' 조명', 'tag big', spot);
+   b.el('rect', { x: V[0] - .22, y: V[1] - 2.8, width: 2.85, height: 4, fill: 'transparent' }, spot);
+   spot.addEventListener('click', () => choose(s.id));
   }
  };
 
@@ -117,7 +120,7 @@ function compareStep(ui) {
   row.append(bt);
  }
  ui.controls.append(row);
- ui.say('무대를 가장 넓게 비추도록 각이 가장 큰 조명을 그림이나 버튼에서 골라요.');
+ ui.say('두 빛줄기 사이가 가장 넓은 조명을 눌러요.');
  render();
  if (pick) choose(pick);
 }
@@ -578,17 +581,18 @@ export default {
  home: 'r1',
  homeName: '포롱이의 무대 천막 앞',
  homeApproach: [1.4, 0],
- object: '어긋난 노을 무대 조명 두 대',
+ askArt: 'assets/theater-angle-request.webp',
+ object: '한 점에서 두 빛줄기가 벌어지는 노을 무대 조명',
  risk: '첫 장면을 비출 조명 각도가 아직 맞지 않았어요.',
  objectArt: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" aria-hidden="true"><rect x="12" y="16" width="96" height="84" rx="10" fill="#3d2740" stroke="#8a6843" stroke-width="4"/><path d="M28 84 L96 84 A68 68 0 0 0 62 25 Z" fill="#ffb85c" opacity=".75"/><line x1="28" y1="84" x2="96" y2="84" stroke="#ffdf8e" stroke-width="4"/><line x1="28" y1="84" x2="62" y2="25" stroke="#ffdf8e" stroke-width="4"/><circle cx="28" cy="84" r="6" fill="#d9532f"/></svg>',
- request: '막을 올렸는데 조명이 빗나가서 첫 장면이 안 보여! 각도기로 노을 조명 각도를 맞춰 줄래?',
+ request: '첫 장면이 잘 보이게 두 빛줄기가 벌어진 각을 맞춰 줄래?',
  chorokiLine: '각도기의 중심과 밑금을 꼭 맞춰서 무대 조명을 밝혀 볼게!',
  workTitle: '노을 무대 조명 각도를 맞춰요',
  workPlace: '그림자극 조명 작업대',
  sealButton: '조명 맞춰 첫 공연 열기',
  sealed: '내가 정한 노을 조명 각도와 빛깔로 그림자극 무대를 밝혔어요.',
  steps: [
-  { title: '같은 꼭짓점에서 가장 크게 벌어진 조명을 골라요', run: compareStep },
+  { title: '가장 크게 벌어진 조명을 골라요', run: compareStep },
   { title: '각도기 중심·밑금을 맞추고 60°를 읽어요', run: measure60Step },
   { title: '조명 각도를 어림한 뒤 각도기로 실측해요', run: estimateMeasureStep },
   { title: '두 번 돌린 조명 회전각을 합쳐요 (45° + 35°)', run: sumAnglesStep },

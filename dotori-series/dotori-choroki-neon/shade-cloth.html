@@ -1538,11 +1538,22 @@ button { touch-action: manipulation; }
     }
   }
 
-  function setFractionValue(field, val) {
+  function focusFractionField(field) {
+    if (state.focusedField === field) return;
+    state.focusedField = field;
+    saveStateNow();
+    renderUI();
+  }
+
+  function setFractionValue(field, val, nextField = field) {
     const clean = clampInt(val, 0, 24, 0);
-    if (state[field] === clean) return;
+    if (state[field] === clean) {
+      focusFractionField(nextField);
+      return;
+    }
     pushUndo();
     state[field] = clean;
+    state.focusedField = nextField;
     state.clue = null;
     playTone(460, 0.06, 'sine', 0.05, 0);
     saveStateNow();
@@ -1791,17 +1802,17 @@ button { touch-action: manipulation; }
       stepSubMeta.textContent = '창 전체 1';
       body.innerHTML = `
         <h2 class="mission-title">솔이의 그림에 두 겹 그늘을 만들어요</h2>
-        <p class="mission-desc">솔이의 그림이 햇빛에 바래고 있어요. 창에 천을 펼쳐 그림을 지켜 주세요.</p>
+        <p class="mission-desc">천을 펼쳐 그림에 그늘을 만들어요.</p>
         <div class="cond-box">
           <span class="cond-chip">창 전체 1</span>
           <span class="cond-chip coral">가로 2/3 천</span>
           <span class="cond-chip teal">세로 3/4 천</span>
         </div>
         <div class="clue-box">
-          두 천이 겹치는 곳에 그림을 놓을 그늘이 생겨요.
+          먼저 가로 천을 펼쳐요.
         </div>
       `;
-      footer.innerHTML = `<button type="button" class="primary-btn" id="btnNext">천 펼치기 시작</button>`;
+      footer.innerHTML = `<button type="button" class="primary-btn" id="btnNext">천 펼치기 시작 <span aria-hidden="true">→</span></button>`;
       document.getElementById('btnNext').addEventListener('click', startMission);
       return;
     }
@@ -1811,7 +1822,7 @@ button { touch-action: manipulation; }
       stepSubMeta.textContent = '목표: 가로 2/3';
       body.innerHTML = `
         <h2 class="mission-title">가로 천을 2/3만큼 펼쳐요</h2>
-        <p class="mission-desc">왼쪽 주황 손잡이를 오른쪽으로 끌어 2칸을 덮어요.</p>
+        <p class="mission-desc">주황 손잡이를 2/3 표시까지 끌어요.</p>
         <div class="control-box">
           <div class="control-row">
             <span class="control-label">지금 펼친 가로 천</span>
@@ -1943,12 +1954,11 @@ button { touch-action: manipulation; }
         <button type="button" class="hint-toggle" id="btnHint">${state.hintOpen ? '힌트 닫기' : '힌트 보기'}</button>
         ${state.hintOpen ? `<div class="clue-box hint">창 전체 1은 가로 3칸, 세로 4칸이라 모두 3×4=12칸이에요. 그중 표시한 겹친 칸은 2×3=6칸이에요.</div>` : ''}
       `;
-      document.getElementById('boxNum12').addEventListener('click', () => { state.focusedField = 'num12'; renderUI(); });
-      document.getElementById('boxDen12').addEventListener('click', () => { state.focusedField = 'den12'; renderUI(); });
+      document.getElementById('boxNum12').addEventListener('click', () => focusFractionField('num12'));
+      document.getElementById('boxDen12').addEventListener('click', () => focusFractionField('den12'));
       body.querySelectorAll('[data-step]').forEach(btn => {
         btn.addEventListener('click', () => {
           const parts = btn.dataset.step.split(',');
-          state.focusedField = parts[0];
           stepFractionValue(parts[0], Number(parts[1]));
         });
       });
@@ -1956,11 +1966,8 @@ button { touch-action: manipulation; }
         btn.addEventListener('click', () => {
           const val = Number(btn.dataset.qnum);
           const f = state.focusedField;
-          setFractionValue(f, val);
-          if (f === 'num12' && state.den12 === null) {
-            state.focusedField = 'den12';
-            renderUI();
-          }
+          const nextField = f === 'num12' && state.den12 === null ? 'den12' : f;
+          setFractionValue(f, val, nextField);
         });
       });
       document.getElementById('btnHint').addEventListener('click', () => {
@@ -2008,12 +2015,11 @@ button { touch-action: manipulation; }
         <button type="button" class="hint-toggle" id="btnHint" aria-pressed="${state.hintOpen}">${state.hintOpen ? '묶음 숨기기' : '같은 넓이 묶음 보기'}</button>
         ${state.hintOpen ? `<div class="clue-box hint">테두리가 같은 묶음끼리 넓이를 비교해요.</div>` : ''}
       `;
-      document.getElementById('boxNumS').addEventListener('click', () => { state.focusedField = 'numSimple'; renderUI(); });
-      document.getElementById('boxDenS').addEventListener('click', () => { state.focusedField = 'denSimple'; renderUI(); });
+      document.getElementById('boxNumS').addEventListener('click', () => focusFractionField('numSimple'));
+      document.getElementById('boxDenS').addEventListener('click', () => focusFractionField('denSimple'));
       body.querySelectorAll('[data-step]').forEach(btn => {
         btn.addEventListener('click', () => {
           const parts = btn.dataset.step.split(',');
-          state.focusedField = parts[0];
           stepFractionValue(parts[0], Number(parts[1]));
         });
       });
@@ -2021,11 +2027,8 @@ button { touch-action: manipulation; }
         btn.addEventListener('click', () => {
           const val = Number(btn.dataset.qnum);
           const f = state.focusedField;
-          setFractionValue(f, val);
-          if (f === 'numSimple' && state.denSimple === null) {
-            state.focusedField = 'denSimple';
-            renderUI();
-          }
+          const nextField = f === 'numSimple' && state.denSimple === null ? 'denSimple' : f;
+          setFractionValue(f, val, nextField);
         });
       });
       document.getElementById('btnHint').addEventListener('click', () => {
@@ -2135,14 +2138,27 @@ button { touch-action: manipulation; }
     };
   }
 
+  let firstFrameDrawn = false;
+
   function resizeCanvas() {
     const rect = canvas.parentElement.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return;
     cw = Math.max(240, Math.floor(rect.width));
     ch = Math.max(200, Math.floor(rect.height));
     dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.floor(cw * dpr);
-    canvas.height = Math.floor(ch * dpr);
+    const width = Math.floor(cw * dpr);
+    const height = Math.floor(ch * dpr);
+    if (firstFrameDrawn && canvas.width === width && canvas.height === height) return;
+    canvas.width = width;
+    canvas.height = height;
     computeLayout();
+    paintCanvas(performance.now());
+    if (!firstFrameDrawn) {
+      firstFrameDrawn = true;
+      if (window.parent !== window) {
+        window.parent.postMessage('shade-cloth:first-frame', window.location.origin);
+      }
+    }
   }
 
   function getHorizHandlePos() {
@@ -2494,6 +2510,18 @@ button { touch-action: manipulation; }
       }
     }
 
+    // Mark the stitched corner after the pupil has already verified the overlap and fractions.
+    if (state.step === 'reason' || state.completed) {
+      const stitchX = winX + state.horizCols * cellW;
+      const stitchY = winY + state.vertRows * cellH;
+      const stitch = Math.min(cellW, cellH) * .21;
+      ctx.beginPath();
+      ctx.moveTo(stitchX, stitchY-stitch);ctx.lineTo(stitchX, stitchY);ctx.lineTo(stitchX-stitch, stitchY);
+      ctx.lineCap = 'round';ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#35473d';ctx.lineWidth = 6;ctx.stroke();
+      ctx.strokeStyle = '#fff4cc';ctx.lineWidth = 3;ctx.stroke();
+    }
+
     // 6) 호버 하이라이트
     if (anim.hoverCell && (state.step === 'overlap' || state.step === 'complete')) {
       const { c, r } = anim.hoverCell;
@@ -2596,13 +2624,38 @@ button { touch-action: manipulation; }
 
     if (state.step === 'horiz') {
       const h = getHorizHandlePos();
-      const pulse = REDUCED_MOTION ? 0 : Math.sin(now * 0.006) * 3;
+      const held = anim.dragging === 'horiz';
+      const pulse = REDUCED_MOTION || held ? 0 : Math.sin(now * 0.006) * 3;
+      const stopX = winX + TARGET_H * cellW;
+      const atStop = state.horizCols === TARGET_H;
+      ctx.save();
+      ctx.strokeStyle = atStop ? '#2b684c' : '#91432c';
+      ctx.fillStyle = atStop ? '#2b684c' : '#91432c';
+      ctx.globalAlpha = .9;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();ctx.moveTo(stopX, winY + 3);ctx.lineTo(stopX, winY + winSize - 3);ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.beginPath();ctx.moveTo(stopX - 6, winY + 4);ctx.lineTo(stopX + 6, winY + 4);ctx.lineTo(stopX, winY + 12);ctx.fill();
+      ctx.restore();
+      if (!held && state.horizCols === 0) {
+        const start = h.x + h.r + 7, end = stopX - 5;
+        ctx.save();
+        ctx.strokeStyle = '#9e412e';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([6, 5]);
+        ctx.beginPath(); ctx.moveTo(start, h.y); ctx.lineTo(end, h.y); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.lineJoin = 'round';
+        ctx.beginPath(); ctx.moveTo(end - 8, h.y - 6); ctx.lineTo(end, h.y); ctx.lineTo(end - 8, h.y + 6); ctx.stroke();
+        ctx.restore();
+      }
       ctx.save();
       ctx.shadowColor = 'rgba(242, 122, 88, 0.55)';
       ctx.shadowBlur = 12;
-      ctx.fillStyle = '#f27a58';
+      ctx.fillStyle = held ? '#973e2e' : '#f27a58';
       ctx.strokeStyle = '#fff3ec';
-      ctx.lineWidth = 2.5;
+      ctx.lineWidth = held ? 4 : 2.5;
       ctx.beginPath();
       ctx.arc(h.x, h.y, h.r + pulse * 0.35, 0, Math.PI * 2);
       ctx.fill();
@@ -2613,29 +2666,40 @@ button { touch-action: manipulation; }
       ctx.font = '800 14px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('⇄', h.x, h.y);
+      ctx.fillText('⇄', h.x, h.y - 3);
+      for (const offset of [-5, 0, 5]) {
+        ctx.beginPath();
+        ctx.arc(h.x + offset, h.y + 7, 1.15, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
 
     if (state.step === 'vert') {
       const v = getVertHandlePos();
-      const pulse = REDUCED_MOTION ? 0 : Math.sin(now * 0.006) * 3;
+      const held = anim.dragging === 'vert';
+      const pulse = REDUCED_MOTION || held ? 0 : Math.sin(now * 0.006) * 3;
       ctx.save();
       ctx.shadowColor = 'rgba(60, 198, 189, 0.55)';
       ctx.shadowBlur = 12;
-      ctx.fillStyle = '#3cc6bd';
+      ctx.fillStyle = held ? '#226f68' : '#3cc6bd';
       ctx.strokeStyle = '#ecfffe';
-      ctx.lineWidth = 2.5;
+      ctx.lineWidth = held ? 4 : 2.5;
       ctx.beginPath();
       ctx.arc(v.x, v.y, v.r + pulse * 0.35, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
       ctx.restore();
 
-      ctx.fillStyle = '#0d2b2a';
+      ctx.fillStyle = held ? '#fff' : '#0d2b2a';
       ctx.font = '800 14px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('⇅', v.x, v.y);
+      ctx.fillText('⇅', v.x - 3, v.y);
+      for (const offset of [-5, 0, 5]) {
+        ctx.beginPath();
+        ctx.arc(v.x + 7, v.y + offset, 1.15, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
 
     ctx.restore();
@@ -2954,9 +3018,13 @@ button { touch-action: manipulation; }
       }
     }
 
+    if (firstFrameDrawn) paintCanvas(now);
+    requestAnimationFrame(renderCanvas);
+  }
+
+  function paintCanvas(now) {
     ctx.save();
     ctx.scale(dpr, dpr);
-
     drawStudioWall();
     drawWindowExterior(now);
     drawShadeCloths(now);
@@ -2970,7 +3038,6 @@ button { touch-action: manipulation; }
     drawPaintingAndCharacters(now);
 
     ctx.restore();
-    requestAnimationFrame(renderCanvas);
   }
 
   /* =========================================================
@@ -3130,6 +3197,7 @@ button { touch-action: manipulation; }
       performUndo();
       return;
     }
+    if (e.key === 'Enter' && e.target instanceof HTMLButtonElement) return;
     if (state.step === 'horiz') {
       if (e.key === 'ArrowRight') { e.preventDefault(); setHorizCols(state.horizCols + 1, true); }
       if (e.key === 'ArrowLeft') { e.preventDefault(); setHorizCols(state.horizCols - 1, true); }

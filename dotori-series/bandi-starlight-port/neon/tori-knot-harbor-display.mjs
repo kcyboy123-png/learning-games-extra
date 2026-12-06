@@ -1,5 +1,37 @@
+import {harborLightTexture} from '../harbor-evening.mjs';
+
 const colors = {crimson:0xc9443a, teal:0x1d7f74, gold:0xd9911e, indigo:0x3e62a8};
 const styles = ['butterfly','star','ring'];
+
+export function createKnotWelcome(THREE) {
+  const table = new THREE.Group();
+  const wood = new THREE.MeshStandardMaterial({color:0x704139,roughness:.85});
+  const brass = new THREE.MeshStandardMaterial({color:0xb97a36,metalness:.2,roughness:.5});
+  const cord = new THREE.MeshStandardMaterial({color:colors.crimson,roughness:.82});
+  const glass = new THREE.MeshStandardMaterial({color:0xffdb8c,emissive:0xffb94e,emissiveIntensity:.52});
+  const add = (geometry,material,x,y,z) => {
+    const mesh = new THREE.Mesh(geometry,material);
+    mesh.position.set(x,y,z);
+    table.add(mesh);
+    return mesh;
+  };
+  add(new THREE.BoxGeometry(1.13,.095,.54),wood,0,.48,0);
+  const legs = new THREE.BoxGeometry(.13,.46,.37);
+  for (const x of [-.44,.44]) add(legs,wood,x,.23,0);
+  add(new THREE.CylinderGeometry(.14,.19,.29,10),glass,-.31,.71,0);
+  const cap = new THREE.CylinderGeometry(.145,.19,.065,10);
+  for (const y of [.56,.875]) add(cap,brass,-.31,y,0);
+  add(new THREE.TorusGeometry(.075,.015,6,12,Math.PI),brass,-.31,.925,0);
+  const coil = new THREE.TorusGeometry(.17,.027,7,18);
+  for (const y of [.58,.624,.669]) add(coil,cord,.28,y,0).rotation.x=Math.PI/2;
+  const tail = new THREE.QuadraticBezierCurve3(
+    new THREE.Vector3(.39,.59,.1),
+    new THREE.Vector3(.55,.56,.26),
+    new THREE.Vector3(.42,.54,.26)
+  );
+  add(new THREE.TubeGeometry(tail,12,.02,6),cord,0,0,0);
+  return table;
+}
 
 function starShape(THREE) {
   const shape = new THREE.Shape();
@@ -24,13 +56,23 @@ export function createToriKnotHarborDisplay({THREE, hooks}) {
   const star = new THREE.ExtrudeGeometry(starShape(THREE),{depth:.014,bevelEnabled:false});
   const glow = new THREE.SphereGeometry(.128,12,8);
   const lid = new THREE.CylinderGeometry(.11,.11,.026,12);
-  const amber = new THREE.MeshStandardMaterial({color:0xffdb8c,emissive:0xeabb65,emissiveIntensity:.40,roughness:.66});
-  const copper = new THREE.MeshStandardMaterial({color:0x79504a,roughness:.8});
+  const guard = new THREE.CylinderGeometry(.009,.01,.232,6);
+  const glass = Array.from({length:4},()=>new THREE.MeshStandardMaterial({
+    color:0xffdb8c,emissive:0xffbf6e,emissiveIntensity:.65,roughness:.58
+  }));
+  const dim = new THREE.Color(0xab9076);
+  const bright = new THREE.Color(0xffde94);
+  const halos = glass.map(()=>new THREE.SpriteMaterial({
+    map:harborLightTexture(),transparent:true,depthWrite:false,
+    blending:THREE.AdditiveBlending,toneMapped:false,opacity:.52,
+  }));
+  const copper = new THREE.MeshStandardMaterial({color:0x995b36,roughness:.68,metalness:.22});
   const cloth = Object.fromEntries(Object.entries(colors).map(([id,color])=>
     [id,new THREE.MeshStandardMaterial({color,roughness:.76})]));
   let mounts = [];
   let signature = '';
   let disposed = false;
+  let illumination = 4;
 
   function clear() {
     for (const group of mounts) group.removeFromParent();
@@ -52,22 +94,32 @@ export function createToriKnotHarborDisplay({THREE, hooks}) {
       const group = new THREE.Group();
       group.name = 'tori-knot-' + knot.slot;
       group.userData.knot = {slot:knot.slot,order:knot.order,style:knot.style,color:knot.color};
-      const lanternLight = new THREE.Mesh(glow,amber);
+      const lanternLight = new THREE.Mesh(glow,glass[knot.slot]);
       lanternLight.position.y = -.18;
       lanternLight.scale.y = 1.23;
       group.add(lanternLight);
+      const halo=new THREE.Sprite(halos[knot.slot]);
+      halo.position.y=-.18;
+      halo.scale.set(.85,.89,1);
+      group.add(halo);
+      for(let i=0;i<4;i++){
+        const angle=i*Math.PI/2+Math.PI/4;
+        const rib=new THREE.Mesh(guard,copper);
+        rib.position.set(Math.cos(angle)*.113,-.18,Math.sin(angle)*.113);
+        group.add(rib);
+      }
       if (knot.style === 'butterfly') {
         for(const direction of [-1,1]) {
           const wing = new THREE.Mesh(loop,cloth[knot.color]);
-          wing.position.set(direction*.044,-.40,0);
-          wing.scale.set(1.35,.92,1.35);
+          wing.position.set(direction*.052,-.423,0);
+          wing.scale.set(1.6,1.15,1.55);
           wing.rotation.z = direction*.45;
           group.add(wing);
         }
       } else {
         const knotMesh = new THREE.Mesh(knot.style === 'star' ? star : ring,cloth[knot.color]);
-        knotMesh.position.y = -.405;
-        knotMesh.scale.setScalar(1.33);
+        knotMesh.position.y = -.425;
+        knotMesh.scale.setScalar(1.65);
         group.add(knotMesh);
       }
       for(const y of [-.057,-.305]) {
@@ -82,12 +134,23 @@ export function createToriKnotHarborDisplay({THREE, hooks}) {
     return true;
   }
 
+  function setIllumination(progress) {
+    illumination = progress;
+    glass.forEach((material,index)=>{
+      const level = Math.min(1,Math.max(0,progress-index));
+      material.color.copy(dim).lerp(bright,level);
+      material.emissiveIntensity = .9*level;
+      halos[index].opacity = .52*level;
+    });
+  }
+
   function dispose() {
     if (disposed) return;
     clear();
-    for (const resource of [loop,ring,star,glow,lid,amber,copper,...Object.values(cloth)]) resource.dispose();
+    for (const resource of [loop,ring,star,glow,lid,guard,...glass,...halos,copper,...Object.values(cloth)]) resource.dispose();
     disposed = true;
   }
-  return {apply,clear,dispose};
+  return {apply,clear,dispose,setIllumination,get illumination(){return illumination;}};
 }
+
 

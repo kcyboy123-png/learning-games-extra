@@ -119,3 +119,46 @@ body.sailing #movement,body.postal-entering #movement,body.postal-entering #task
  #dialogBody>button{min-height:44px;margin-top:5px}
  .board{max-height:28vh}
 }
+
+#task.first-scene{--quest-art:url('assets/theater-first.webp')}
+#task.first-scene::before{content:"";display:block;aspect-ratio:3 / 1;margin:0 0 9px;border-radius:9px;background:#462c41 var(--quest-art) center 53% / cover no-repeat}
+.risk:has(.first-quest-art){padding:0;overflow:hidden;background:#503745}
+.first-quest-art{display:block;width:100%;height:min(29dvh,240px);object-fit:cover;object-position:center 49%}
+@media(max-width:540px),(max-height:610px){#task.first-scene::before{display:none}.first-quest-art{height:min(25dvh,185px)}}
+
+.puppet-swatches{display:inline-flex;gap:2px;margin-right:7px;vertical-align:middle}
+.puppet-swatches i{display:block;width:12px;height:12px;border:1px solid #584735;border-radius:50%}
+#task.first-scene #actions button{word-break:keep-all;text-wrap:balance}
+#task.first-scene #actions button::after{content:' ↗' / '';margin-left:.35em}
+/* Keep both speakers and the pupil's actual work in one uninterrupted sightline. */
+.gift-scene{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.38fr) minmax(0,1fr);align-items:end;gap:2%;padding:clamp(10px,2vw,24px);border-radius:16px;background:linear-gradient(#eef4df 0%,#f8f1da 76%,#e8d6b2 77%,#e1cba5 100%)}
+.gift-scene img{display:block;width:100%;object-fit:contain}
+.gift-actor{height:clamp(95px,20vh,180px);object-position:bottom}
+.gift-work{align-self:center;max-height:min(23vh,190px);background:#fffaf1;border-radius:6px;box-shadow:0 3px 9px #4d39152e}
+.gift-speech p{display:flex;align-items:baseline;gap:.75em;margin:.65em 0;line-height:1.5}
+.gift-speech strong{flex:0 0 3.4em;color:#375846}
+
+.gift-scene{grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr)}
+
+/* Framed hanji on the theatre workbench. Decorative layers stay outside SVG hit testing. */
+.stage:has(.board) {
+  background: repeating-linear-gradient(1deg,#e7b17b2c 0 1px,transparent 1px 6px),
+    radial-gradient(ellipse at 50% 35%, #f6e0b3, #bc905f);
+  border-color:#b3845b;
+  box-shadow:inset 0 1px #ffeac4, inset 0 0 24px #794e3429;
+}
+.board-paper,.stage-frame { fill:var(--board-paper,#fff4de); }
+.stage-frame { stroke:#875736; }
+.grid line { stroke:#a47c5352; }
+.puppet-group polygon { filter:drop-shadow(0 .06px .04px #6a422453); }
+.lamp-rim { fill:#f8ca79;stroke:#875431;stroke-width:.055; }
+.protractor-body { fill:#e5f0f0eb; stroke:#4e7580; filter:drop-shadow(0 .07px .07px #755b5061); }
+.result-art { outline:1px solid #b1875a; outline-offset:2px; }
+
+.slide-pose-options { flex:1 0 100%; color:#506259; }
+.slide-pose-options > summary {
+  display:list-item; width:max-content; max-width:100%;
+  min-height:44px; padding:11px 10px; cursor:pointer; font-size:.89em;
+}
+.slide-pose-options[open] > summary { color:#344f44; }
+.slide-pose-options .papers { padding:0 8px 8px; }

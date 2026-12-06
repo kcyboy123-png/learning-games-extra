@@ -15,8 +15,12 @@ export function entryOpening(onDone,sound){
   const skip=el('button','entry-skip','마을로 들어가기 →'),resume=el('button','entry-play','▶ 오프닝 재생'),title=el('strong','entry-title','도토리마을 독도우체국');
   skip.type=resume.type='button';resume.hidden=true;const postcard=el('section','entry-postcard'),picture=el('div','postcard-picture'),address=el('div','postcard-address');
   const stamp=art(asset('./assets/gift-polish/cup.webp'),'postcard-stamp');
-  const heading=el('div','postcard-heading');heading.append(title,el('span','postcard-route','모모의 바다빛 컵을 독도로 보내요.'));
-  picture.append(video,resume);address.append(stamp,heading,skip);postcard.append(picture,address);dialog.append(postcard);document.body.append(dialog);
+  const heading=el('div','postcard-heading');heading.append(title,el('span','postcard-route','모모의 바다빛 컵을 독도 친구에게.'));
+  stamp.classList.add('momo-postage');
+  const parcelStamp=el('div','parcel-stamp');
+  parcelStamp.setAttribute('aria-hidden','true');
+  for(let face=0;face<6;face++) parcelStamp.append(el('i','paper-face'));
+  picture.append(video,resume,parcelStamp);address.append(stamp,heading,skip);postcard.append(picture,address);dialog.append(postcard);document.body.append(dialog);
   const events=new AbortController();let done=false,timer;
   const music=el('button','entry-music','♪ 음악 켜기');music.type='button';music.hidden=true;dialog.append(music);
   const startMusic=async()=>{if(sound){const ok=await sound.unlock();if(!done)music.hidden=ok;}};
@@ -70,14 +74,23 @@ export function momoRequestFilm(dialog){
 export function cupPractice(onPlace){
   const root=el('div','cup-practice'),cup=el('button','practice-cup'),box=el('button','practice-box');
   cup.type=box.type='button';cup.setAttribute('aria-label','컵 집기');box.setAttribute('aria-label','상자에 컵 놓기');
-  cup.append(art(itemImage(0),'',''));box.append(art(asset('./assets/gift-polish/open-box.webp'),'practice-box-art',''),el('span','practice-seal','✓'));
-  const arrow=el('span','practice-arrow','→');arrow.setAttribute('aria-hidden','true');root.append(cup,arrow,box);
+  cup.append(art(itemImage(0),'',''));
+  const seal=art(asset('./assets/gift-polish/island-postmark.svg'),'practice-seal','');
+  box.append(art(asset('./assets/gift-polish/open-box.webp'),'practice-box-art',''),seal);
+  const arrow=el('span','practice-arrow','→');arrow.setAttribute('aria-hidden','true');
+  const cue=el('span','practice-cue','');cue.setAttribute('role','status');
+  root.append(cup,arrow,box,cue);
   let drag=null,placed=false,suppressClick=false;
-  const place=()=>{if(placed)return;placed=true;root.classList.add('cup-placed');cup.style.transform='';cup.setAttribute('aria-label','상자에 담은 컵');box.setAttribute('aria-label','컵을 안전하게 포장할 준비 완료');onPlace();};
-  cup.onclick=e=>{if(placed||(suppressClick&&e.detail!==0))return;root.classList.add('cup-held');box.focus({preventScroll:true});};box.onclick=()=>{if(root.classList.contains('cup-held'))place();else cup.focus({preventScroll:true});};
+  const place=()=>{if(placed)return;placed=true;root.classList.add('cup-placed');cue.textContent='';cup.style.transform='';cup.setAttribute('aria-label','상자에 담은 컵');box.setAttribute('aria-label','컵을 안전하게 포장할 준비 완료');onPlace();};
+  const inviteRetry=()=>{cue.textContent='컵을 먼저 톡';};
+  cup.onclick=e=>{if(placed||(suppressClick&&e.detail!==0))return;root.classList.add('cup-held');cue.textContent='상자 안에 쏙';box.focus({preventScroll:true});};
+  box.onclick=()=>{if(placed)return;if(root.classList.contains('cup-held'))place();else {inviteRetry();cup.focus({preventScroll:true});}};
   cup.addEventListener('pointerdown',e=>{if(placed||e.button!==0)return;suppressClick=false;drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false,scale:root.getBoundingClientRect().width/root.offsetWidth,target:box.getBoundingClientRect()};cup.setPointerCapture(e.pointerId);root.classList.add('cup-held');});
   cup.addEventListener('pointermove',e=>{if(drag?.id!==e.pointerId)return;drag.moved ||= Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>8;const scale=drag.scale,r=drag.target;box.classList.toggle('drop-ready',e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom);cup.style.transform=`translate(${(e.clientX-drag.x)/scale}px,${(e.clientY-drag.y)/scale}px)`;});
   const end=e=>{if(drag?.id!==e.pointerId)return;const r=box.getBoundingClientRect(),moved=drag.moved;drag=null;box.classList.remove('drop-ready');cup.style.transform='';suppressClick=moved||e.type!=='pointerup';if(e.type==='pointerup'&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)place();else if(moved||e.type!=='pointerup')root.classList.remove('cup-held');if(cup.hasPointerCapture(e.pointerId))cup.releasePointerCapture(e.pointerId);};
+  cup.addEventListener('pointerdown',()=>{if(!placed&&drag)cue.textContent='상자 안에 쏙';});
+  cup.addEventListener('pointerup',e=>{if(drag?.id===e.pointerId&&drag.moved&&!box.classList.contains('drop-ready'))inviteRetry();});
   for(const name of ['pointerup','pointercancel','lostpointercapture'])cup.addEventListener(name,end);
+  cup.addEventListener('pointercancel',()=>{cue.textContent='';});
   return root;
 }

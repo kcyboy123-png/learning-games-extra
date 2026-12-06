@@ -15,26 +15,33 @@ function trayGroup(cols,rows,cell,height=.14){
  const g=new T.Group(),w=cols*cell,d=rows*cell;
  const box=new T.Mesh(new T.BoxGeometry(w+.12,height,d+.12),mat('#b78d5c'));box.position.y=height/2;box.castShadow=box.receiveShadow=true;g.add(box);
  const top=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshLambertMaterial({map:soilTexture(cols,rows)}));top.rotation.x=-Math.PI/2;top.position.y=height+.003;top.receiveShadow=true;g.add(top);
- g.userData={w,d,top:height+.005,cell,cols,rows};return g;
+ g.userData={w,d,top:height+.005,cell,cols,rows,soil:top};return g;
 }
 // One instanced sprout per planted cell; leaf colour carries the 10-and-6 grouping or the chosen flower.
 function sprouts(tray,max,flower){
  const leaf=new T.ConeGeometry(.045,.16,5);leaf.translate(0,.08,0);
- const leaves=new T.InstancedMesh(leaf,new T.MeshLambertMaterial({color:'#ffffff',emissive:'#3f6b2a'}),max);leaves.count=0;
+ const leaves=new T.InstancedMesh(leaf,new T.MeshLambertMaterial({color:'#ffffff',emissive:'#3f6b2a'}),max);leaves.count=0;leaves.name='모판 새싹';
  const head=flower?new T.InstancedMesh(new T.SphereGeometry(.042,8,6),new T.MeshLambertMaterial({color:'#ffffff'}),max):null;if(head)head.count=0;
  tray.add(leaves);if(head)tray.add(head);
  const m=new T.Matrix4(),q=new T.Quaternion(),v=new T.Vector3(),s=new T.Vector3(),c=new T.Color();
+ const axis=new T.Vector3(0,0,1);
+ let previousCells,previousGrow,previousBend;
  return {
-  set(cells,colorOf,grow){
+  set(cells,colorOf,grow,bend=0){
+   const changed=cells!==previousCells;
+   if(!changed&&grow===previousGrow&&bend===previousBend)return;
+   previousCells=cells;previousGrow=grow;previousBend=bend;
    const {cell,cols,rows,top}=tray.userData;let n=0;
    for(const [r,k] of cells){
     v.set((k-(cols-1)/2)*cell,top,(r-(rows-1)/2)*cell);const g=Math.max(.001,grow);s.set(g*cell*6.5,g*cell*8,g*cell*6.5);
-    m.compose(v,q,s);leaves.setMatrixAt(n,m);leaves.setColorAt(n,c.set(colorOf(r,k).leaf));
-    if(head){v.y+=.17*g*cell*8;m.compose(v,q,s);head.setMatrixAt(n,m);head.setColorAt(n,c.set(colorOf(r,k).flower));}
+    const tilt=bend*(1-(r+k)%4*.11);
+    q.setFromAxisAngle(axis,tilt);
+    m.compose(v,q,s);leaves.setMatrixAt(n,m);if(changed)leaves.setColorAt(n,c.set(colorOf(r,k).leaf));
+    if(head){const h=.17*g*cell*8;v.x-=h*Math.sin(tilt);v.y+=h*Math.cos(tilt);m.compose(v,q,s);head.setMatrixAt(n,m);if(changed)head.setColorAt(n,c.set(colorOf(r,k).flower));}
     n++;
    }
-   leaves.count=n;leaves.instanceMatrix.needsUpdate=true;if(leaves.instanceColor)leaves.instanceColor.needsUpdate=true;
-   if(head){head.count=n;head.instanceMatrix.needsUpdate=true;if(head.instanceColor)head.instanceColor.needsUpdate=true;}
+   leaves.count=n;leaves.instanceMatrix.needsUpdate=true;if(changed&&leaves.instanceColor)leaves.instanceColor.needsUpdate=true;
+   if(head){head.count=n;head.instanceMatrix.needsUpdate=true;if(changed&&head.instanceColor)head.instanceColor.needsUpdate=true;}
   }
  };
 }
@@ -68,6 +75,7 @@ export function buildYard(world,at){
  const lid=new T.Mesh(new T.PlaneGeometry(1.08,.8),new T.MeshLambertMaterial({color:'#d8eef0',transparent:true,opacity:.45,side:T.DoubleSide}));lid.position.set(0,.55,-.28);lid.rotation.x=-1.0;bed.add(lid);
  flowers(bed,-.25,.05,'#f6e6a0',3);flowers(bed,.25,0,'#f3c4cf',3);
  const label=sign('꽃비 씨앗마당');label.position.set(-2.35,0,.05);root.add(label);
+ const finishedSign=sign('내가 가꾼 꽃밭');finishedSign.name='spring-finished-plaque';finishedSign.position.copy(label.position);finishedSign.visible=false;root.add(finishedSign);
  // Outside the work fence only: low daisies and clover on the left and back (front is the approach path, the right side is the river bank).
  root.add(daisies(scatter(30,[-1.9,2.1,-3.6,-3.25],5),'#ffbf73',.6));
  // Entrance on the open front side: two gate posts, a pink hydrangea on each (the village has none in pink) and stepping stones leading in.
@@ -87,26 +95,85 @@ export function buildYard(world,at){
  const b=new T.Mesh(new T.BoxGeometry(23*.085,.012,.012),twine);b.position.set(0,.13,(10-7)*.085);strings.add(b);
  const stick=new T.Mesh(new T.BoxGeometry(.03,.26,3*.12+.1),mat('#e2b04a'));stick.position.set((10-8)*.12,.2,0);t2.add(stick);
  const s1=sprouts(t1,27),s2=sprouts(t2,48),s3=sprouts(t3,322,true);
+ const trays=[[t1,'small','작은 모판'],[t2,'long','긴 모판'],[t3,'flowers','큰 꽃밭']];
+ const wetMarkGeometry=new T.SphereGeometry(.045,8,6);
+ const wetMarkMaterial=new T.MeshBasicMaterial({color:'#73d3ed'});
+ for(const [tray,id] of trays){
+  const wetMark=new T.Group();wetMark.name='물 준 모판 '+id;
+  for(const [x,z,r] of [[0,0,1],[.1,.05,.65],[.17,.01,.8]]){
+   const drop=new T.Mesh(wetMarkGeometry,wetMarkMaterial);
+   drop.position.set(x,0,z);drop.scale.set(r,.54*r,r);wetMark.add(drop);
+  }
+  wetMark.position.set(-tray.userData.w/2+.07,tray.userData.top+.018,tray.userData.d/2-.045);
+  wetMark.visible=false;tray.add(wetMark);tray.userData.wetMark=wetMark;
+ }
+ // Before the first tray is planted: a patch of sunshine on it and a basket of seeds by the gate say what this place is for.
+ const sun=glow(t1.userData.w*1.6+.5,t1.userData.d*1.8+.6);sun.material.blending=T.NormalBlending;sun.material.color.set('#fff3a0');t1.add(sun);
+ const basket=new T.Group();basket.position.set(.95,0,.55);root.add(basket);
+ {const wicker=mat('#c79a5b'),rim=mat('#a8763c');
+  const body=new T.Mesh(new T.CylinderGeometry(.24,.17,.2,12),wicker);body.position.y=.15;body.castShadow=true;
+  const ring=new T.Mesh(new T.TorusGeometry(.24,.028,6,16),rim);ring.rotation.x=Math.PI/2;ring.position.y=.25;
+  const handle=new T.Mesh(new T.TorusGeometry(.22,.022,6,14,Math.PI),rim);handle.position.y=.25;
+  const fill=new T.Mesh(new T.CylinderGeometry(.21,.21,.03,12),mat('#6b4a2c'));fill.position.y=.235;basket.add(body,ring,handle,fill);
+  for(let i=0;i<9;i++){const sd=new T.Mesh(new T.SphereGeometry(.035,8,6),mat('#ffe0a0'));sd.scale.set(1,.6,.7);sd.position.set(Math.cos(i*2.4)*.03*(2+i%3),.26,Math.sin(i*2.4)*.03*(2+i%3));sd.rotation.y=i;basket.add(sd);}}
  const glows=[t1,t2,t3].map(t=>{const g=glow(t.userData.w*1.5+.5,t.userData.d*1.5+.6);t.add(g);return g;});
  const LEAF={leaf:'#8fd46a'},TEN={leaf:'#5fae4e'},SIX={leaf:'#c4e86a'};
  let work=[],grow=1,start=0;
- // Tray i starts .4 s after the one before and overshoots a little before settling (all done within the 2.6 s reward).
- const stage=i=>{if(grow>=1)return 1;const t=Math.min(1,Math.max(0,(grow*2.2-i*.4)/1.3))-1;return 1+2.2*t*t*t+1.2*t*t;};
+ const bend=[0,0,0],wateredAt=[null,null,null];
+ const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+ let swayFrame=null;
+ function sway(now){
+  let active=false;
+  for(let i=0;i<wateredAt.length;i++){
+   if(wateredAt[i]===null)continue;
+   const t=Math.max(0,Math.min(1,(now-wateredAt[i])/820));
+   bend[i]=t===1?0:Math.sin(t*Math.PI*4)*(1-t)*.21;
+   if(t===1)wateredAt[i]=null;
+   else active=true;
+  }
+  paint();
+  swayFrame=active?requestAnimationFrame(sway):null;
+ }
+ function water(i){
+  if(reducedMotion.matches)return;
+  wateredAt[i]=performance.now();
+  if(swayFrame===null)swayFrame=requestAnimationFrame(sway);
+ }
+ // Tray i starts .8 s after the one before and overshoots a little before settling (all done within the 2.6 s reward).
+ const stage=i=>{if(grow>=1)return 1;const t=Math.min(1,Math.max(0,(grow*2.2-i*.8)/.6))-1;return 1+2.2*t*t*t+1.2*t*t;};
+ let planted=[],grouped=[],flowerbed=[],flowerColor={leaf:'#6f9a55',flower:'#fff'};
+ function syncBeds(){
+  planted=[];grouped=[];flowerbed=[];
+  work[0]?.cells.forEach((on,i)=>{if(on)planted.push([Math.floor(i/9),i%9]);});
+  if(work[1])for(let r=0;r<3;r++)for(let k=0;k<16;k++)grouped.push([r,k]);
+  if(work[3])for(let r=0;r<14;r++)for(let k=0;k<23;k++)flowerbed.push([r,k]);
+  flowerColor={leaf:'#6f9a55',flower:COLORS[work[3]?.color]?.[1]||'#fff'};
+  finishedSign.visible=!!work[3];label.visible=!finishedSign.visible;
+  stick.visible=!!work[1];strings.visible=!!work[3];
+ }
  function paint(){
-  const w0=work[0]?.cells||[],c1=[];w0.forEach((on,i)=>{if(on)c1.push([Math.floor(i/9),i%9]);});
-  s1.set(work[0]?c1:[],()=>LEAF,stage(0));
-  const c2=[];if(work[1])for(let r=0;r<3;r++)for(let k=0;k<16;k++)c2.push([r,k]);s2.set(c2,(r,k)=>k<10?TEN:SIX,stage(1));stick.visible=!!work[1];
-  const c3=[];if(work[3])for(let r=0;r<14;r++)for(let k=0;k<23;k++)c3.push([r,k]);
-  const flower=COLORS[work[3]?.color]?.[1]||'#fff';s3.set(c3,()=>({leaf:'#6f9a55',flower}),stage(2));strings.visible=!!work[3];
+  s1.set(planted,()=>LEAF,stage(0),bend[0]);
+  s2.set(grouped,(r,k)=>k<10?TEN:SIX,stage(1),bend[1]);
+  s3.set(flowerbed,()=>flowerColor,stage(2),bend[2]);
   // The reward glow brightens while things grow, then settles to a faint light that still marks the child's trays.
+  sun.userData.set(!work[0],1);basket.visible=!work[0];
   [work[0],work[1],work[3]].forEach((w,i)=>{const g=Math.min(1,stage(i));glows[i].userData.set(!!w,.55+.45*Math.sin(g*Math.PI));});
  }
  function tick(now){grow=Math.min(1,(now-start)/2200);paint();if(grow<1)requestAnimationFrame(tick);}
  paint();
  return {
   // Called whenever the saved work changes; animate grows everything from the soil.
-  update(next,animate){work=next.slice();if(animate){start=performance.now();grow=0;requestAnimationFrame(tick);}else{grow=1;paint();}},
+  update(next,animate){work=next.slice();syncBeds();if(animate){start=performance.now();grow=0;requestAnimationFrame(tick);}else{grow=1;paint();}},
   reveal(){start=performance.now();grow=0;requestAnimationFrame(tick);},
+  careSites(){return trays.map(([tray,id,label])=>({id,label,point:tray.localToWorld(new T.Vector3(0,.44,0))}));},
+  showCare(checked,hit){
+   trays.forEach(([tray,id],i)=>{
+    const wet=checked.has(id);
+    tray.userData.soil.material.color.set(wet?'#a1bdba':'#ffffff');
+    tray.userData.wetMark.visible=wet;
+    if(hit===id)water(i);
+   });
+  },
   root,
   // Reward camera: centred on the trays and the big bed, close enough that they fill the view.
   focus:{x:root.position.x+.2,z:root.position.z-1.6,zoom:2.45,portraitZoom:2.75}

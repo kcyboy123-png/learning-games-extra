@@ -46,10 +46,10 @@ export function baseline(){
  for(const type of ['dokdoFlag','dokdoSedum','dokdoFlower']){const q=gardenSites.find(([x,y])=>!canBuild(d,type,x,y));if(q)d.buildings.push({id:d.nextId++,type,x:q[0],y:q[1],opts:[],progress:1,starter:false,completedAt:0});}
  return {main:s,mist:d};
 }
-export function createScene(canvas,onArrive){
+export function createScene(canvas,onArrive,{makeStrollRoute=strollRouter}={}){
  const dialog=document.getElementById('dialog'),stickKnob=document.getElementById('stickKnob');
  const maps=baseline(),canStand=meadowFloor(maps.main),world=new World(canvas),scenery=createIslandScenery(world);scenery.setHarborReady(true,true);scenery.boat.scale.setScalar(.72);scenery.loadFerry();
- const stroll=strollRouter(canStand);let clickRoute=[],stalled=0;
+ const stroll=makeStrollRoute(canStand);let clickRoute=[],stalled=0;
  let carriedLook='',currentStamp,parcelRibbon,parcelStamp;
  function setParcelLook(look){
   if(look.dims){const {x,y,z}=look.dims,m=Math.max(x,y,z);world.player.carry.scale.set(x/m*1.15,y/m,z/m*1.92);world.player.carry.userData.dimensions={x,y,z};}

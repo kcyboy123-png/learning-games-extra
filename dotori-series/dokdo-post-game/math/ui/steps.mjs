@@ -68,6 +68,12 @@ const RENDERERS = {
       fig.append(svg('text', {x: x - 26, y: 6, class: 'label', 'text-anchor': 'middle', text: `${h}cm`}));
       fig.append(svg('text', {x: 0, y: y + h * s + 24, class: 'label', 'text-anchor': 'middle', text: ctx.postal?`${w}cm`: `${FACE_LABEL[answer.face]}: 네 각이 모두 직각`}));
       if(ctx.postal)fig.append(svg('text',{x:-x+26,y:6,class:'label','text-anchor':'middle',text:`${h}cm`}));
+      if(ctx.postal){
+        const ruler=svg('g',{class:'paper-unit-ticks','aria-hidden':'true',stroke:'#4e664e','stroke-width':2.5,'pointer-events':'none'});
+        for(let i=1;i<w;i++)ruler.append(svg('path',{d:`M${x+i*s} ${y}v8`}));
+        for(let i=1;i<h;i++)ruler.append(svg('path',{d:`M${x} ${y+i*s}h8`}));
+        fig.append(ruler);
+      }
       panel.append(node('h3', {text: ctx.postal?`${FACE_LABEL[answer.face]}에서 떼어 낸 종이`:'② 이 면은 어떤 모양인가요?'}), fig, node('p', {class: 'note', text: ctx.postal?'하나만 골라요':'맞는 이름을 모두 눌러요. 두 개를 고를 수도 있어요.'}), node('div', {class: 'shape-answers row'}, [bRect, bSquare]));
     }
     if(ctx.postal){el.classList.add('one-choice-face','parcel-face');view.state.peeled=answer.face;view.redraw();}
@@ -76,7 +82,10 @@ const RENDERERS = {
     return {el, tools: [rotateTools], getAnswer: () => ({face: answer.face, shapes: answer.shapes.slice()}),
       ready:()=>Boolean(answer.face&&answer.shapes.length),
       restore(a) { answer.face=a.face||(ctx.postal?'front':null); answer.shapes=ctx.postal&&a.shapes?.length?(a.shapes.includes('square')?['rect','square']:['rect']):[...(a.shapes||[])];view.state.peeled=answer.face;view.redraw(); drawPanel();ctx.onGuide?.(answer.shapes.length?'selected':answer.face?'shape':'face'); },
-      markWrong(result) { for (const id of result.wrong || []) (id === 'rect' ? bRect : bSquare).classList.add('wrong'); }};
+      markWrong(result) {
+        if(ctx.postal)panel.classList.add('measure-again');
+        for (const id of result.wrong || []) (id === 'rect' ? bRect : bSquare).classList.add('wrong');
+      }};
   },
 
   // ---- 입체 분류(배송대 올리기 / 정육면체 표시) ----

@@ -1,0 +1,101 @@
+/* A warm picture frame keeps the resident and the object visible together. */
+#stage:has(.request-art:not([hidden])) {
+  background: radial-gradient(ellipse at 46% 55%, #78654d, #252d3c 72%);
+  border: 1px solid #b68d58;
+  box-shadow: inset 0 0 0 5px #222b3c, inset 0 0 0 6px #765f485e;
+}
+#stage .request-art:not([hidden]) {
+  inset: 7px;
+  width: calc(100% - 14px);
+  height: calc(100% - 14px);
+  border-radius: 11px;
+  background: radial-gradient(ellipse at 50% 52%,#6a5745,#242e40 72%);
+  filter: saturate(1.09) contrast(1.04);
+}
+.request-lead .talk {
+  border: 1px solid #997449;
+  background: linear-gradient(135deg,#fff4dc,#ead5af);
+  color: #3d2b23;
+  box-shadow: 0 3px 0 #090e2080;
+}
+.request-lead .who {
+  background: #7b5636;
+  color: #fff5e4;
+}
+.request-lead .btn.primary { width: 100%; }
+@media (orientation: landscape) {
+  #stage:has(.request-art:not([hidden])) {
+    align-self: center;
+    min-height: 0;
+    aspect-ratio: 1.48;
+  }
+}
+
+#teaRequest .request-art, .knot-request-art {
+  border: 2px solid #bd965f;
+  box-shadow: 0 4px 0 #593c294a, 0 10px 22px #18253535;
+  filter: saturate(1.08) contrast(1.04);
+}
+#teaRequest #startTea { min-width: min(100%, 220px); min-height: 49px; }
+
+/* Keep the hit boxes and material outlines in the existing controls. */
+.tray:has(.cloth) {
+  background: repeating-linear-gradient(0deg,#0000 0 17px,#51302032 18px 19px),
+    linear-gradient(135deg,#83603f,#4e342b);
+  box-shadow: inset 0 0 0 1px #bf9668;
+}
+.tray .cloth {
+  background-image: repeating-linear-gradient(0deg,#fff2db42 0 1px,transparent 1px 3px),
+    repeating-linear-gradient(90deg,#5941282e 0 1px,transparent 1px 4px),
+    linear-gradient(154deg,#fff9e95e,transparent 68%,#3c2a282b);
+}
+.tray .cloth::before { border-color: #4d342e8c; }
+.tray .cloth::after {
+  content: "";
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  width: 14px;
+  height: 10px;
+  background: linear-gradient(140deg,#fff9de99,#65534441);
+  clip-path: polygon(100% 0,100% 100%,0 100%);
+  pointer-events: none;
+}
+.work-grid .cell:is(.h1,.h2,.h3) {
+  background-image: repeating-linear-gradient(171deg,#89532233 0 1px,transparent 1px 5px),
+    linear-gradient(150deg,#fff6d184,transparent 60%,#73522944);
+  border-color: #90613d;
+  box-shadow: inset 0 2px #fff0bc, inset 0 -4px #875a3c66;
+}
+
+/* Match the tool and target cues without marking a solution. */
+.views-build .palette[data-drag]:active {
+  cursor: grabbing;
+  outline: 2px solid #ffcf85;
+  outline-offset: 2px;
+}
+.views-build .work-grid .cell:not(.h1,.h2,.h3) { border-style: dashed; }
+.views-build .work-grid .cell:focus-visible {
+  outline: 3px solid #fff2b9;
+  outline-offset: 1px;
+}
+.tray .cloth.drag-source {
+  opacity: .48;
+  outline-color: #fff1c5;
+}
+.slot:not(.full).drop-over {
+  outline: 3px dashed #ffdf92;
+  outline-offset: -5px;
+  box-shadow: inset 0 0 0 1px #ffdf92;
+}
+.measure-sample #scissorsHandle { filter: drop-shadow(0 2px 4px #b2763980); }
+.measure-sample #scissorsHandle:focus-visible { filter: drop-shadow(0 2px 7px #b27639bb); }
+#pourKettle:enabled {
+  cursor: grab;
+  filter: drop-shadow(0 2px 3px #326e634f);
+}
+#pourKettle:enabled:active { cursor: grabbing; }
+.cup.next {
+  outline-color: #28746b;
+  box-shadow: 0 4px 0 #84513134, 0 0 0 4px #579c8f44;
+}

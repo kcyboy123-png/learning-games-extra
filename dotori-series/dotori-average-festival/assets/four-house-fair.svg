@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 54">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#f4ddd0"/><stop offset="1" stop-color="#fff1c6"/></linearGradient>
+    <g id="house"><path d="M-15 1v19h30V1" fill="#fff0c9" stroke="#927856"/><path d="m-20 3 15-15q5-5 10 0L20 3z" fill="currentColor" stroke="#705f4a"/><path d="M-3 20v-8a4 4 0 0 1 8 0v8" fill="#ae8059"/><rect x="-10" y="7" width="4" height="5" rx="1" fill="#dfab50"/></g>
+  </defs>
+  <rect width="300" height="54" rx="9" fill="url(#sky)"/>
+  <circle cx="257" cy="13" r="8" fill="#fff0b6"/>
+  <path d="M0 32Q37 9 83 28T166 24T242 23T300 25V54H0" fill="#b0be92"/>
+  <path d="M0 40Q66 25 127 36T236 30T300 34V54H0" fill="#809878"/>
+  <g transform="translate(37 26)" color="#b37458"><use href="#house"/></g><g transform="translate(112 24)" color="#627e74"><use href="#house"/></g>
+  <g transform="translate(185 27)" color="#ad8261"><use href="#house"/></g><g transform="translate(261 26)" color="#637d72"><use href="#house"/></g>
+  <path d="M0 3Q75 19 150 5Q225 19 300 3" fill="none" stroke="#806d59"/>
+  <g fill="#cf806d"><path d="m60 11 8 1-5 6z"/><path d="m211 11 8 1-5 6z"/></g>
+  <g fill="#e8bb60"><path d="m80 12 8-1-3 7z"/><path d="m230 12 8-1-3 7z"/></g>
+</svg>

@@ -6,34 +6,73 @@
 <style>
   :root{color-scheme:light;font:16px "Malgun Gothic",sans-serif;color:#2e4536;background:#e0e8d3}
   *{box-sizing:border-box}
-  body{min-height:100vh;margin:0;padding:16px;display:grid;place-items:center;background:radial-gradient(ellipse at top left,#fff6de,transparent 65%)}
-  main{width:min(680px,100%);min-width:0;padding:clamp(12px,2vw,20px);border:1px solid #b0bb9b;border-radius:22px;background:#f7f1e1;box-shadow:0 8px 24px #384b3326}
-  h1{margin:0;font-size:1.3rem}
+  body{min-height:100vh;margin:0;padding:16px;display:grid;place-items:center;background:
+    radial-gradient(ellipse at 50% 0%,#fff0c882,transparent 55%),
+    linear-gradient(180deg,transparent 59%,#d0a773 59%,#f1c58d 59.7%,#99623e 60.7%,transparent 63%),
+    repeating-linear-gradient(0deg,#98623d00 0 12px,#71422924 13px 14px,#f4ce9320 15px 24px) bottom/100% 39% no-repeat,
+    linear-gradient(160deg,#d3a676,#a26a45) bottom/100% 39% no-repeat,
+    linear-gradient(#fff5dd52,#506a5d65),
+    repeating-linear-gradient(90deg,#f6edce00 0 88px,#f6edce8c 89px 91px),
+    repeating-linear-gradient(0deg,#a0b9a6 0 42px,#dce0c5 43px 45px)}
+  main{width:min(748px,100%);min-width:0;padding:clamp(12px,2vw,20px);border:2px solid #ead4a4;border-radius:22px;background:#f7f1e1;box-shadow:0 6px 0 #704b31b3,0 15px 30px #3b27164f}
+  main:has(#teaRequest:not([hidden])){max-width:540px}
+  #teaRequest{text-align:center;padding:12px 0 0;background:none;border:0}
+  #teaRequest img{display:block;width:min(100%,470px,64vh);height:auto;margin:auto;border-radius:12px}
+  #startTea{background:#42694f;color:#fffaf0;font-weight:700}
+  h1{margin:0;font-size:clamp(1.35rem,3.2vw,1.85rem);color:#fff6de;letter-spacing:-.03em}
+  .window{display:flex;align-items:center;gap:14px;padding:14px 18px;border:3px solid #95613d;border-radius:15px 15px 9px 9px;background:linear-gradient(145deg,#34535b,#293d4e);box-shadow:inset 0 0 0 2px #f3ceb14d}
+  .window::before{content:"";flex:0 0 44px;height:44px;border:2px solid #ffe3b4;border-radius:24px 24px 10px 10px;background:radial-gradient(circle at 68% 26%,#ffecb8 0 10%,transparent 12%),linear-gradient(156deg,transparent 48%,#537570 49%,#b6d3bf 68%,#eaf3de 69%),#4d6d76}
   #orderTitle{padding:6px 12px;border:1px solid #d7c4a1;border-radius:8px;color:#4b3326;background:#fbf5e6;box-shadow:0 2px 6px #3d2b1f1f;font-weight:700}
   #guide{padding:12px;border-radius:10px;background:#e6ead6;min-height:3rem}
   .stage{display:grid;grid-template-columns:140px minmax(0,1fr);gap:12px;padding:8px;border:1px solid #a27449;border-radius:15px;background:linear-gradient(#d8b68a,#b98d5c);box-shadow:inset 0 2px 10px #fff4e059}
-  section{min-width:0;padding:12px;border:1px solid #d8c9a9;border-radius:12px;background:#fffaf0}
+  .stage[hidden]{display:none}
+  .stage.first-flow{position:relative}
+  section{min-width:0;padding:16px 12px;border:1px solid #d8c9a9;border-radius:12px;background:#fffaf0}
   .pot-panel{text-align:center}
-  .pot{margin:10px auto;width:min(90px,100%);height:100px;border:3px solid #718f83;border-radius:12px 12px 20px 20px;position:relative;overflow:hidden;background:#ecf2e9}
-  #fill{position:absolute;inset:auto 0 0;background:linear-gradient(#f6c667,#e89b3c);transition:height .2s}
-  #cups{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:10px 0}
-  .cup{display:grid;place-items:end center;padding:5px 0;height:60px;border:2px dashed #82947d;border-radius:5px 5px 10px 10px;font-size:.82rem;text-align:center;background:#f6f7ec}
-  .cup.full{background:linear-gradient(transparent 10%,#f6c667 10%,#e89b3c);border-style:solid;color:#291707}
+  .kettle{display:block;position:relative;width:108px;max-width:100%;margin:14px auto 8px;padding:0;border:0;background:none}
+  .kettle:enabled:focus-visible{outline:3px solid #8a622f;outline-offset:4px}
+  .kettle:disabled{opacity:1}
+  .kettle{touch-action:none;user-select:none}
+  .kettle.tilting{rotate:12deg;transform-origin:60% 75%}
+  @media(prefers-reduced-motion:reduce){.kettle.tilting{rotate:none}}
+  .kettle::before,.kettle::after{content:"";position:absolute;pointer-events:none}
+  .kettle::before{right:-4%;top:26%;width:32%;height:35%;background:linear-gradient(164deg,#254d46 0 15%,#a4cdb8 16% 29%,#5f9785 36%,#2c5b53 92%);clip-path:polygon(0 49%,29% 48%,73% 0,100% 9%,75% 67%,45% 95%,0 100%)}
+  .kettle::after{left:-3%;top:26%;width:29%;height:41%;border:6px solid #4c8171;border-right:0;border-radius:65% 0 0 58%;box-shadow:inset 2px 1px 0 #a0c7b4}
+  @media(min-width:501px) and (prefers-reduced-motion:no-preference){
+    .stage.first-flow::after{content:"";position:absolute;left:126px;top:64px;width:56px;height:16px;border-top:4px solid #bb8043;border-radius:50%;transform:rotate(-13deg);transform-origin:left;animation:pour-flow .32s ease-out both;pointer-events:none}
+  }
+  @keyframes pour-flow{0%{scale:.1 1;opacity:0}30%{scale:1;opacity:1}75%{opacity:1}100%{opacity:0}}
+  .pot{display:block;margin:auto;width:74%;height:112px;border:2px solid #345f54;border-radius:43% 43% 47% 47% / 39% 39% 58% 58%;position:relative;background:radial-gradient(ellipse at 28% 18%,#acccab,#6da28b 42%,#467b6d 74%,#315b51);box-shadow:inset 2px 4px 5px #d4e9c77a, inset -4px -5px 9px #254c4a78,0 5px 0 #62513927}
+  .pot-lid{position:absolute;z-index:1;inset:0 28% auto;height:16%;border:1px solid #3a695c;border-radius:50%;background:linear-gradient(#a2c7af,#5e9280);pointer-events:none}
+  .pot-lid::before{content:"";position:absolute;bottom:55%;left:calc(50% - 6px);width:12px;height:12px;border-radius:50%;background:radial-gradient(at 33% 22%,#fff3cc,#d6ae67)}
+  .pot-window{position:absolute;inset:22% 27% 16%;border:2px solid #35594e;border-radius:12px;overflow:hidden;background:#deead8;box-shadow:0 1px 2px #e0eec490}
+  #fill{position:absolute;inset:auto 0 0;border-top:2px solid #ffe6a5;background:linear-gradient(100deg,#de8f42,#f1b55f 55%,#cc7530);transition:height .2s}
+  #fill[style="height: 0%;"]{border-top:0}
+  #cups{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(5px,1.25vw,10px);margin:14px 0}
+  .cup{position:relative;display:grid;place-items:end center;padding:6px 0;height:60px;border:2px solid #b39b77;border-radius:18% 18% 37% 37% / 12% 12% 34% 34%;font-size:.82rem;font-weight:700;text-align:center;background:linear-gradient(100deg,#e1cfae,#fff9e9 40%,#ceb58d);box-shadow:0 3px 0 #674d3129}
+  .cup::before{content:"";position:absolute;inset:4px 5px auto;height:14%;border:1px solid #b99d72;border-radius:50%;background:#eedfc2;pointer-events:none}
+  .cup.next{outline:2px dashed #326454;outline-offset:2px;border-color:#326454}
+  .cup.full{background:linear-gradient(#fdf0d1 11%,#ecc483 12%,#de9b50 18%,#f5ca85 80%);border-color:#926025;color:#432b15}
+  .cup.full::before{background:#b77434;border-color:#a5662d}
   .cup.just-poured{animation:cup-land .26s ease-out}
+  .cup.first-pour::after{content:"";position:absolute;inset:16% 9% auto;height:14%;border:2px solid #fff0b1;border-radius:50%;animation:tea-ripple .32s ease-out both;pointer-events:none}
+  @keyframes tea-ripple{from{transform:scale(.3);opacity:1}to{transform:scale(1);opacity:0}}
   @keyframes cup-land{0%{transform:translateY(-6px);opacity:.65}65%{transform:translateY(2px)}100%{transform:none;opacity:1}}
-  .pot.has-remainder{border-color:#f6c667}
+  .pot.has-remainder,.pot.has-remainder .pot-window{border-color:#f6c667}
   @media(prefers-reduced-motion:no-preference){
     .stage.remainder-ready section[aria-label="탁자"]{animation:answer-outline .38s ease-out}
     .stage.remainder-ready .pot-panel{animation:answer-outline .38s .38s ease-out}
   }
   @keyframes answer-outline{50%{box-shadow:inset 0 0 0 3px #708650}}
-  @media(prefers-reduced-motion:reduce){.cup.just-poured{animation:none}#fill{transition:none}}
+  @media(prefers-reduced-motion:reduce){.cup.just-poured{animation:none}.cup.first-pour::after{content:none}#fill{transition:none}}
   #check:not([hidden]),footer{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
   input,button{font:inherit;min-height:46px;border:1px solid #899c82;border-radius:10px}
   input{width:4.5rem;padding:4px 6px}
   button{padding:6px 12px;background:#fffbef;color:#2e4536;touch-action:manipulation;cursor:pointer}
   button:disabled{opacity:.55;cursor:default}
-  #act{background:#42694f;color:#fffaf0;font-weight:bold;flex:1}
+  #act{background:#42694f;color:#fffaf0;font-weight:bold;flex:1;min-height:49px;box-shadow:0 3px 0 #2e4d38}
+  #act:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #2e4d38}
+  main:has(#orderResults:not([hidden])) #returnBtn:not([hidden]){order:-1;flex:1;min-height:49px;background:#42694f;color:#fffaf0;font-weight:700}
   footer{margin-top:12px}
   #orderResults{margin-top:12px;font-variant-numeric:tabular-nums}
   #orderResults table{width:100%;border-collapse:collapse;text-align:center}
@@ -41,15 +80,38 @@
   #orderResults caption{margin-bottom:4px}
   #orderResults :is(th,td){padding:5px 3px;border-bottom:1px solid #e3d6be}
   #orderResults td{white-space:nowrap}
+  .served-preview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 14px}
+  .served-tray{padding:12px 8px;border-radius:12px;border:1px solid #bca178;background:#f4e6c7;text-align:center;color:#483626}
+  .served-tray + .served-tray{background:#e7efe2;border-color:#8ca689}
+  .served-cups{display:flex;justify-content:center;gap:clamp(3px,1vw,8px);margin-top:9px}
+  .served-cups i{display:block;width:22px;max-width:13%;height:23px;border:2px solid #789d88;border-radius:4px 4px 8px 8px;background:linear-gradient(#f9e8c2 18%,#ce8b48 20%,#e6b56b)}
+  .remaining-note{display:block;text-align:center;color:#493522;background:#f9edc8;border-radius:8px;padding:8px;margin:0 0 12px}
   @media(max-width:500px){.stage{grid-template-columns:1fr}.pot{height:72px}#act{flex-basis:100%}}
+  @media(min-width:540px) and (orientation:portrait){body{place-items:start center;padding-top:clamp(46px,10vh,104px)}main{padding:22px}.cup{height:72px}}
+  .pot-panel { background: radial-gradient(ellipse at 50% 84%,#dbb38377,transparent 56%),#f9eed9 }
+  .pot { box-shadow: inset 4px 5px 7px #ecffe27a, inset -6px -6px 13px #244944a8,0 6px 2px #5a423b35 }
+  .cup:not(.full) { background: linear-gradient(104deg,#b1c7ac,#fbfff0 45%,#99bba6) }
+  .cup:not(.full)::before { background: radial-gradient(ellipse,#a4b89a,#f9f2de 78%);border-color:#8ea78c }
+  .cup.next { box-shadow: 0 4px 0 #84513134,0 0 0 4px #ffdf997f; border-top-color:#206b58; background-color:#e8f4df }
 </style>
+<link rel="stylesheet" href="../harbor-workbench.css">
 <main>
-  <h1>동동이의 첫눈 찻집</h1>
+  <header class="window"><h1>동동이의 첫눈 찻집</h1></header>
+  <section id="teaRequest" aria-label="동동이의 부탁" hidden>
+    <img class="request-art" src="./dongdong-request-harbor.webp" width="1050" height="700"
+      alt="동동이가 빈 찻잔 위로 주전자를 기울이고 있어요.">
+    <p>주전자를 잔 쪽으로 끌어 따뜻한 차를 따라 줄래?</p>
+    <button id="startTea" type="button">찻자리 열기</button>
+  </section>
+  <div id="teaWork">
   <p id="orderTitle"></p><p id="guide" role="status"></p>
   <div class="stage" id="stage">
     <section class="pot-panel" aria-label="주전자">
       주전자
-      <div class="pot" aria-hidden="true"><div id="fill"></div></div>
+      <button class="kettle" id="pourKettle" type="button" aria-label="주전자로 차 따르기">
+        <span class="pot-lid" aria-hidden="true"></span>
+        <span class="pot"><span class="pot-window"><span id="fill"></span></span></span>
+      </button>
       <strong id="volume"></strong>
     </section>
     <section aria-label="탁자">
@@ -62,6 +124,8 @@
     </section>
   </div>
   <section id="orderResults" hidden>
+    <div class="served-preview" id="servedPreview"></div>
+    <strong class="remaining-note" id="remainingNote"></strong>
     <table>
       <caption>두 주문 비교</caption>
       <thead><tr><th scope="col">주문</th><th scope="col">처음 양</th><th scope="col">한 잔 분량</th><th scope="col">잔 수</th><th scope="col">주전자에 남은 양</th></tr></thead>
@@ -74,6 +138,7 @@
     <button id="openPractice" type="button" data-practice-page="tea" hidden>차 따르기 더 연습하기</button><button id="returnBtn" type="button" hidden>마을로 돌아가기</button>
     <button id="reset" type="button">처음부터</button>
   </footer>
+  </div>
 </main>
 <script>
   const KEY = 'bandi_starlight_r4_dongdong_teahouse_sample_v1';
@@ -88,6 +153,11 @@
     formatLiters(total, decimals) + '</td><td>' + formatLiters(cup, decimals) +
     '</td><td>' + max + '잔</td><td>' + formatLiters(total - max * cup, decimals) + '</td></tr>'
   ).join('');
+  $('servedPreview').innerHTML = orders.map(({max},index)=>
+    `<div class="served-tray"><strong>${index===0?'첫 주문':'두 번째 주문'} · ${max}잔</strong><div class="served-cups" aria-hidden="true">${'<i></i>'.repeat(max)}</div></div>`
+  ).join('');
+  const lastOrder=orders.at(-1);
+  $('remainingNote').textContent='주전자에 남은 차 · '+formatLiters(lastOrder.total-lastOrder.max*lastOrder.cup,lastOrder.decimals);
   const fresh = () => ({v: 2, step: 0, orders: orders.map(() => ({cups: 0, handled: false}))});
   const valid = (value, max) => value && Number.isInteger(value.cups) &&
     value.cups >= 0 && value.cups <= max && typeof value.handled === 'boolean' &&
@@ -115,6 +185,15 @@
   const REWARD_KEY = MISSION_ID + ':served-v1';
   const hasVillage = window.parent !== window && /^https?:$/.test(location.protocol);
   $('returnBtn').hidden = !hasVillage;
+  const showRequest = hasVillage && new URLSearchParams(location.search).has('first-request')
+    && state.step === 0 && state.orders.every(order => order.cups === 0 && !order.handled);
+  $('teaRequest').hidden = !showRequest;
+  $('teaWork').hidden = showRequest;
+  $('startTea').onclick = () => {
+    $('teaRequest').hidden = true;
+    $('teaWork').hidden = false;
+    $('pourKettle').focus({preventScroll:true});
+  };
 
   function postToVillage(type, details) {
     if (!hasVillage) return;
@@ -151,14 +230,16 @@
     const hasRemainder = order.total % order.cup > 0;
     $('stage').classList.toggle('remainder-ready',pouredIndex>=0 && full && hasRemainder);
     const first = state.step === 0;
+    const firstPour=first && pouredIndex===0;
+    $('stage').classList.toggle('first-flow',firstPour);
     $('orderTitle').textContent = (first ? '첫 주문' : '두 번째 주문') + ' · ' + format(order.total);
     $('cupLabel').textContent = '한 잔에 ' + format(order.cup);
     $('volume').textContent = format(remaining);
     $('fill').style.height = remaining / order.total * 100 + '%';
-    $('fill').parentElement.classList.toggle('has-remainder', full && hasRemainder);
+    $('fill').closest('.pot').classList.toggle('has-remainder', full && hasRemainder);
     $('cups').style.gridTemplateColumns = 'repeat(' + order.max + ', minmax(0,1fr))';
     $('cups').innerHTML = Array.from({length: order.max}, (_, i) =>
-      `<div class="cup${i < current.cups ? ' full' : ''}${i === pouredIndex ? ' just-poured' : ''}">${i < current.cups ? format(order.cup) : (i + 1) + '잔'}</div>`
+      `<div class="cup${i < current.cups ? ' full' : ''}${i === current.cups ? ' next' : ''}${i === pouredIndex ? ' just-poured' : ''}${firstPour && i===0 ? ' first-pour' : ''}">${i < current.cups ? format(order.cup) : (i + 1) + '잔'}</div>`
     ).join('');
     $('check').hidden = !full;
     $('remainingField').hidden = !hasRemainder;
@@ -169,13 +250,20 @@
       $('inRem').value = hasRemainder ? (remaining / 100).toFixed(order.decimals) : '';
     }
     const allCleared = state.orders.every(order => order.handled);
+    $('stage').hidden = allCleared;
+    $('orderTitle').hidden = allCleared;
     $('orderResults').hidden = !allCleared;
     $('openPractice').hidden = !allCleared;
+    $('returnBtn').textContent = allCleared ? '마을 찻자리 보러 가기' : '마을로 돌아가기';
+    $('act').hidden = allCleared;
     $('act').disabled = allCleared;
+    $('pourKettle').disabled = full || current.handled;
+    $('pourKettle').setAttribute('aria-label','주전자로 '+format(order.cup)+' 따르기');
     $('act').textContent = allCleared ? '손님에게 내기 완료' : current.handled ? (first ? '다음 주문' : '첫 주문 이어하기') :
       full ? '확인하고 내기' : format(order.cup) + ' 따르기';
-    $('guide').textContent = message || (allCleared ? '한 잔보다 적으면 주전자에 남겨요.' : current.handled ? (!first ? '두 번째 주문은 완료했어요. 첫 주문을 이어서 해요.' : '동동이가 손님에게 차를 내주었어요.') :
-      full ? (hasRemainder ? '완성 잔 수와 남은 차를 적어요.' : '완성 잔 수를 적어요.') : '손님에게 낼 차를 한 잔씩 따라요.');
+    $('guide').textContent = message || (allCleared ? '내가 따른 차를 마을 찻자리에 차렸어요!' : current.handled ? (!first ? '두 번째 주문은 완료했어요. 첫 주문을 이어서 해요.' : '동동이가 손님에게 차를 내주었어요.') :
+      full ? (hasRemainder ? '완성 잔 수와 남은 차를 적어요.' : '완성 잔 수를 적어요.') :
+      first && current.cups === 0 ? '주전자를 누르거나 잔 쪽으로 끌어 봐요.' : '표시된 빈 잔에 차를 따라요.');
     $('undo').disabled = current.cups === 0 && !state.orders[1 - state.step].handled;
     $('reset').disabled = !state.orders.some(order => order.cups > 0);
   }
@@ -185,6 +273,59 @@
     try { localStorage.setItem(KEY, JSON.stringify(state)); }
     catch { message = '이 기기에서 진행을 저장할 수 없어요.'; }
     render(message, pouredIndex);
+  }
+  const kettle = $('pourKettle');
+  let kettleDrag = null;
+  let suppressKettleClick = false;
+  kettle.addEventListener('pointerdown',event=>{
+    if(!event.isPrimary || event.button!==0) return;
+    suppressKettleClick = false;
+    kettleDrag = {id:event.pointerId,x:event.clientX};
+    kettle.setPointerCapture(event.pointerId);
+  });
+  kettle.addEventListener('pointermove',event=>{
+    if(kettleDrag?.id===event.pointerId) {
+      kettle.classList.toggle('tilting',event.clientX-kettleDrag.x>=12);
+    }
+  });
+  kettle.addEventListener('pointerup',event=>{
+    if(kettleDrag?.id!==event.pointerId) return;
+    const distance = event.clientX-kettleDrag.x;
+    suppressKettleClick = Math.abs(distance)>=12;
+    stopKettleDrag();
+    if(distance>=24) $('act').click();
+  });
+  function stopKettleDrag() {
+    kettleDrag = null;
+    kettle.classList.remove('tilting');
+  }
+  kettle.addEventListener('lostpointercapture',stopKettleDrag);
+  kettle.addEventListener('click',event=>{
+    if(suppressKettleClick && event.detail!==0) return;
+    $('act').click();
+  });
+  for(const id of ['act','undo']){
+    const button=$(id);
+    let touchStart=null;
+    let skipNativeClick=false;
+    // A touch immediately after a captured kettle drag may not emit a click.
+    button.addEventListener('pointerdown',event=>{
+      skipNativeClick=false;
+      if(event.pointerType==='touch' && !kettle.disabled) {
+        touchStart={id:event.pointerId,x:event.clientX,y:event.clientY};
+      }
+    });
+    button.addEventListener('pointercancel',()=>{touchStart=null;});
+    button.addEventListener('pointerup',event=>{
+      const start=touchStart;
+      touchStart=null;
+      if(start?.id!==event.pointerId || Math.hypot(event.clientX-start.x,event.clientY-start.y)>=12) return;
+      skipNativeClick=true;
+      button.click();
+    });
+    button.addEventListener('click',event=>{
+      if(skipNativeClick && event.detail!==0) event.stopImmediatePropagation();
+    },true);
   }
 
   function clearAnswers() {

@@ -1,5 +1,5 @@
 import {button} from '../dotori-choroki-claude/choroki.mjs';
-import {createShadeClothVillageHost, extractOverlapKeys, isValidShadeClothCompletion} from './shade-cloth-village-host.mjs';
+import {createShadeClothVillageHost, extractOverlapKeys, isValidShadeClothCompletion, readSourceState} from './shade-cloth-village-host.mjs';
 
 const activityUrl = new URL('./shade-cloth.html', import.meta.url).href;
 
@@ -9,14 +9,31 @@ function openCloth({stage,saved,keep,done}) {
   done('강가에서 그림을 살펴봐요.');
   return;
  }
- const open = button('햇빛천 펼치기', () => {
+ const openLabel = () => {
+  const draft = readSourceState();
+  return draft && draft.step !== 'intro' && !draft.completed ? '이어서 하기' : '햇빛천 펼치기';
+ };
+ const open = button(openLabel(), () => {
   const overlay = document.createElement('dialog');
   overlay.setAttribute('aria-label','솔이의 햇빛천 작업대');
   overlay.style.cssText = 'width:98vw;max-width:none;height:97dvh;max-height:none;padding:4px;overflow:hidden;background:#fbf5e6';
   const mount = document.createElement('div');
   mount.style.height = 'calc(100% - 44px)';
-  const close = button('마을로 돌아가기', () => overlay.close());
-  close.style.minHeight = '44px';
+  mount.style.position = 'relative';
+  const close = button('작업대 닫기', () => { if (overlay.open) overlay.close(); });
+  close.style.cssText = 'min-height:44px;touch-action:manipulation';
+  let touchStart;
+  close.addEventListener('pointerdown', event => {
+   if (event.pointerType === 'touch' && event.isPrimary) touchStart = event;
+  });
+  close.addEventListener('pointercancel', () => { touchStart = null; });
+  close.addEventListener('pointerup', event => {
+   const start = touchStart;
+   touchStart = null;
+   if (!start || start.pointerId !== event.pointerId || !overlay.open) return;
+   if (Math.hypot(event.clientX - start.clientX, event.clientY - start.clientY) > 10) return;
+   if (close.contains(document.elementFromPoint(event.clientX, event.clientY))) overlay.close();
+  });
   const host = createShadeClothVillageHost({
    container:mount, iframeSrc:activityUrl,
    onComplete(record) {
@@ -27,7 +44,11 @@ function openCloth({stage,saved,keep,done}) {
    }
   });
   overlay.append(close,mount);
-  overlay.addEventListener('close', () => {host.cancel();overlay.remove();}, {once:true});
+  overlay.addEventListener('close', () => {
+   host.cancel();
+   overlay.remove();
+   open.textContent = openLabel();
+  }, {once:true});
   document.body.append(overlay);
   overlay.showModal();
   const frame = host.start();
@@ -68,6 +89,13 @@ function draw(result) {
    }
   }
  }
+ // Repeat the workbench's stitched corner on the finished fabric; the ground shadow stays untouched.
+ const stitchX=result.horizCols*100, stitchY=result.vertRows*100;
+ fabric.beginPath();
+ fabric.moveTo(stitchX,stitchY-21);fabric.lineTo(stitchX,stitchY);fabric.lineTo(stitchX-21,stitchY);
+ fabric.lineCap='round';fabric.lineJoin='round';
+ fabric.strokeStyle='#35473d';fabric.lineWidth=11;fabric.stroke();
+ fabric.strokeStyle='#fff4cc';fabric.lineWidth=5;fabric.stroke();
  ctx.drawImage(face,60,105,330,412);
  ctx.fillStyle = '#3e5844';
  ctx.font = 'bold 37px sans-serif';
@@ -80,6 +108,7 @@ export default {
  resident:'솔이',portrait:'../dokdo-post-game/assets/resident-3.png',home:'r3',homeName:'솔이의 집 앞',
  homeApproach:[0,1.4],
  object:'햇빛에 바랜 그림',risk:'그림 앞에 천 두 장을 겹쳐요.',
+ askImage:'../dotori-choroki-neon/suncloth-first.webp',
  objectArt:'<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="10" y="10" width="80" height="80" rx="8" fill="#eed69c"/><path d="M20 74 43 47l12 14 15-20 13 33Z" fill="#85a88a"/><circle cx="34" cy="32" r="9" fill="#fff8db"/></svg>',
  request:'그림이 햇빛에 바랬어. 천 두 장으로 그늘을 만들어 줄래?',chorokiLine:'두 천이 겹치는 자리를 찾아볼게!',
  workTitle:'두 겹 그늘을 만들어요',workPlace:'햇빛천 작업대',sealButton:'그늘 완성하기',

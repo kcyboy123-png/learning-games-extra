@@ -40,6 +40,17 @@ export function createRibbonJourney({ scene, ribbonHost, onChange, storage } = {
           state.bouquet[ch] = validBouquet(older?.['ch' + ch]?.selectedBouquet);
         }
       }
+      // The workbench saves synchronously before notifying the village via postMessage.
+      // On a tab close between those events, resume from the completed bouquet.
+      const chapter = state.chapter;
+      const draft = older?.['ch' + chapter];
+      const bouquet = validBouquet(draft?.selectedBouquet);
+      if (state.island === 'village' && state.step === 'P' && chapter &&
+          !state.delivered[chapter] && draft?.tied === true && draft.completed === true && bouquet) {
+        state.bouquet[chapter] = bouquet;
+        state.ready[chapter] = true;
+        state.step = 'H';
+      }
     } catch {}
   }
 

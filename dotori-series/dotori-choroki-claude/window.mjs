@@ -31,12 +31,26 @@ const PIECES=[
 ];
 function congruenceStep(ui){
  const b=board(ui.stage,12,8,{label:'창틀의 빈 자리와 유리 조각 세 개'});
- b.el('polygon',{points:poly(SLOT),class:'slot'});b.text(2.3,.75,'빈 자리','tag');
+ b.el('rect',{x:.45,y:.94,width:3.98,height:3.1,rx:.25,fill:'#ebdfc3',stroke:'#937448','stroke-width':.09});
+ b.el('rect',{x:.35,y:4.23,width:11.3,height:3.5,rx:.27,fill:'#f1e5c8',stroke:'#c7af84','stroke-width':.08});
+ const slot=b.el('polygon',{points:poly(SLOT),class:'slot'});
+ const targetTag=b.text(2.42,.75,'빈 창틀','tag');
+ const trayTag=b.text(6,4.05,'유리 조각','tag');
  const g=b.layer(),row=make('div','papers');
  const turns=Array.isArray(ui.saved.turns)&&ui.saved.turns.length===3&&ui.saved.turns.every(Number.isInteger)?ui.saved.turns:[0,0,0];
- let pick=[0,1,2].includes(ui.saved.pick)?ui.saved.pick:null,laid=false;
+ let pick=[0,1,2].includes(ui.saved.pick)?ui.saved.pick:null;
+ let laid=pick!==null&&(ui.saved.laid===true||ui.saved.done===true);
+ const fitsSlot=()=>congruentPlaced(at(turned(PIECES[pick].shape,turns[pick]),centroid(SLOT)),SLOT);
+ const explainMiss=()=>ui.say(PIECES[pick].why||'같은 조각 같은데 방향이 달라 빨간 곳이 남아요. 돌려서 다시 포개요.');
  const right='같은 조각을 돌려서 빈 자리에 꼭 포갰어요. 모양과 크기가 같아 완전히 겹치는 두 도형은 서로 합동이에요. 겹치는 꼭짓점은 대응점이에요.';
  const draw=(verdict)=>{
+  const ready=pick!==null;
+  rotate.disabled=!ready;
+  fit.disabled=!ready;
+  targetTag.textContent=laid?(verdict==='good'?'포개기 완료':'다시 맞춰요'):ready?'② 빈 창틀을 톡':'빈 창틀';
+  trayTag.textContent=ready?'유리 조각':'① 조각을 톡';
+  slot.style.stroke=ready&&!laid?'#23664f':'';
+  slot.style.strokeWidth=ready&&!laid?'.14':'';
   g.replaceChildren();
   PIECES.forEach((p,i)=>{
    const shape=turned(p.shape,turns[i]);
@@ -47,16 +61,28 @@ function congruenceStep(ui){
  };
  const choose=i=>{pick=i;laid=false;if(saveEdit(ui,0,{pick,turns,laid:false}))return;draw();for(const [k,x] of [...row.children].entries())x.setAttribute('aria-pressed',k===i);ui.say(PIECES[i].name+' 조각을 골랐어요. 돌리거나 포개 봐요.');};
  PIECES.forEach((p,i)=>{const bt=button(p.name+' 조각',()=>choose(i));bt.setAttribute('aria-pressed',String(i===pick));row.append(bt);});
- const rotate=button('돌리기',()=>{if(pick===null){ui.say('먼저 조각을 골라요.');return;}turns[pick]=(turns[pick]+1)%4;laid=false;if(saveEdit(ui,0,{turns,laid:false}))return;draw();});
- const lay=button('포개 보기',()=>{
+ const rotate=button('돌리기',()=>{
   if(pick===null){ui.say('먼저 조각을 골라요.');return;}
-  laid=true;const fits=congruentPlaced(at(turned(PIECES[pick].shape,turns[pick]),centroid(SLOT)),SLOT);
+  turns[pick]=(turns[pick]+1)%4;laid=false;
+  if(saveEdit(ui,0,{turns,laid:false}))return;
+  draw();ui.say('빈 창틀을 눌러 다시 포개요.');
+ });
+ const place=()=>{
+  if(pick===null){ui.say('먼저 조각을 골라요.');return;}
+  laid=true;const fits=fitsSlot();
   draw(fits?'good':'bad');ui.keep({laid:true});
   if(fits){ui.done(right);return;}
-  ui.say(PIECES[pick].why||'같은 조각 같은데 방향이 달라 빨간 곳이 남아요. 돌려서 다시 포개요.');
- },true);
- ui.controls.append(row,rotate,lay);ui.say('빈 자리에 꼭 맞는 조각을 골라 포개 봐요.');draw();
- if(pick!==null&&ui.saved.done&&congruentPlaced(at(turned(PIECES[pick].shape,turns[pick]),centroid(SLOT)),SLOT)){laid=true;draw('good');ui.done(right);}
+  explainMiss();
+ };
+ slot.addEventListener('click',place);
+ const fit=button('포개 보기',place,true);
+ ui.controls.append(row,rotate,fit);
+ ui.say(pick===null?'모양이 같은 유리 조각을 골라요.':'고른 조각을 돌리거나 빈 창틀에 포개요.');
+ if(!laid){draw();return;}
+ const fits=fitsSlot();
+ draw(fits?'good':'bad');
+ if(fits&&ui.saved.done)ui.done(right);
+ if(!fits)explainMiss();
 }
 
 // --- 2 & 3. place partner points, then fold (line symmetry) or turn half way (point symmetry) ---
@@ -76,7 +102,15 @@ function pairStep(ui,{step,label,given,expect,allowed,fixed,preview,ghost,proof,
  fixed(b);
  const g=b.layer();
  let pts=Array.isArray(ui.saved.pts)&&ui.saved.pts.length===given.length?ui.saved.pts.map(p=>pt(p,12,8)):given.map(()=>null);
- let chosen=null,tested=false,misses=[],drag=null,reviewIndex=null;
+ const mismatchedPoints=()=>given.map((q,i)=>same(pts[i],expect(q))?-1:i).filter(i=>i>=0);
+ let chosen=null,tested=ui.saved.tested===true&&pts.every(Boolean);
+ let misses=tested?mismatchedPoints():[],drag=null,reviewIndex=null;
+ const explainMiss=()=>{
+  const i=misses[0];
+  ui.say(feedback
+   ?rule(i,given[i],pts[i])+' 빨간 '+(i+1)+'번 점을 옮겨요.'
+   :'벌어진 짝점 '+misses.length+'쌍. '+rule(i)+' 빨간 점을 눌러 옮겨요.');
+ };
  const nextHint=()=>{
   const next=pts.findIndex(p=>!p);
   return next<0?'모두 찍었어요. ‘'+testLabel+'’로 확인해요.':(next+1)+'번 점의 짝을 찍어요.';
@@ -135,18 +169,17 @@ function pairStep(ui,{step,label,given,expect,allowed,fixed,preview,ghost,proof,
  let voice;
  const test=button(testLabel,()=>{
   if(pts.some(p=>!p)){ui.say('짝점을 모두 찍은 뒤에 확인해요.');return;}
-  tested=true;const bad=given.map((q,i)=>same(pts[i],expect(q))?-1:i).filter(i=>i>=0);misses=bad;draw(bad,true);
+  tested=true;misses=mismatchedPoints();draw(misses,true);
+  ui.keep({tested:true});
   if(step===2){
-   const cue=bad.length?'wheel-midpoint':'wheel-finish';
+   const cue=misses.length?'wheel-midpoint':'wheel-finish';
    if(voice)voice(cue);else voice=dialogueControl(ui.controls,cue);
   }
-  if(!bad.length){ui.keep({tested:true});ui.done(right);return;}
-  const i=bad[0];
-  ui.say(feedback
-   ?rule(i,given[i],pts[i])+' 빨간 '+(i+1)+'번 점을 옮겨요.'
-   :'벌어진 짝점 '+bad.length+'쌍. '+rule(i)+' 빨간 점을 눌러 옮겨요.');
+  if(!misses.length){ui.done(right);return;}
+  explainMiss();
  },true);
  ui.controls.append(test);if(step===1)voice=dialogueControl(ui.controls,'wing-start');ui.say(pts.some(Boolean)?nextHint():start);draw();
+ if(tested&&misses.length)explainMiss();
  if(ui.saved.done&&given.every((q,i)=>same(pts[i],expect(q)))){tested=true;draw();ui.done(right);}
 }
 // Left wing, in drawing order. Points on the axis are their own partners.
@@ -206,8 +239,10 @@ function midpointGuide(b,g,[x,y],[px,py]){
    b.el('line',{x1:tx-dx,y1:ty-dy,x2:tx+dx,y2:ty+dy,stroke:aligned?'#226144':'#ac4532','stroke-width':.07,'stroke-linecap':'round'},g);
   }
  }
- b.el('circle',{cx:CENTRE[0],cy:CENTRE[1],r:.22,fill:'#fff9ea',stroke:'#473a2e','stroke-width':.065},g);
- b.el('circle',{cx:mx,cy:my,r:.12,fill:aligned?'#226144':'#b54732',stroke:'#fff9ea','stroke-width':.035},g);
+ const ink=aligned?'#226144':'#963b26';
+ b.el('circle',{cx:mx,cy:my,r:.34,fill:'none',stroke:'#fff9ea','stroke-width':.19},g);
+ b.el('circle',{cx:mx,cy:my,r:.34,fill:'none',stroke:ink,'stroke-width':.095,'data-student-midpoint':''},g);
+ b.el('circle',{cx:CENTRE[0],cy:CENTRE[1],r:.22,fill:'#473a2e',stroke:'#fff9ea','stroke-width':.075},g);
  pointCaption(b,g,[mx,my],[1.6,my<3?1.45:4.65],'중점',aligned?'#226144':'#963b26');
 }
 function pointStep(ui){
@@ -291,18 +326,35 @@ function draw(r){
   const shape=(ps,k,ox,oy,fill)=>{x.beginPath();ps.forEach(([px,py],i)=>x[i?'lineTo':'moveTo'](ox+px*k,oy+py*k));x.closePath();x.fillStyle=fill;x.fill();if(!lightOnly){x.strokeStyle='#5a3f26';x.lineWidth=5;x.stroke();}};
   for(const bl of wheel)shape(bl,22,93,10,c);
   for(const w of [WING,wing])shape(w,36,9,250,a);
-  if(!lightOnly){x.strokeStyle='#8a6a3f';x.lineWidth=10;x.strokeRect(5,5,440,620);x.beginPath();x.moveTo(5,215);x.lineTo(445,215);x.moveTo(225,215);x.lineTo(225,625);x.stroke();}
+  if(!lightOnly){
+   x.strokeStyle='#8a6a3f';x.lineWidth=10;x.strokeRect(5,5,440,620);
+   x.beginPath();x.moveTo(5,215);x.lineTo(445,215);x.moveTo(225,215);x.lineTo(225,625);x.stroke();
+   // Mark one actual pair on each pane without overlaying the projected light on the path.
+   const [wingX,wingY]=WING[3], [wingPartnerX]=r.wing[OFF.indexOf(3)];
+   const wingRow=250+wingY*36;
+   const [pinX,pinY]=GIVEN[0], [pinPartnerX,pinPartnerY]=r.wheel[0];
+   x.lineCap='round';x.lineJoin='round';x.beginPath();
+   x.moveTo(9+wingX*36,wingRow);x.lineTo(9+wingPartnerX*36,wingRow);
+   x.moveTo(93+pinX*22,10+pinY*22);x.lineTo(93+pinPartnerX*22,10+pinPartnerY*22);
+   x.moveTo(225,wingRow-13);x.lineTo(238,wingRow-13);x.lineTo(238,wingRow);
+   x.strokeStyle='#463825';x.lineWidth=9;x.stroke();
+   x.strokeStyle='#fff6d4';x.lineWidth=4;x.stroke();
+   x.beginPath();x.arc(93+6*22,10+4*22,9,0,Math.PI*2);
+   x.fillStyle='#fff6d4';x.fill();x.strokeStyle='#463825';x.stroke();
+  }
   return cv;
  };
  const face=paint(false);return {face,light:paint(true),card:face};
 }
 
 export default {
+ resumeFirstStep:true,touchWorkbenchClose:true,
  key:'dotori-choroki-window:v1',unit:'5-2 합동과 대칭',title:'초록이의 나비 창문',
  resident:'모모',portrait:'assets/momo.png',home:'r0',homeName:'모모의 집 앞',
  object:'깨진 나비 색유리 창',risk:'나비 한쪽 날개가 비었어요.',
+ askImage:'assets/butterfly-window-first.webp',
  objectArt:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" aria-hidden="true"><rect x="16" y="10" width="88" height="100" rx="4" fill="#fdf1d8" stroke="#8a6a3f" stroke-width="5"/><path d="M60 40L44 34L26 34L32 58L60 58L40 74L46 86L60 80Z" fill="#f39a5c" stroke="#5a3f26" stroke-width="3"/><path d="M60 40L76 34L94 34L88 58L60 58L80 74L74 86L60 80" fill="none" stroke="#b9a380" stroke-width="2" stroke-dasharray="4 3"/><line x1="60" y1="36" x2="60" y2="84" stroke="#5a3f26" stroke-width="4"/></svg>',
- request:'나비 한쪽 날개가 사라졌어. 다시 맞춰 줄래?',chorokiLine:'남은 날개를 보고 짝을 맞춰 볼게!',
+ request:'나비 창에 빈 날개가 있어. 유리 조각을 골라 빈 창틀에 포개 줄래?',chorokiLine:'빈 창틀에 꼭 맞는 조각을 찾아볼게!',
  workTitle:'나비 창문을 고쳐요',workPlace:'나비 창문 공방',sealButton:'창문 끼우기',sealed:'나비 날개와 바람개비를 다 맞춰 창문에 끼웠어요.',
  steps:[
   {title:'빈 자리에 꼭 맞는 조각을 포개요',run:congruenceStep},

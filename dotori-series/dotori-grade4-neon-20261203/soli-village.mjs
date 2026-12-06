@@ -2,17 +2,54 @@ import {createScene} from '../dokdo-post-game/scene.mjs';
 import * as THREE from '../dokdo-post-game/lib/three.module.min.js';
 
 const quest = parent.SoliQuadBridge;
-const asking = quest.getState().villageMode === 'ask';
-const stop = asking ? 'r3' : 'C';
+const mode = quest.getState().villageMode;
+const asking = mode === 'ask';
+const home = mode === 'home';
+document.querySelector('#blankSign').hidden = !asking;
+const stop = asking ? 'r3' : home ? 'H' : 'C';
 const hand = document.querySelector('#hand');
 const title = document.querySelector('#title');
 const back = document.querySelector('#back');
 const inspect = document.querySelector('#inspectArtwork');
+const request = document.querySelector('#soliRequest');
+if (asking) document.querySelector('#requestArt').src = '../dotori-grade4-neon-20261203/story-art/soli-sign-request.webp';
+document.querySelector('#requestClose').onclick = () => request.close();
+document.querySelector('#startSign').onclick = () => {
+  request.close();
+  quest.acceptInVillage();
+};
 const preview = document.querySelector('#signPreview');
 const scene = createScene(document.querySelector('#world'), update);
-scene.setIsland(asking ? 'main' : 'mist', stop);
+scene.setIsland(asking || home ? 'main' : 'mist', stop);
 scene.walk(stop);
-if (!asking) {
+if(asking){
+  const p=scene.point(stop);
+  const easel=new THREE.Group();
+  easel.position.set(p.x-1.6,p.y,p.z+.45);easel.rotation.y=.58;
+  const timber=new THREE.MeshStandardMaterial({color:0x9e7149,roughness:1});
+  const pale=new THREE.MeshStandardMaterial({color:0xe0b477,roughness:1});
+  const legGeometry=new THREE.BoxGeometry(.12,1.25,.14);
+  for(const x of [-.54,.54]){
+    const leg=new THREE.Mesh(legGeometry,timber);leg.position.set(x,.63,0);easel.add(leg);
+  }
+  const board=new THREE.Mesh(new THREE.BoxGeometry(1.48,.64,.12),pale);
+  board.position.set(0,1.13,.09);easel.add(board);
+  // The same sloping guide continues from Soli's unfinished sign to the workbench.
+  const ink=new THREE.MeshStandardMaterial({color:0x525945,roughness:1});
+  const guide=new THREE.Mesh(new THREE.BoxGeometry(.83,.018,.009),ink);
+  guide.position.set(-.12,1.14,.155);guide.rotation.z=.36;easel.add(guide);
+  const rest=new THREE.Mesh(new THREE.BoxGeometry(1.08,.055,.21),timber);
+  rest.position.set(0,.80,.19);easel.add(rest);
+  const pencil=new THREE.Mesh(new THREE.CylinderGeometry(.024,.024,.52,6),
+    new THREE.MeshStandardMaterial({color:0xc8853c,roughness:1}));
+  pencil.position.set(.12,.85,.23);pencil.rotation.z=1.48;easel.add(pencil);
+  const tack=new THREE.SphereGeometry(.036,6,4);
+  for(const x of [-.61,.61]){
+    const pin=new THREE.Mesh(tack,timber);pin.position.set(x,1.33,.16);easel.add(pin);
+  }
+  scene.world.scene.add(easel);
+}
+if (!asking && !home) {
   const narrow = matchMedia('(max-width: 480px) and (orientation: portrait)');
   function frameExhibit() {
     scene.follow();
@@ -29,7 +66,8 @@ if (!asking) {
   scene.world.scene.add(socket);
 }
 back.hidden = asking;
-back.onclick = quest.closeVillage;
+back.onclick = () => !asking && !home && quest.signArtwork() ? quest.visitHome() : quest.closeVillage();
+if (home) back.textContent = '답장 읽기';
 inspect.onclick = () => {
   const artwork = quest.signArtwork();
   if (!artwork || preview.open) return;
@@ -44,7 +82,7 @@ preview.addEventListener('close', () => {
 
 function placeArtwork(animate = false) {
   const svg = quest.signArtwork();
-  if (!svg || scene.world.scene.getObjectByName('soli-installed-sign')) return;
+  if (home || !svg || scene.world.scene.getObjectByName('soli-installed-sign')) return;
   const texture = new THREE.TextureLoader().load('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg));
   texture.colorSpace = THREE.SRGBColorSpace;
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.4),
@@ -71,7 +109,15 @@ function placeArtwork(animate = false) {
   }
 }
 function update() {
+  if (home) {
+    inspect.hidden = true;
+    title.textContent = '표지판을 세우고 마을에 돌아왔어요';
+    hand.textContent = scene.near(stop) ? '서도 표지판 다시 보기' : '선착장으로 걷기';
+    hand.disabled = false;
+    return;
+  }
   const installed = Boolean(quest.signArtwork());
+  if (installed && !asking) back.textContent = '마을로 돌아가기';
   inspect.hidden = asking || !installed;
   const nearby = scene.near(stop);
   title.textContent = asking ? '서도 쉼터에 길을 알려 줄래?' : installed ? '내가 만든 서도 쉼터 표지판' : '여기에 내 표지판을 세워요';
@@ -81,7 +127,7 @@ function update() {
 // An exhibit tap can end without a compatibility click after joystick input.
 let replyTouch = null;
 hand.addEventListener('touchstart', event => {
-  replyTouch = !asking && quest.signArtwork() && event.touches.length === 1
+  replyTouch = !asking && !home && quest.signArtwork() && event.touches.length === 1
     ? event.changedTouches[0] : null;
 }, {passive: true});
 hand.addEventListener('touchcancel', () => { replyTouch = null; });
@@ -94,7 +140,7 @@ hand.addEventListener('touchmove', event => {
   if (event.touches.length !== 1 || Math.hypot(point.clientX - replyTouch.clientX, point.clientY - replyTouch.clientY) > 8) replyTouch = null;
 }, {passive: true});
 hand.addEventListener('touchend', event => {
-  if (asking || !quest.signArtwork()) return;
+  if (asking || home || !quest.signArtwork()) return;
   event.preventDefault();
   const start = replyTouch;
   replyTouch = null;
@@ -105,9 +151,13 @@ hand.addEventListener('touchend', event => {
   quest.closeVillage();
 }, {passive: false});
 hand.onclick = () => {
+  if (home) return scene.near(stop) ? quest.visitSign() : scene.travel(stop);
   if (!asking && quest.signArtwork()) return quest.closeVillage();
   if (!scene.near(stop)) return scene.travel(stop);
-  if (asking) return quest.acceptInVillage();
+  if (asking) {
+    if (!request.open) request.showModal();
+    return;
+  }
   if (!quest.installSign()) {title.textContent = '저장하지 못했어요. 다시 눌러 주세요.'; return;}
   placeArtwork(true);
   update();

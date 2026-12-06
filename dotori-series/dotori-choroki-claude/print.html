@@ -7,6 +7,13 @@
  <link rel="icon" href="data:,">
  <link rel="stylesheet" href="post.css">
  <link rel="stylesheet" href="choroki.css">
+ <style>
+#task.first-scene #actions button{word-break:keep-all;text-wrap:balance;background:#355e75;color:#fffdf5}
+#task.first-scene #actions button::after{content:' ↗' / '';margin-left:.35em}
+  .pin-workboard{cursor:crosshair}
+  .pin-key-cursor{opacity:0;fill:none;stroke:#154f7b;stroke-width:.10}
+  .pin-workboard:focus-visible .pin-key-cursor{opacity:1}
+ </style>
 </head>
 <body>
  <canvas id="world" aria-label="도토리마을 입체 지도"></canvas>

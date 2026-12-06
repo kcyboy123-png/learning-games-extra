@@ -11,13 +11,14 @@ import {
   parseDecimalInput,
   buildWheelWrapSvg,
   buildPiCompareSvg,
+  previewWheelStrip,
   buildWheelMatchSvg,
   buildAreaEstimateSvg,
   buildSectorRearrangeSvg,
   buildRingSealSvg,
   buildMiniSealBadgeSvg,
   buildHarborLanternWindowSvg
-} from './circle-math.mjs?v=20261206d';
+} from './circle-math.mjs?v=wheel-first-glance-1206';
 
 assertCircleCurriculum();
 
@@ -43,7 +44,7 @@ const PLACES = {
 const SNAPSHOT_KEYS = [
   'sub',
   'wrapQuarters', 'showHex', 'showSquare', 'estCircLow', 'estCircHigh',
-  'unrolled10', 'unrolled20', 'piRuleOk', 'wheel10Strip', 'spareWheelD',
+  'unrolled10', 'unrolled20', 'pull10', 'pull20', 'piRuleOk', 'wheel10Strip', 'spareWheelD',
   'showInnerSq', 'showOuterSq', 'showGrid', 'estAreaLow', 'estAreaHigh',
   'placedSectors', 'slices', 'explored32', 'widthLabel', 'heightLabel', 'areaInput',
   'windowCut', 'ringAreaInput', 'rimTag', 'areaTag', 'sealedParcel',
@@ -62,6 +63,8 @@ function initialState() {
     estCircHigh: '',
     unrolled10: false,
     unrolled20: false,
+    pull10: 0,
+    pull20: 0,
     piRuleOk: false,
     wheel10Strip: null,
     spareWheelD: null,
@@ -108,6 +111,8 @@ function sanitizeLoaded(raw) {
     estCircHigh: strOf(raw.estCircHigh, ['20', '30', '40', '50']),
     unrolled10: Boolean(raw.unrolled10),
     unrolled20: Boolean(raw.unrolled20),
+    pull10: clampInt(raw.pull10, 0, 1000, 0),
+    pull20: clampInt(raw.pull20, 0, 1000, 0),
     piRuleOk: Boolean(raw.piRuleOk),
     wheel10Strip: numNull(raw.wheel10Strip, [15.7, 31.4, 62.8]),
     spareWheelD: numNull(raw.spareWheelD, [6, 8, 12]),
@@ -158,6 +163,9 @@ let svgVisualHint = {
 let harborBackdropUrl = '';
 let lightingTimers = [];
 let rimDrag = null;
+let stripDrag = null;
+let shownStripDemo = false;
+let tapShelfOpen = false;
 let tokenDrag = null;
 let lastPointerCommitAt = -Infinity;
 let suppressTouchClickUntil = -Infinity;
@@ -223,10 +231,9 @@ function button(label, handler, {primary = false, disabled = false, cls = ''} = 
   b.disabled = disabled;
   let press = null;
   b.addEventListener('pointerdown', e => {
+    if (e.isPrimary) suppressTouchClickUntil = -Infinity;
     if (e.pointerType === 'touch' && e.isPrimary) {
       press = {id: e.pointerId, x: e.clientX, y: e.clientY};
-    } else if (e.isPrimary) {
-      suppressTouchClickUntil = -Infinity;
     }
   });
   b.addEventListener('pointercancel', () => { press = null; });
@@ -318,7 +325,34 @@ const pierLanternMeshes = [];
   scene.world.scene.add(group);
 })();
 
+const clothCart=new T.Group();
+const cartSpot=scene.point('r0');
+clothCart.position.set(cartSpot.x-1.55,cartSpot.y+.03,cartSpot.z+.20);
+clothCart.rotation.y=.4;
+const cartWood=new T.MeshStandardMaterial({color:0xb88551});
+const cartRim=new T.MeshStandardMaterial({color:0x765235});
+const clothGold=new T.MeshStandardMaterial({color:0xe4b25e});
+const clothBlue=new T.MeshStandardMaterial({color:0x7fa59a});
+function cartPart(geometry,material,x,y,z){
+  const part=new T.Mesh(geometry,material);
+  part.position.set(x,y,z);clothCart.add(part);return part;
+}
+cartPart(new T.BoxGeometry(1.12,.19,.72),cartWood,0,.45,0);
+for(const z of [-.4,.4]){
+  const wheel=cartPart(new T.CylinderGeometry(.25,.25,.09,16),cartRim,0,.25,z);
+  wheel.rotation.x=Math.PI/2;
+  const hub=cartPart(new T.CylinderGeometry(.15,.15,.105,12),cartWood,0,.25,z);
+  hub.rotation.x=Math.PI/2;
+  cartPart(new T.BoxGeometry(.73,.07,.06),cartWood,.8,.44,z*.7);
+}
+for(const [z,material] of [[-.16,clothBlue],[.16,clothGold]]){
+  cartPart(new T.CylinderGeometry(.16,.16,.79,12),material,-.05,.68,z).rotation.z=Math.PI/2;
+}
+scene.world.scene.add(clothCart);
+
 function sync3DProps() {
+  clothCart.rotation.z=state.wrapQuarters>=4||state.stage>=2?0:-.085;
+  clothCart.visible=scene.island==='main';
   const carrying = state.sealedParcel && state.stage === 6;
   scene.world.player.carry.visible = carrying;
   if (carrying) {
@@ -399,13 +433,14 @@ function renderWorldHud() {
   const sp = speakerForStage(state.stage);
 
   scene.walk(stopId);
+  $('task').classList.toggle('first-cart',state.stage === 0);
   $('taskPortrait').src = sp.img;
   $('taskPortrait').alt = sp.name;
   $('eyebrow').textContent = done
     ? '배달 완료 · 선착장 등불 점등'
     : `${meta.place} · 단계 ${Math.min(state.stage + 1, 7)}/7`;
   $('title').textContent = meta.title;
-  $('hint').textContent = near && !done
+  $('hint').textContent = state.stage === 0 ? '등불을 실어 갈 수레에 새 바퀴 띠가 필요해.' : near && !done
     ? `${sp.name} 앞에 도착했어요. 버튼을 눌러 시작해요.`
     : meta.hint;
 
@@ -658,8 +693,9 @@ function appendDecimalPad(container, fieldKey, unitText, onCheck, placeholder = 
 }
 
 function renderToolbarUndoState() {
-  const undoBtn = panel.querySelector('[data-role="undo-btn"]');
-  if (undoBtn) undoBtn.disabled = state.undoStack.length === 0;
+  panel.querySelectorAll('[data-role="undo-btn"]').forEach(btn => {
+    btn.disabled = state.undoStack.length === 0;
+  });
 }
 
 function buildHeader(stepBadge, titleText, dialogueText, propSrc = '') {
@@ -673,6 +709,18 @@ function buildHeader(stepBadge, titleText, dialogueText, propSrc = '') {
   h2.id = 'panelTitle';
 
   const bar = make('div', 'dialogue-bar');
+  if (state.stage === 0 || (state.stage === 1 && state.sub === 0)) {
+    bar.classList.add('cart-story');
+    bar.classList.toggle('first-request', state.stage === 0);
+    const image=make('img','cart-story-art');
+    image.src='assets/circle-art/story-wheel.jpg';
+    image.alt='토끼가 모모의 짐수레 바퀴에 띠를 대어 보아요.';
+    const dialogue=make('p','',dialogueText);
+    dialogue.prepend(make('strong','cart-speaker',sp.name));
+    bar.append(image,dialogue);
+    panel.replaceChildren(head,h2,bar);
+    return;
+  }
   const face = make('div', 'speaker-face');
   const faceImg = make('img');
   faceImg.src = sp.img;
@@ -693,7 +741,9 @@ function appendToolbar(extraLeft = [], rightButtons = []) {
     ? (pickedToken.fromSlot
         ? `‘${pickedToken.label}’ 선택됨 · 맞바꿀 자리나 아래 목록을 눌러요 (다시 누르면 취소)`
         : `‘${pickedToken.label}’ 선택됨 · 놓을 자리를 눌러요 (다시 누르면 취소)`)
-    : '끌어다 놓거나, 항목을 누른 뒤 놓을 자리를 눌러요.');
+    : state.stage===2 && state.sub===0
+      ? state.unrolled10 && state.unrolled20 ? '두 바퀴에 모두 맞는 설명을 골라요.' : '주황 띠 끝을 잡고 당겨요.'
+      : '끌어다 놓거나, 항목을 누른 뒤 놓을 자리를 눌러요.');
   const fb = renderUnitText(make('p', 'feedback-line' + (feedback.warn ? ' warn' : '')), fbText);
   fb.setAttribute('role', 'status');
   panel.append(fb);
@@ -738,33 +788,229 @@ function renderPanel() {
   }
 }
 
+function canWrapWheelDirectly() {
+  return state.stage === 0 || (state.stage === 1 && state.sub === 0);
+}
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+function makeSvgNode(tag, attrs = {}) {
+  const el = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v !== undefined && v !== null) el.setAttribute(k, String(v));
+  }
+  return el;
+}
+
+function decorateInteractiveWheelSvg(svg, id, quarters = state.wrapQuarters) {
+  svg.id = id;
+  svg.dataset.dropSlot = 'wheel-rim-slot';
+  svg.dataset.wheelTouch = 'rim';
+  svg.dataset.wrapQuarters = String(quarters);
+  svg.setAttribute('role', 'button');
+  svg.setAttribute('tabindex', '0');
+  svg.setAttribute(
+    'aria-label',
+    quarters < 4
+      ? `지름 10 cm 수레바퀴 둘레에 띠 감기 (${quarters}/4바퀴)`
+      : '지름 10 cm 수레바퀴 한 바퀴 둘레(원주) 감기 완료'
+  );
+
+  if (quarters >= 0 && quarters < 4) {
+    const cx = 220;
+    const cy = 108;
+    const bandR = 75;
+    const a0 = (quarters * Math.PI) / 2;
+    const a1 = ((quarters + 1) * Math.PI) / 2;
+    const x0 = +(cx + bandR * Math.sin(a0)).toFixed(2);
+    const y0 = +(cy - bandR * Math.cos(a0)).toFixed(2);
+    const x1 = +(cx + bandR * Math.sin(a1)).toFixed(2);
+    const y1 = +(cy - bandR * Math.cos(a1)).toFixed(2);
+    const arcD = `M ${x0} ${y0} A ${bandR} ${bandR} 0 0 1 ${x1} ${y1}`;
+
+    const aMid = ((quarters + 0.56) * Math.PI) / 2;
+    const mx = +(cx + bandR * Math.sin(aMid)).toFixed(2);
+    const my = +(cy - bandR * Math.cos(aMid)).toFixed(2);
+    const deg = +((quarters + 0.56) * 90).toFixed(1);
+
+    const cueGroup = makeSvgNode('g', {
+      class: quarters > 0 ? 'next-curve-cue active-next-curve' : 'next-curve-cue',
+      'data-next-curve': 'true',
+      'data-next-quarter': quarters + 1
+    });
+    cueGroup.append(
+      makeSvgNode('path', {d: arcD, class: 'next-curve-glow', fill: 'none'}),
+      makeSvgNode('path', {d: arcD, class: 'next-curve-arc', fill: 'none'}),
+      makeSvgNode('path', {
+        d: 'M -5.5 -5 L 3.5 0 L -5.5 5',
+        class: 'next-curve-arrow',
+        fill: 'none',
+        transform: `translate(${mx} ${my}) rotate(${deg})`
+      })
+    );
+
+    const handle = svg.querySelector('.tape-handle');
+    if (handle) svg.insertBefore(cueGroup, handle);
+    else svg.append(cueGroup);
+
+    const nextDot = svg.querySelector(`.rim-checkpoint[data-quarter="${quarters + 1}"]`);
+    if (nextDot) {
+      nextDot.dataset.nextCheckpoint = 'true';
+      nextDot.classList.add('next-checkpoint-target');
+      nextDot.setAttribute('r', '7.5');
+    }
+  }
+  return svg;
+}
+
+function wheelRimDeg(svg, clientX, clientY) {
+  const rect = svg.getBoundingClientRect();
+  if (!rect.width || !rect.height) return null;
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height * (108 / 220);
+  const dx = clientX - cx;
+  const dy = clientY - cy;
+  if (Math.hypot(dx, dy) < rect.height * 0.14) return null;
+  let deg = Math.atan2(dx, -dy) * (180 / Math.PI);
+  if (deg < 0) deg += 360;
+  return deg;
+}
+
+function stepWheelQuarterOnDrag(liveQuarters, startQuarters, deg, sweptDeg) {
+  if (liveQuarters >= 4) return 4;
+  const minSweep = (liveQuarters - startQuarters) * 72 + 35;
+  if (sweptDeg < minSweep) return liveQuarters;
+  if (liveQuarters === 0 && deg >= 45 && deg < 155) return 1;
+  if (liveQuarters === 1 && deg >= 135 && deg < 245) return 2;
+  if (liveQuarters === 2 && deg >= 225 && deg < 335) return 3;
+  if (liveQuarters === 3 && (deg >= 315 || deg < 65)) return 4;
+  return liveQuarters;
+}
+
+if (typeof document !== 'undefined') {
+  const probeQ1 = decorateInteractiveWheelSvg(buildWheelWrapSvg({quarters: 1, sub: 0, highlightRim: true}), 'probeWheelQ1', 1);
+  const probeQ4 = decorateInteractiveWheelSvg(buildWheelWrapSvg({quarters: 4, sub: 0, highlightRim: true}), 'probeWheelQ4', 4);
+  console.assert(
+    probeQ1.querySelector('[data-next-curve="true"]')?.getAttribute('data-next-quarter') === '2' &&
+    probeQ1.querySelector('.rim-checkpoint[data-next-checkpoint="true"]')?.getAttribute('data-quarter') === '2' &&
+    probeQ4.querySelector('[data-next-curve="true"]') === null &&
+    stepWheelQuarterOnDrag(0, 0, 90, 90) === 1 &&
+    stepWheelQuarterOnDrag(0, 0, 175, 45) === 0 &&
+    stepWheelQuarterOnDrag(1, 0, 175, 45) === 1 &&
+    stepWheelQuarterOnDrag(1, 1, 180, 90) === 2,
+    '수레바퀴 다음 구간 안내 및 한 구간 전진 불변식 오류'
+  );
+}
+
+function commitWheelRimQuarters(nextQuarters) {
+  const clamped = Math.max(0, Math.min(4, nextQuarters));
+  if (clamped === state.wrapQuarters) {
+    if (state.wrapQuarters === 4) {
+      svgVisualHint.highlightRim = true;
+      sound.sfx.select();
+      setFeedback(
+        state.stage === 0
+          ? '한 바퀴 둘레(원주)를 모두 감았어요! ‘수레바퀴 살피기’를 눌러 다음 활동으로 이어 가요.'
+          : '바퀴 테두리를 한 바퀴 모두 감았어요! ‘다각형 둘레와 비교하기’를 눌러 이어 가요.',
+        false
+      );
+      renderPanel();
+    }
+    return false;
+  }
+  pushUndo();
+  state.wrapQuarters = clamped;
+  svgVisualHint.highlightRim = true;
+  if (clamped === 4) sound.sfx.success();
+  else sound.sfx.place();
+  setFeedback(
+    clamped === 4
+      ? (state.stage === 0
+          ? '바퀴의 둥근 둘레(원주)를 한 바퀴 모두 감았어요! ‘수레바퀴 살피기’를 눌러 이어 가요.'
+          : '바퀴 테두리를 한 바퀴 모두 감았어요! 원의 둘레를 원주라고 해요.')
+      : (state.stage === 0
+          ? `바퀴 테두리를 따라 둘레 띠가 ${clamped}/4만큼 감겼어요! 원의 둘레(원주)를 따라 더 감거나 ‘수레바퀴 살피기’를 눌러요.`
+          : `바퀴 테두리의 ${clamped}/4만큼 감았어요. 끝까지 이어 감아 봐요!`),
+    false
+  );
+  saveProgress();
+  renderPanel();
+  return true;
+}
+
 function renderStage0Intro() {
   buildHeader(
     '첫 번째 부탁',
-    '수레바퀴 띠와 둥근 등불 배달',
-    '바퀴에 꼭 맞는 띠를 감아 줄래? 수레를 고쳐야 선착장에 켤 등불 천을 실어 나를 수 있어.',
+    '수레바퀴에 띠를 감아 줘',
+    '이 수레로 등불 천을 나를 거야. 바퀴를 한 바퀴 감아 줄래?',
     'assets/circle-art/wheel.png'
   );
   const wb = make('div', 'workbench');
-  const introGrid = make('div', 'postcard-box');
-  const c1 = make('div', 'postcard-work');
+  const svg = decorateInteractiveWheelSvg(
+    buildWheelWrapSvg({
+      quarters: state.wrapQuarters,
+      sub: 0,
+      highlightRim: state.wrapQuarters > 0 || svgVisualHint.highlightRim,
+      centerPulse: svgVisualHint.centerPulse
+    }),
+    'introWheelBand',
+    state.wrapQuarters
+  );
+  const cart = makeSvgNode('g', {'aria-hidden':'true','pointer-events':'none'});
+  cart.append(
+    makeSvgNode('image', {href:'assets/circle-art/lantern-prop.png',x:68,y:38,width:63,height:64}),
+    makeSvgNode('path', {d:'M38 85 Q72 96 144 85 L137 112 Q88 123 52 110 Z',fill:'#bb8051',stroke:'#805538','stroke-width':3}),
+    makeSvgNode('path', {d:'M48 95 Q92 107 138 96 M63 112 L59 125 M128 113 L143 122 L164 112',fill:'none',stroke:'#825839','stroke-width':5,'stroke-linecap':'round'}),
+    makeSvgNode('circle', {cx:64,cy:124,r:9,fill:'#dbc49a',stroke:'#805538','stroke-width':4})
+  );
+  svg.prepend(cart);
+  wb.append(svg);
+
+  const tray = make('div', 'tray-row');
+  if (state.wrapQuarters < 4) {
+    const bandBtn = button(
+      `둘레 띠 감아 보기 (${state.wrapQuarters}/4바퀴)`,
+      () => commitWheelRimQuarters(state.wrapQuarters + 1),
+      {cls: 'token-btn intro-band-btn'}
+    );
+    bandBtn.id = 'introBandBtn';
+    const tapeIcon = make('img');
+    tapeIcon.src = 'assets/circle-art/tape.png';
+    tapeIcon.alt = '';
+    bandBtn.prepend(tapeIcon);
+    tray.append(bandBtn);
+  } else {
+    tray.append(make('span', 'place-chip', '원의 둘레 = 원주! 바퀴 한 바퀴를 따라 감았어요.'));
+  }
+  const introUndoChip = button('↺ 되돌리기', undoLastAction, {
+    disabled: state.undoStack.length === 0,
+    cls: 'token-btn intro-undo-btn'
+  });
+  introUndoChip.id = 'introUndoBtn';
+  introUndoChip.dataset.role = 'undo-btn';
+  introUndoChip.dataset.wheelUndo = 'tray';
+  tray.append(introUndoChip);
+  wb.append(tray);
+
+  const introGrid = make('div', 'postcard-box intro-story-strip');
+  const c1 = make('button', 'postcard-work intro-touch-card');
+  c1.type = 'button';
+  c1.dataset.introCard = 'wheel';
+  c1.onclick = () => {
+    if (performance.now() - lastPointerCommitAt < 380) return;
+    commitWheelRimQuarters(Math.min(4, state.wrapQuarters + 1));
+  };
   const wImg = make('img');
   wImg.src = 'assets/circle-art/wheel.png';
   wImg.alt = '나무 수레바퀴';
-  wImg.style.width = '58px';
-  wImg.style.height = '58px';
-  wImg.style.objectFit = 'contain';
   const t1 = make('div');
-  t1.append(make('strong', '', '1. 손수레 바퀴 고치기'), make('small', '', '꼭 맞는 띠(원주)를 찾아 수레를 움직여요'));
+  t1.append(make('strong', '', '1. 손수레 바퀴 고치기'), make('small', '', '바퀴·둘레 띠를 눌러 원주를 확인해요'));
   c1.append(wImg, t1);
 
   const c2 = make('div', 'postcard-work');
   const lImg = make('img');
   lImg.src = 'assets/circle-art/lantern-prop.png';
   lImg.alt = '둥근 등불';
-  lImg.style.width = '58px';
-  lImg.style.height = '58px';
-  lImg.style.objectFit = 'contain';
   const t2 = make('div');
   t2.append(make('strong', '', '2. 고친 수레로 등불 천 배달'), make('small', '', '빛이 나올 창을 만들어 선착장을 밝혀요'));
   c2.append(lImg, t2);
@@ -773,14 +1019,27 @@ function renderStage0Intro() {
   wb.append(introGrid);
   panel.append(wb);
 
-  const fb = make('p', 'feedback-line', '먼저 등불 천을 옮길 모모의 수레바퀴부터 살펴볼까요?');
+  const defaultIntroMsg = '수레바퀴나 둘레 띠를 직접 눌러 바퀴 테두리(원주)를 따라 감아 봐요!';
+  const fb = renderUnitText(make('p', 'feedback-line' + (feedback.warn ? ' warn' : '')), feedback.text || defaultIntroMsg);
+  fb.setAttribute('role', 'status');
   panel.append(fb);
+
   const row = make('div', 'toolbar-row');
-  row.append(make('div', 'toolbar-left'), make('div', 'toolbar-right'));
-  row.lastChild.append(button('수레바퀴 살피기', () => {
+  const left = make('div', 'toolbar-left');
+  const undoBtn = button('↺ 한 번 되돌리기', undoLastAction, {disabled: state.undoStack.length === 0});
+  undoBtn.dataset.role = 'undo-btn';
+  left.append(undoBtn);
+  const right = make('div', 'toolbar-right');
+  right.append(button('수레바퀴 살피기', () => {
     sound.sfx.place();
-    advanceStage(1, {stayOpen: true, feedbackMsg: '반짝이는 띠 손잡이를 끌거나 눌러 바퀴 테두리를 한 바퀴 감아 봐요.'});
+    advanceStage(1, {
+      stayOpen: true,
+      feedbackMsg: state.wrapQuarters >= 4
+        ? '수레바퀴 한 바퀴 둘레(원주)를 확인했어요! 이제 다각형 둘레와 비교해 봐요.'
+        : '반짝이는 띠 손잡이나 바퀴 테두리를 끌거나 눌러 한 바퀴 끝까지 감아 봐요.'
+    });
   }, {primary: true}));
+  row.append(left, right);
   panel.append(row);
 }
 
@@ -794,13 +1053,16 @@ function renderStage1WheelBand() {
       'assets/circle-art/tape.png'
     );
     const wb = make('div', 'workbench');
-    const svg = buildWheelWrapSvg({
-      quarters: state.wrapQuarters,
-      sub: 0,
-      highlightRim: svgVisualHint.highlightRim,
-      centerPulse: svgVisualHint.centerPulse
-    });
-    svg.dataset.dropSlot = 'wheel-rim-slot';
+    const svg = decorateInteractiveWheelSvg(
+      buildWheelWrapSvg({
+        quarters: state.wrapQuarters,
+        sub: 0,
+        highlightRim: state.wrapQuarters > 0 || svgVisualHint.highlightRim,
+        centerPulse: svgVisualHint.centerPulse
+      }),
+      'stage1WheelBand',
+      state.wrapQuarters
+    );
     wb.append(svg);
 
     const tray = make('div', 'tray-row');
@@ -809,6 +1071,14 @@ function renderStage1WheelBand() {
     } else {
       tray.append(make('span', 'place-chip', '원의 둘레 = 원주! 한 바퀴를 모두 감았어요.'));
     }
+    const stage1UndoChip = button('↺ 되돌리기', undoLastAction, {
+      disabled: state.undoStack.length === 0,
+      cls: 'token-btn intro-undo-btn'
+    });
+    stage1UndoChip.id = 'stage1UndoBtn';
+    stage1UndoChip.dataset.role = 'undo-btn';
+    stage1UndoChip.dataset.wheelUndo = 'tray';
+    tray.append(stage1UndoChip);
     wb.append(tray);
     panel.append(wb);
 
@@ -903,15 +1173,23 @@ function renderStage2PiCompare() {
     buildHeader(
       '활동 2 · 원주율 알아보기',
       bothUnrolled ? '원주 ÷ 지름의 규칙 찾기' : '크기가 다른 두 바퀴의 띠 펼쳐 재기',
-      '바퀴 크기가 달라도 같은 규칙일까? 두 바퀴의 띠를 펼쳐서 지름과 비교해 보자!',
+      state.estCircLow && state.estCircHigh
+        ? `작은 바퀴에서 찾은 범위 · ${state.estCircLow} cm < 원주 < ${state.estCircHigh} cm`
+        : '두 바퀴의 띠를 펼쳐 보자!',
       'assets/circle-art/tape.png'
     );
     const wb = make('div', 'workbench');
     const svg = buildPiCompareSvg({
       unrolled10: state.unrolled10,
       unrolled20: state.unrolled20,
+      pull10: state.pull10 / 1000,
+      pull20: state.pull20 / 1000,
       highlightOrder: svgVisualHint.highlightOrder
     });
+    if(!shownStripDemo && !state.unrolled10 && !state.unrolled20 && !state.pull10 && !state.pull20){
+      svg.classList.add('show-strip-demo');
+      shownStripDemo = true;
+    }
     wb.append(svg);
 
     if (!bothUnrolled) {
@@ -920,7 +1198,12 @@ function renderStage2PiCompare() {
         makeTokenButton('unroll:w10', '작은 바퀴(지름 10 cm) 띠 펴기', {used: state.unrolled10, propImg: 'assets/circle-art/wheel.png'}),
         makeTokenButton('unroll:w20', '큰 바퀴(지름 20 cm) 띠 펴기', {used: state.unrolled20, propImg: 'assets/circle-art/wheel.png'})
       );
-      wb.append(tray);
+      const shelf = make('details','strip-tap-shelf');
+      shelf.open = tapShelfOpen;
+      shelf.addEventListener('toggle',()=>{if(shelf.isConnected)tapShelfOpen=shelf.open;});
+      const summary=make('summary','','두 번 눌러 펼치기');
+      shelf.append(summary,tray);
+      wb.append(shelf);
       panel.append(wb);
       appendToolbar([], []);
       return;
@@ -1667,7 +1950,7 @@ function applyTokenToSlot(tokenStr, slotId) {
     sound.sfx.place();
     setFeedback(
       state.unrolled10 && state.unrolled20
-        ? '두 바퀴 모두 원주가 지름의 3배보다 조금 더 길어요(약 3.14배)! 아래에서 알맞은 규칙을 골라요.'
+        ? '두 바퀴에 모두 맞는 설명을 골라요.'
         : '나머지 바퀴의 띠도 펼쳐서 지름과 비교해 봐요.',
       false
     );
@@ -1901,34 +2184,40 @@ function clearSingleSlot(slotId) {
 // 포인터 조작: 바퀴 테두리 따라 끌기 + 토큰 드래그 + 탭 두 번(선택 → 목표 탭)
 // ============================================================================
 panel.addEventListener('pointerdown', e => {
-  if (!e.isPrimary || e.button !== 0) return;
+  if (!e.isPrimary || e.button !== 0 || stripDrag) return;
   suppressSlotClickUntil = -Infinity;
 
-  // 1) Stage 1A 바퀴 테두리 손잡이 끌기/누르기
-  const rimHandle = e.target.closest('[data-drag-handle="wheel-rim"]');
-  if (rimHandle && state.stage === 1 && state.sub === 0) {
+  // 1) Stage 0 · Stage 1A 수레바퀴 테두리/둘레 띠 직접 끌기·누르기
+  const wheelTouchSvg = e.target.closest('[data-wheel-touch="rim"]');
+  if (wheelTouchSvg && canWrapWheelDirectly() && !pickedToken) {
     e.preventDefault();
-    const svg = rimHandle.closest('svg');
     rimDrag = {
       id: e.pointerId,
-      svg,
+      svg: wheelTouchSvg,
+      svgId: wheelTouchSvg.id || 'introWheelBand',
       startQuarters: state.wrapQuarters,
       liveQuarters: state.wrapQuarters,
       moved: false,
       x: e.clientX,
-      y: e.clientY
+      y: e.clientY,
+      lastDeg: wheelRimDeg(wheelTouchSvg, e.clientX, e.clientY),
+      sweptDeg: 0
     };
     return;
   }
 
-  // 2) Stage 2A 바퀴 줄 눌러 바로 펼치기
+  // 띠 끝을 직접 잡을 때만 당김을 시작한다. 보조 버튼은 기존 두 번 탭 방식을 쓴다.
   const unrollRow = e.target.closest('[data-unroll-wheel]');
-  if (unrollRow && state.stage === 2 && state.sub === 0 && !pickedToken) {
+  if (e.target.closest('[data-strip-grip]') && unrollRow && state.stage === 2 && state.sub === 0 && !pickedToken) {
     const wid = unrollRow.dataset.unrollWheel;
     if ((wid === 'w10' && !state.unrolled10) || (wid === 'w20' && !state.unrolled20)) {
       e.preventDefault();
-      lastPointerCommitAt = performance.now();
-      applyTokenToSlot(`unroll:${wid}`, wid);
+      const key = wid === 'w10' ? 'pull10' : 'pull20';
+      stripDrag = {id:e.pointerId, row:unrollRow, key, wid, initial:state[key], current:state[key], startX:e.clientX};
+      unrollRow.classList.add('strip-held');
+      unrollRow.ownerSVGElement.classList.remove('show-strip-demo');
+      unrollRow.querySelector('.strip-prompt').textContent='오른쪽으로 당겨요';
+      unrollRow.setPointerCapture(e.pointerId);
       return;
     }
   }
@@ -1966,21 +2255,34 @@ panel.addEventListener('pointerdown', e => {
 });
 
 dialog.addEventListener('pointermove', e => {
+  if (stripDrag?.id === e.pointerId) {
+    const drag = stripDrag;
+    drag.current = stripPosition(drag,e);
+    previewWheelStrip(drag.row, drag.current / 1000);
+    return;
+  }
   if (rimDrag?.id === e.pointerId) {
-    if (Math.hypot(e.clientX - rimDrag.x, e.clientY - rimDrag.y) > 6) rimDrag.moved = true;
-    if (!rimDrag.moved || !rimDrag.svg) return;
-    const rect = rimDrag.svg.getBoundingClientRect();
-    const cx = rect.left + rect.width / 2;
-    const cy = rect.top + rect.height * (108 / 220);
-    let deg = Math.atan2(e.clientX - cx, -(e.clientY - cy)) * (180 / Math.PI);
-    if (deg < 0) deg += 360;
-    let q = Math.round(deg / 90);
-    if (deg > 300 || (rimDrag.liveQuarters >= 3 && deg < 70)) q = 4;
-    // 한 방향으로 자연스럽게 감기도록 허용
-    if (q <= rimDrag.liveQuarters + 2) {
-      rimDrag.liveQuarters = Math.max(rimDrag.startQuarters, Math.min(4, q));
-      const previewSvg = buildWheelWrapSvg({quarters: rimDrag.liveQuarters, sub: 0, highlightRim: true});
-      previewSvg.dataset.dropSlot = 'wheel-rim-slot';
+    if (!rimDrag.svg) return;
+    const deg = wheelRimDeg(rimDrag.svg, e.clientX, e.clientY);
+    if (deg !== null) {
+      if (rimDrag.lastDeg !== null) {
+        let delta = deg - rimDrag.lastDeg;
+        if (delta > 180) delta -= 360;
+        if (delta < -180) delta += 360;
+        rimDrag.sweptDeg = Math.max(0, rimDrag.sweptDeg + delta);
+      }
+      rimDrag.lastDeg = deg;
+    }
+    if (Math.hypot(e.clientX - rimDrag.x, e.clientY - rimDrag.y) > TAP_SLOP_PX) rimDrag.moved = true;
+    if (!rimDrag.moved || deg === null) return;
+    const nextLive = stepWheelQuarterOnDrag(rimDrag.liveQuarters, rimDrag.startQuarters, deg, rimDrag.sweptDeg);
+    if (nextLive !== rimDrag.liveQuarters) {
+      rimDrag.liveQuarters = nextLive;
+      const previewSvg = decorateInteractiveWheelSvg(
+        buildWheelWrapSvg({quarters: rimDrag.liveQuarters, sub: 0, highlightRim: true}),
+        rimDrag.svgId || 'introWheelBand',
+        rimDrag.liveQuarters
+      );
       rimDrag.svg.replaceWith(previewSvg);
       rimDrag.svg = previewSvg;
     }
@@ -2003,7 +2305,31 @@ dialog.addEventListener('pointermove', e => {
   }
 });
 
+function stripPosition(drag,event){
+  const length = Number(drag.row.dataset.stripLength) * drag.row.getScreenCTM().a;
+  return Math.max(0, Math.min(1000, drag.initial + Math.round(1000*(event.clientX-drag.startX)/length)));
+}
+
 function finishPointerGesture(e) {
+  if (stripDrag?.id === e.pointerId) {
+    const drag = stripDrag;
+    stripDrag = null;
+    drag.row.classList.remove('strip-held');
+    drag.row.querySelector('.strip-prompt').textContent='띠 끝 잡기';
+    lastPointerCommitAt = performance.now();
+    if(e.type==='pointerup')drag.current=stripPosition(drag,e);
+    if(e.type==='pointercancel'){
+      previewWheelStrip(drag.row, drag.initial / 1000);
+    }else if(drag.current>=985){
+      applyTokenToSlot('unroll:'+drag.wid,drag.wid);
+    }else if(drag.current!==drag.initial){
+      pushUndo();
+      state[drag.key]=drag.current;
+      saveProgress();
+      renderPanel();
+    }
+    return;
+  }
   if (rimDrag?.id === e.pointerId) {
     const cur = rimDrag;
     rimDrag = null;
@@ -2013,22 +2339,9 @@ function finishPointerGesture(e) {
     }
     lastPointerCommitAt = performance.now();
     const nextQ = cur.moved
-      ? Math.max(cur.startQuarters + (cur.liveQuarters > cur.startQuarters ? 0 : 1), cur.liveQuarters)
+      ? Math.min(4, Math.max(cur.startQuarters + (cur.liveQuarters > cur.startQuarters ? 0 : 1), cur.liveQuarters))
       : Math.min(4, state.wrapQuarters + 1);
-    if (nextQ !== state.wrapQuarters) {
-      pushUndo();
-      state.wrapQuarters = Math.min(4, nextQ);
-      svgVisualHint.highlightRim = true;
-      sound.sfx.place();
-      setFeedback(
-        state.wrapQuarters === 4
-          ? '바퀴 테두리를 한 바퀴 모두 감았어요! 원의 둘레를 원주라고 해요.'
-          : `바퀴 테두리의 ${state.wrapQuarters}/4만큼 감았어요.`,
-        false
-      );
-      saveProgress();
-    }
-    renderPanel();
+    commitWheelRimQuarters(nextQ);
     return;
   }
 
@@ -2121,6 +2434,13 @@ function finishPointerGesture(e) {
 }
 
 dialog.addEventListener('pointerup', finishPointerGesture);
+window.addEventListener('pagehide', () => {
+  if(stripDrag && stripDrag.current !== stripDrag.initial){
+    pushUndo();
+    state[stripDrag.key]=stripDrag.current;
+    saveProgress();
+  }
+});
 dialog.addEventListener('pointercancel', finishPointerGesture);
 
 // 슬롯 탭 처리 (탭 두 번: 토큰 선택 후 슬롯 탭! 또는 단일 목표 활동에서 슬롯 바로 탭)
@@ -2131,7 +2451,11 @@ panel.addEventListener('click', e => {
     e.stopPropagation();
     return;
   }
-  if (performance.now() - lastPointerCommitAt < 280 && e.target.closest('[data-token],[data-drag-handle]')) {
+  if (
+    e.detail !== 0 &&
+    performance.now() - lastPointerCommitAt < 380 &&
+    (canWrapWheelDirectly() || e.target.closest('[data-token],[data-drag-handle]'))
+  ) {
     e.preventDefault();
     e.stopPropagation();
     return;
@@ -2183,13 +2507,29 @@ panel.addEventListener('click', e => {
     return;
   }
 
-  // 보조 편의: 예비 바퀴(2단계 C)에서 바퀴 슬롯을 바로 눌러도 25.12 cm 예비 띠 연결 가능
-  if (state.stage === 2 && state.sub === 2 && slotId.startsWith('sparewheel:')) {
+  // 보조 편의: 첫 부탁·1단계 바퀴 직접 클릭 및 예비 바퀴·빛 창·선착장 슬롯 직접 탭 지원
+  if (canWrapWheelDirectly() && slotId === 'wheel-rim-slot') {
+    commitWheelRimQuarters(Math.min(4, state.wrapQuarters + 1));
+  } else if (state.stage === 2 && state.sub === 2 && slotId.startsWith('sparewheel:')) {
     applyTokenToSlot('spare:25.12', slotId);
   } else if (state.stage === 5 && state.sub === 0 && slotId === 'cut-window') {
     applyTokenToSlot('cut:r2', slotId);
   } else if (state.stage === 6 && slotId === 'lantern-mount') {
     applyTokenToSlot('mount:seal', slotId);
+  }
+});
+
+panel.addEventListener('keydown', e => {
+  const grip = e.target.closest('[data-strip-grip][role=button]');
+  if(grip && (e.key==='Enter' || e.key===' ')){
+    e.preventDefault();
+    const id=grip.closest('[data-unroll-wheel]').dataset.unrollWheel;
+    applyTokenToSlot('unroll:'+id,id);
+    return;
+  }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('[data-wheel-touch="rim"]') && canWrapWheelDirectly()) {
+    e.preventDefault();
+    commitWheelRimQuarters(Math.min(4, state.wrapQuarters + 1));
   }
 });
 
@@ -2327,6 +2667,7 @@ dialog.addEventListener('close', () => {
     saveProgress();
   }
   rimDrag = null;
+  stripDrag = null;
   tokenDrag = null;
   pickedToken = null;
   dragGhost.hidden = true;

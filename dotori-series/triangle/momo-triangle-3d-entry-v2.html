@@ -453,9 +453,84 @@
   }
 
   @media (max-width: 560px) {
-    .hud-bottom { flex-direction: column; align-items: stretch; }
-    .action-card { width: 100%; max-width: none; }
+    .action-card {
+      width: calc(100% - max(124px, calc(env(safe-area-inset-left) + 112px)));
+      min-width: 0;
+      max-width: none;
+      padding: 9px 10px;
+    }
+    .action-card .btn { padding-inline: 7px; word-break: keep-all; }
   }
+</style>
+<style>
+
+.badge-card:has(.badge-title){border-left:5px solid #cd8757}.badge-title:before{content:"";display:inline-block;width:30px;height:24px;margin-right:8px;vertical-align:middle;background:linear-gradient(125deg,#df8369 0 50%,#f4c677 50%);clip-path:polygon(0 0,44% 0,24% 85%,0 0,53% 0,100% 0,79% 95%,53% 0)}
+#momoRequestModal { background: #172c29b8; }
+#momoRequestModal .story-modal {
+  width: min(100%, 840px);
+  padding: clamp(8px, 1.6vw, 15px);
+  gap: 0;
+  border: 2px solid #a6794f;
+  border-radius: 25px;
+  background: #fbf1db;
+  box-shadow: 0 24px 75px #12231dbd;
+}
+#momoRequestModal .story-stage {
+  position: relative;
+  display: block;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  border: 0;
+  background: #6c573c;
+}
+.festival-request-art {
+  display: block;
+  width: 100%;
+  height: clamp(180px, 59dvh, 500px);
+  object-fit: cover;
+  object-position: 48% 45%;
+}
+#closeMomoModalBtn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  min-height: 44px;
+  background: #fff6e6;
+}
+.festival-request-note {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px 24px;
+  align-items: center;
+  padding: clamp(10px, 2.4vw, 22px) clamp(6px, 1.8vw, 15px) 7px;
+}
+.festival-request-note h2 {
+  color: #355b4c;
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 800;
+}
+.festival-request-note .story-quote {
+  color: #2b3e32;
+  font-size: clamp(18px, 2.7vw, 25px);
+  line-height: 1.35;
+  word-break: keep-all;
+}
+#acceptMomoBtn {
+  min-height: 52px;
+  padding-inline: clamp(12px, 2vw, 24px);
+  background: #234f47;
+  color: #fff8df;
+}
+@media (orientation: portrait) {
+  .festival-request-art { height: auto; aspect-ratio: 3 / 2; }
+  .festival-request-note { grid-template-columns: 1fr; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .festival-request-art { height: 52dvh; min-height: 120px; }
+}
+
 </style>
 </head>
 <body>
@@ -469,7 +544,7 @@
   <div class="hud-layer">
     <div class="hud-top">
       <div class="badge-card">
-        <p class="badge-sub">도토리마을 4-2 삼각형 · 독립 게임 v2.1</p>
+        <p class="badge-sub">선착장 작은 깃발제</p>
         <h1 class="badge-title">모모의 삼각 깃발 배달</h1>
         <p class="objective-text" id="objectiveText">초록 조끼 모모에게 걸어가 부탁을 들어요</p>
         <div class="status-row">
@@ -506,41 +581,17 @@
   <!-- 1. 초록 조끼 모모 찢어진 깃발 부탁 모달 -->
   <div class="modal-backdrop" id="momoRequestModal" role="dialog" aria-modal="true" aria-label="초록 조끼 모모의 부탁">
     <div class="story-modal">
-      <div class="story-head">
-        <h2>초록 조끼 모모의 부탁</h2>
-        <button class="btn" id="closeMomoModalBtn" type="button" style="min-height:44px;">닫기</button>
-      </div>
       <div class="story-stage">
-        <svg viewBox="0 0 320 132" width="300" height="124" aria-label="초록 조끼 모모와 찢어진 축제 깃발">
-          <!-- 초록 조끼 모모 -->
-          <circle cx="76" cy="54" r="24" fill="#9a6b48" stroke="#5b3b24" stroke-width="2.5"/>
-          <circle cx="57" cy="36" r="7" fill="#9a6b48" stroke="#5b3b24" stroke-width="2.2"/>
-          <circle cx="95" cy="36" r="7" fill="#9a6b48" stroke="#5b3b24" stroke-width="2.2"/>
-          <circle cx="68" cy="52" r="2.8" fill="#2b1e14"/>
-          <circle cx="84" cy="52" r="2.8" fill="#2b1e14"/>
-          <ellipse cx="76" cy="60" rx="8" ry="5" fill="#e6cfa8"/>
-          <circle cx="76" cy="58" r="2.4" fill="#472d1b"/>
-          <!-- 초록 조끼 -->
-          <path d="M52,82 Q76,74 100,82 L106,118 L46,118 Z" fill="#4f8f66" stroke="#2c5e44" stroke-width="2.5"/>
-          <rect x="69" y="80" width="14" height="38" fill="#fff6e0"/>
-          <circle cx="76" cy="94" r="2.2" fill="#8b6239"/>
-          <circle cx="76" cy="106" r="2.2" fill="#8b6239"/>
-
-          <!-- 찢어진 삼각 깃발과 축제 줄 -->
-          <line x1="142" y1="30" x2="296" y2="30" stroke="#7d5b36" stroke-width="3" stroke-linecap="round"/>
-          <path d="M168,30 L264,30 L236,78 L224,66 L216,84 L204,70 L194,92 Z" fill="#f0c783" stroke="#9d6d29" stroke-width="2.5" stroke-linejoin="round"/>
-          <path d="M214,88 L228,108 L206,104 Z" fill="#f0c783" stroke="#9d6d29" stroke-width="2" stroke-dasharray="3 2"/>
-          <path d="M258,56 Q278,48 294,56" fill="none" stroke="#85b5c9" stroke-width="2.5" stroke-linecap="round"/>
-          <path d="M262,72 Q280,66 294,74" fill="none" stroke="#85b5c9" stroke-width="2.5" stroke-linecap="round"/>
-        </svg>
+        <img class="festival-request-art" src="./momo-triangle-festival-request.webp" width="1280" height="853" alt="강가 축제에서 모모가 끝이 찢어진 노란 삼각 깃발을 들어 보여요." decoding="async">
+        <button class="btn" id="closeMomoModalBtn" type="button">닫기</button>
       </div>
-      <p class="story-quote">“축제에 새 깃발을 달자.”</p>
-      <p class="story-desc">
-        바람에 선착장 축제 깃발이 찢어졌어. 강가 우체국 작업대에서 변과 각을 맞춰 새 삼각 깃발을 만든 다음, 마을 선착장 축제 마당에 있는 사슴에게 전해 줄래?
-      </p>
-      <button class="btn btn-primary" id="acceptMomoBtn" type="button" style="min-height:52px;font-size:16px;">
-        알겠어! 작업대로 갈게
-      </button>
+      <div class="festival-request-note">
+        <div>
+          <h2>모모의 부탁</h2>
+          <p class="story-quote">“찢어진 깃발 대신 새 삼각 깃발을 만들어 줄래?”</p>
+        </div>
+        <button class="btn btn-primary" id="acceptMomoBtn" type="button">깃발 만들러 가기 →</button>
+      </div>
     </div>
   </div>
 

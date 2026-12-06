@@ -1,5 +1,22 @@
 import * as T from './lib/three.module.min.js';
-import {GLTFLoader} from './village/vendor/three-r162/GLTFLoader.js';
+
+async function loadMongsil(){
+ const { GLTFLoader } = await import('./village/vendor/three-r162/GLTFLoader.js');
+ const source=new URL('./assets/mongsil.glb',import.meta.url);
+ const gltf=new GLTFLoader();
+ if(typeof DecompressionStream==='function'){
+  try{
+   const response=await fetch(new URL('./assets/mongsil.glb.gz',import.meta.url),{priority:'low'});
+   if(response.ok&&response.body){
+    const stream=response.body.pipeThrough(new DecompressionStream('gzip'));
+    return await gltf.parseAsync(await new Response(stream).arrayBuffer(),new URL('.',source).href);
+   }
+  }catch{
+   // Keep the original available if the compressed representation fails.
+  }
+ }
+ return gltf.loadAsync(source.href);
+}
 
 const loader=new T.TextureLoader();
 function picture(file,height){
@@ -11,15 +28,32 @@ function picture(file,height){
 }
 
 export function mongsilPlayer(world){
- const p=world.player,art=p.rabbitArt,sprite=picture('assets/mongsil.png',1.62);
+  // Give four-gigabyte devices a smaller render target while keeping the same scene.
+  if (navigator.deviceMemory <= 4 || navigator.hardwareConcurrency <= 2) {
+    const budget = world.renderBudget;
+    budget.max = Math.min(budget.max, .85);
+    budget.scale = Math.min(budget.scale, budget.max);
+    world.sun.shadow.mapSize.set(1024, 1024);
+    world.resize();
+  }
+ const p=world.player,art=p.rabbitArt,sprite=picture('assets/mongsil-preview.webp',1.62);
  sprite.name='mongsil-preview';
  if(art){art.sprite.removeFromParent();art.sprite=new T.Sprite(art.sprite.material);}
  p.g.add(sprite);
- new GLTFLoader().loadAsync(new URL('./assets/mongsil.glb',import.meta.url).href).then(({scene:model})=>{
+ loadMongsil().then(({scene:model})=>{
   const mesh=model.getObjectByProperty('isMesh',true);
   const left=mesh?.morphTargetDictionary?.StepLeft;
   const right=mesh?.morphTargetDictionary?.StepRight;
   if(left===undefined||right===undefined)throw new Error('Missing Mongsil walk poses');
+  // Keep the wool's color while softening the hard creases under the village sun.
+  const material = mesh.material;
+  material.normalScale.multiplyScalar(.14);
+  material.metalness = 0;
+  material.roughnessMap = null;
+  material.roughness = .91;
+  material.color.multiplyScalar(.53);
+  material.emissiveMap = material.map;
+  material.emissive.setScalar(.47);
   const holder=new T.Group();
   holder.name='mongsil';
   const box=new T.Box3().setFromObject(model);
@@ -56,6 +90,10 @@ export function residentPicture(world,file,at,height=1.55){
  const shadow=new T.Mesh(new T.CircleGeometry(.36,24),new T.MeshBasicMaterial({color:'#2f3b26',transparent:true,opacity:.22,depthWrite:false}));
  shadow.rotation.x=-Math.PI/2;shadow.position.y=.02;shadow.scale.set(1,.6,1);g.add(shadow);
  g.position.set(at.x,at.y??.103,at.z);world.scene.add(g);
- (function idle(now){sprite.position.y=Math.abs(Math.sin(now/520))*.03;requestAnimationFrame(idle);})(0);
+ const frame=world.frame.bind(world);
+ world.frame=(dt,time,reduced)=>{
+  sprite.position.y=reduced?0:Math.abs(Math.sin(time/.52))*.03;
+  frame(dt,time,reduced);
+ };
  return g;
 }

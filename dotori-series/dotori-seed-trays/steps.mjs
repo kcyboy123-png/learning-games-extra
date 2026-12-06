@@ -1,13 +1,16 @@
 // 꽃비의 씨앗 모판 workbench. 3-2 1단원 곱셈: 같은 수씩 묶어 세기 → 16×3을 10과 6으로 나누기 → 올림 있는 세로셈과 배열 → 두 자리 수 × 두 자리 수.
-import {make,button,svgEl,svgRoot,answerPad,cue,flash,strip} from './widgets.mjs';
+import {make,button,svgEl,svgRoot,answerPad,cue,flash,strip,sweepBoard} from './widgets.mjs';
 
 export const COLORS={pink:['분홍 코스모스','#e79ab0'],yellow:['노랑 금잔화','#f0c04a'],sky:['하늘 수레국화','#7fb2e0']};
 const SOIL='#8a6845',WOOD='#c39a68',SEED='#5a3e26';
 function tray(svg,x,y,cols,rows,cell,cls=''){
- svgEl('rect',{x:x-10,y:y-10,width:cols*cell+20,height:rows*cell+20,rx:12,fill:WOOD,stroke:'#9b7447','stroke-width':3},svg);
+ const frame={x:x-10,y:y-10,width:cols*cell+20,height:rows*cell+20,rx:12};
+ if(cls==='seed-swipe')svgEl('rect',{...frame,y:y-5,fill:'#925e37'},svg);
+ svgEl('rect',{...frame,fill:WOOD,stroke:'#9b7447','stroke-width':3},svg);
  const cells=[];
  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
   const g=svgEl('g',{class:'cell '+cls,transform:`translate(${x+c*cell},${y+r*cell})`},svg);
+  if(cls==='seed-swipe')svgEl('rect',{width:cell,height:cell,fill:'transparent'},g);
   svgEl('rect',{width:cell-3,height:cell-3,x:1.5,y:1.5,rx:cell*.18,fill:SOIL},g);
   const seed=svgEl('ellipse',{cx:cell/2,cy:cell/2,rx:cell*.2,ry:cell*.14,fill:SEED,class:'seed'},g);seed.style.display='none';
   cells.push({g,seed,r,c});
@@ -18,29 +21,76 @@ const count=(cells,rows,cols,on)=>Array.from({length:rows},(_,r)=>cells.filter(k
 
 // 1. Plant six seeds in each of three rows by tapping; then say how many in all.
 const A1={
- title:'같은 수씩 한 줄에 심어요',order:'주문: 한 줄에 씨앗 6개씩, 3줄을 심어 주세요.',
+ title:'한 줄에 씨앗 6개씩',order:'흙 칸을 쓸거나 톡 눌러 6개씩 3줄을 심어요.',
  valid:d=>Array.isArray(d.cells)&&d.cells.length===27&&[0,1,2].every(r=>d.cells.slice(r*9,r*9+9).filter(Boolean).length===6),
  note:()=>'6개씩 3줄 → 6×3=18. 같은 수씩 묶으면 곱셈으로 셀 수 있어요.',
  run(ui){
+  ui.stage.classList.add('opening-board');
   const cols=9,rows=3,cell=56,svg=svgRoot(cols*cell+150,rows*cell+40),was=ui.draft.on,on=Array.isArray(was)&&was.length===27?was.map(v=>v===true):Array(27).fill(false);
-  const cells=tray(svg,20,20,cols,rows,cell),labels=[];
+  const cells=tray(svg,20,20,cols,rows,cell,'seed-swipe'),labels=[];
+  const firstSeed=svgEl('ellipse',{cx:cell/2,cy:cell/2,rx:cell*.24,ry:cell*.16,class:'seed-preview','pointer-events':'none','aria-hidden':'true'},cells[0].g);
   for(let r=0;r<rows;r++)labels.push(svgEl('text',{x:cols*cell+46,y:20+r*cell+cell*.62,class:'row-count'},svg));
-  const eq=strip('<b class="ka">한 줄 6개</b> × <b class="kb">3줄</b> = 6 × 3<small>곱해지는 수는 한 줄에 심는 씨앗 수, 곱하는 수는 줄 수예요.</small>');
+  const eq=strip('<b class="ka">한 줄 6개</b> × <b class="kb">3줄</b>');
   ui.stage.append(svg,eq);
   const rowCells=r=>cells.filter(k=>k.r===r).map(k=>k.g);
-  if(!on.some(Boolean))cue(rowCells(0).slice(0,6));
+  // One gold frame per row, shown the moment that row holds exactly six: the row reads as one bundle of 6.
+  const bundles=Array.from({length:rows},()=>svgEl('rect',{class:'bundle',rx:14,'pointer-events':'none'},svg));
+  cells.forEach(k=>k.g.classList.toggle('spare',k.c>=6));
   function paint(){
-   cells.forEach(k=>{k.seed.style.display=on[k.r*cols+k.c]?'':'none';});
-   count(cells,rows,cols,on).forEach((n,r)=>{labels[r].textContent=(r+1)+'줄 '+n+'개';labels[r].classList.toggle('ok',n===6);});
+   cells.forEach(k=>{const planted=on[k.r*cols+k.c];k.seed.style.display=planted?'':'none';k.g.classList.toggle('planted',planted);});
+   const n=count(cells,rows,cols,on);
+   n.forEach((v,r)=>{labels[r].textContent=v?v+'개':'';labels[r].classList.toggle('ok',v===6);labels[r].classList.toggle('over',v>6);
+    const cs=cells.filter(k=>k.r===r&&on[r*cols+k.c]).map(k=>k.c),a=Math.min(...cs),b=Math.max(...cs),box=bundles[r];
+    box.classList.toggle('on',v===6);if(v===6){box.setAttribute('x',20+a*cell-3);box.setAttribute('y',20+r*cell-3);box.setAttribute('width',(b-a+1)*cell+6);box.setAttribute('height',cell+6);}});
+   const ready=n.every(v=>v===6);
+   eq.hidden=!ready;
+   eq.classList.toggle('bundled',ready);
+   ui.controls.classList.toggle('planting-seeds',!ready);
+   const over=n.findIndex(v=>v>6);
+   ui.stage.previousElementSibling.textContent=ready?'씨앗이 모두 몇 개인지 적어요.':over>=0?`${over+1}번째 줄을 눌러 6개만 남겨요.`:'흙칸을 눌러 6개씩 3줄을 심어요.';
+   // The cue walks on: always the next empty cell of the first row that is still short of six (any cell may still be used).
+   const row=n.findIndex(v=>v<6),next=row<0?null:cells.find(k=>k.r===row&&!on[row*cols+k.c]);
+   const empty=n.every(v=>v===0);
+   firstSeed.style.display=empty?'':'none';
+   ui.controls.classList.toggle('seed-before-touch',empty&&!ui.draft.pad?.all?.value);
+   cue(cells.map(c=>c.g),false);
+   if(over<0&&next)cue(empty?rowCells(0).slice(0,6):next.g);
    ui.keep({on:[...on]});
   }
-  for(const k of cells)k.g.addEventListener('click',()=>{on[k.r*cols+k.c]=!on[k.r*cols+k.c];cue(cells.map(c=>c.g),false);ui.say('');paint();});
+  const indexByCell=new Map(cells.map(({g},index)=>[g,index]));
+  let plantedAndChecked=false;
+  sweepBoard(svg,'.cell',initial=>{
+   if(plantedAndChecked)return;
+   const planting=!on[indexByCell.get(initial)];
+   const apply=hit=>{
+    const index=indexByCell.get(hit);
+    if(on[index]===planting)return;
+    on[index]=planting;
+    const row=cells[index].r;
+    if(labels[row].classList.contains('fix')&&on.slice(row*cols,(row+1)*cols).filter(Boolean).length===6){
+     [labels[row],...rowCells(row)].forEach(el=>el.classList.remove('fix'));
+    }
+    ui.say('');paint();
+   };
+   apply(initial);return apply;
+  });
   paint();
-  ui.controls.append(make('p','ask','씨앗 칸을 톡 눌러 심어요. 다시 누르면 빼요.'),button('모판 비우기',()=>{on.fill(false);paint();}));
-  answerPad(ui,[{id:'all',label:'씨앗은 모두',unit:'개'}],v=>{
-   const n=count(cells,rows,cols,on),bad=n.findIndex(x=>x!==6);
-   if(bad>=0){flash(rowCells(bad),labels[bad]);ui.say((bad+1)+'줄에 '+n[bad]+'개 심었어요. 빨간 줄을 한 줄에 6개로 맞춰요.');return {wrong:'all',clear:false};}
+  const clear=button('모판 비우기',()=>{on.fill(false);paint();});
+  const clearTip=make('p','ask','심은 칸을 다시 누르면 씨앗을 빼요.');
+  ui.controls.append(clearTip,clear);
+  const pad=answerPad(ui,[{id:'all',label:'씨앗은 모두',unit:'개'}],v=>{
+   const n=count(cells,rows,cols,on),bad=n.flatMap((v,r)=>v===6?[]:[r]);
+   if(bad.length){
+    flash(bad.flatMap(r=>[...rowCells(r),labels[r]]));
+    ui.say(bad.map(r=>(r+1)+'줄에 '+n[r]+'개').join(', ')+'. 표시된 줄을 6개씩 맞춰요.');
+    return;
+   }
    if(v.all.n!==18){flash(eq);ui.say('6개씩 3줄이에요. 6, 12, … 줄마다 6씩 더해 봐요.');return {wrong:'all'};}
+   plantedAndChecked=true;
+   clear.hidden=true;
+   clearTip.hidden=true;
+   pad.el.hidden=true;
+   pad.lock();
    ui.done('6개씩 3줄, 6×3=18. 첫 모판을 다 심었어요.',{cells:[...on]});
   });
  }
@@ -55,7 +105,8 @@ const A2={
   const cols=16,rows=3,cell=36,ox=24,oy=46,svg=svgRoot(cols*cell+48,rows*cell+100),cells=tray(svg,ox,oy,cols,rows,cell);
   cells.forEach(k=>k.seed.style.display='');
   const left=svgEl('text',{y:26,class:'part-label a'},svg),right=svgEl('text',{y:26,class:'part-label b'},svg);
-  const stick=svgEl('g',{class:'stick'},svg);svgEl('rect',{x:-5,y:oy-18,width:10,height:rows*cell+36,rx:5,fill:'#e2b04a',stroke:'#9b7447','stroke-width':2},stick);svgEl('circle',{cx:0,cy:oy+rows*cell+26,r:13,fill:'#e2b04a',stroke:'#9b7447','stroke-width':2},stick);
+  const stick=svgEl('g',{class:'stick'},svg);svgEl('rect',{x:-5,y:oy-18,width:10,height:rows*cell+36,rx:5,fill:'#e2b04a',stroke:'#9b7447','stroke-width':2},stick);svgEl('circle',{cx:0,cy:oy+rows*cell+26,r:13,fill:'#ffe5a0',stroke:'#795021','stroke-width':2},stick);
+  svgEl('path',{d:`M-8 ${oy+rows*cell+26} h16 m-16 0 l4 -4 m-4 4 l4 4 m12 -4 l-4 -4 m4 4 l-4 4`,fill:'none',stroke:'#684220','stroke-width':2,'stroke-linecap':'round','pointer-events':'none'},stick);
   const sum=svgEl('text',{x:ox,y:oy+rows*cell+48,class:'sum-line'},svg);
   let k=Number.isInteger(ui.draft.k)&&ui.draft.k>=1&&ui.draft.k<=15?ui.draft.k:4;const eq=strip('');ui.stage.append(svg,eq);
   if(k!==10)cue(stick);

@@ -1,0 +1,20 @@
+.yard-care{position:fixed;inset:0;z-index:8;pointer-events:none;color:#284d3c}
+body.yard-caring #task,body.yard-caring #shelfReward{visibility:hidden;pointer-events:none}
+.yard-care-status{position:absolute;top:86px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 42px);display:grid;gap:4px;padding:10px 20px;text-align:center;background:#fff9e9;border:2px solid #c7ae79;border-radius:22px;box-shadow:0 4px 16px #26413237}
+.yard-care-status strong{font-size:17px}
+.yard-care-status span{font-size:14px;color:#415e4c}
+.yard-care button{pointer-events:auto}
+.yard-care-target{position:absolute;transform:translate(-50%,-50%);display:flex;gap:6px;align-items:center;min-height:44px;padding:4px 10px 4px 5px;white-space:nowrap;font-size:13px;border:2px solid #779a73;background:#fffbee;border-radius:999px;box-shadow:0 3px 9px #203f405a}
+.yard-care-target b{display:grid;place-items:center;width:27px;height:27px;border-radius:50%;background:#dceada;color:#335c43;font-size:16px}
+.yard-care-target.cared{background:#ecf4dd;border-color:#92aa78;opacity:1;color:#345542}
+.yard-care-target.cared b{background:#547f58;color:white}
+.yard-care-spark{position:absolute;top:0;left:12px;color:#238c83;font:bold 24px system-ui;pointer-events:none;animation:yard-care-spark 650ms ease-out both}
+@keyframes yard-care-spark{to{transform:translateY(-35px) scale(1.32);opacity:0}}
+.yard-care-actions{position:absolute;bottom:44px;left:50%;transform:translateX(-50%);display:flex;gap:8px;width:max-content;max-width:calc(100% - 24px)}
+.yard-care-actions button{min-height:46px;background:#fff9e9;border:2px solid #b29b69}
+.yard-care-actions button:focus:not(:focus-visible){outline:none}
+@media(prefers-reduced-motion:reduce){.yard-care-spark{display:none}}
+.yard-care-reply:not([hidden]){display:flex;align-items:center;gap:10px;text-align:left;padding:3px 0}
+.yard-care-reply img{width:42px;height:42px;object-fit:contain;border-radius:50%;background:#e6eed6;border:1px solid #a8bc85}
+.yard-care-reply .yard-care-speaker{display:block;font-size:13px;color:#46694d}
+.yard-care-reply span{display:block;font-size:16px;font-weight:650;color:#284d3c}

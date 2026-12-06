@@ -128,13 +128,15 @@ function slideStep(ui) {
   bg.replaceChildren();
   fg.replaceChildren();
   b.el('circle', { cx: TARGET[0], cy: TARGET[1], r: 0.85, class: 'target-slot' + (verdict ? ' ' + verdict : '') }, bg);
-  b.text(TARGET[0], TARGET[1] + 1.28, '목표 자리 (오른쪽 2칸)', 'tag accent', bg);
+  b.text(TARGET[0], TARGET[1] + 1.28, '도착', 'tag accent', bg);
   drawBirdSVG(b, bg, START, 'base', palette, { ghost: true });
-  b.text(START[0], START[1] + 1.28, '처음 자리', 'tag', bg);
-  // Slide guide arrow
-  b.el('line', { x1: 2.6, y1: 1.5, x2: 3.9, y2: 1.5, class: 'ray' }, bg);
-  b.text(3.25, 1.2, '오른쪽으로 2칸 밀기 →', 'tag', bg);
-  drawBirdSVG(b, fg, pos, pose, palette, { verdict });
+  b.text(START[0], START[1] + 1.28, '출발', 'tag', bg);
+  if (pos[0] === START[0] && pos[1] === START[1]) {
+   b.el('path', { d: 'M2 1.55 H3.8 M3.48 1.26 L3.8 1.55 L3.48 1.84', fill: 'none', stroke: '#946028', 'stroke-width': .12, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, bg);
+   b.text(2.9, 1.12, '2칸', 'tag accent', bg);
+  }
+  const bird = drawBirdSVG(b, fg, pos, pose, palette, { verdict });
+  bird.setAttribute('cursor', 'grab');
  };
 
  const checkNow = () => {
@@ -173,6 +175,14 @@ function slideStep(ui) {
    ui.keep({ palette, pos, pose });
    render();
   });
+  const swatches = make('span', 'puppet-swatches');
+  swatches.setAttribute('aria-hidden', 'true');
+  for (const color of [info.beak, info.wing]) {
+   const dot = make('i');
+   dot.style.backgroundColor = color;
+   swatches.append(dot);
+  }
+  bt.prepend(swatches);
   bt.dataset.k = k;
   bt.setAttribute('aria-pressed', k === palette ? 'true' : 'false');
   palRow.append(bt);
@@ -197,8 +207,13 @@ function slideStep(ui) {
   button('밀기 확인', checkNow, true)
  );
 
- ui.controls.append(palRow, poseRow, moveRow);
- ui.say('부리·날개 색을 고르고, 새 인형을 오른쪽으로 2칸 끌어 놓거나 목표 자리를 두 번 탭해요.');
+ moveRow.setAttribute('role', 'group');
+ moveRow.setAttribute('aria-label', '인형 밀기');
+ const poseOptions = make('details', 'slide-pose-options');
+ poseOptions.open = pose !== 'base';
+ poseOptions.append(make('summary', '', '인형 방향 바꾸기'), poseRow);
+ ui.controls.append(palRow, moveRow, poseOptions);
+ ui.say('색을 고르고 인형을 끌어요. 도착 칸을 두 번 눌러도 돼요.');
  render();
  if (ui.saved.done && pos[0] === TARGET[0] && pos[1] === TARGET[1] && pose === 'base') checkNow();
 }
@@ -510,10 +525,11 @@ export default {
  home: 'r1',
  homeName: '포롱이의 무대 천막 앞',
  homeApproach: [1.4, 0],
- object: '무대 밖에 놓인 비대칭 새 그림자 인형',
+ askArt: 'assets/theater-motion-request.webp',
+ object: '무대 왼쪽의 새 인형과 오른쪽의 빈 자리',
  risk: '주인공 새의 그림자가 아직 장막 밖에 있어요.',
  objectArt: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" aria-hidden="true"><rect x="12" y="16" width="96" height="84" rx="10" fill="#fdf1d8" stroke="#8a6843" stroke-width="4"/><line x1="42" y1="18" x2="42" y2="98" stroke="#a66f46" stroke-width="3" stroke-dasharray="5 4"/><polygon points="26,56 16,38 36,42 40,54" fill="#5ec2a6" stroke="#241a21" stroke-width="2.5"/><polygon points="16,64 26,52 44,50 50,58 42,68 24,68" fill="#3b2d38" stroke="#241a21" stroke-width="2.5"/><polygon points="48,54 62,58 48,62" fill="#ef6f4c" stroke="#241a21" stroke-width="2.5"/></svg>',
- request: '첫 장면이 보여야 공연을 시작할 수 있어! 새 인형을 밀고, 뒤집고, 돌려서 무대 한가운데에 세워 줄래?',
+ request: '첫 공연에 쓸 새 인형을 무대의 빈 자리로 옮겨 줄래?',
  chorokiLine: '부리랑 한쪽 날개에 색을 입혀서 방향까지 꼼꼼히 맞춰 옮길게!',
  workTitle: '새 그림자 인형을 무대로 옮겨요',
  workPlace: '그림자극 인형 작업대',

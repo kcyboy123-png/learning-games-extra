@@ -10,14 +10,14 @@ export const ENTRANCE = [
  ['daisy', -4.3, 7.3, 0.7]
 ];
 
-// Porongi's tent-side marker near r1 (-8.4, -3.6) and stone lantern in front-left of the riverside shadow stage (8.2, 16.2).
+// The riverside stone lantern stands on the grassy bank (tile 12,15), beside the stage entrance.
 // Kept >= 1.4m away from road [5,7]->[7,7] (z = -3.6) and harbor approach [13,15]->[12,15]->[12,16] (x = 10.8 -> 8.4).
 export const SHADOW_THEATER_SPOT = [
  ['porong', -9.65, -2.35, 1.42],
  ['lantern', -7.55, -5.05, 0.82],
- ['lantern', 6.85, 16.55, 0.92],
+ ['lantern', 8.08, 15.2, 0.78],
  ['clover', 9.55, 16.35, 0.42],
- ['azalea', 6.55, 15.55, 0.62]
+ ['azalea', 8.25, 14.32, 0.62]
 ];
 
 export function landscape(world, props) {

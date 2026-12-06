@@ -331,3 +331,28 @@
     height: 132px;
   }
 }
+
+.ps-pans[hidden]{display:none}
+.ps-first-choice{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:8px;background:#eaf2f9;border:2px solid #9cb8cf}
+.ps-first-choice b{grid-column:1/-1;font-size:20px;color:#254863}
+.ps-first-choice button{color:#224762;border-color:#95afc3;background:#fff;min-height:46px}
+.ps-first-choice button[aria-pressed=true]{background:#d7ebfa;border-color:#27669b;box-shadow:inset 0 0 0 1px #27669b}
+.ps-first-choice.needs-choice,.ps-subrow.needs-unit{outline:2px solid #3981ab;outline-offset:1px}
+#task.first-scene #actions button{word-break:keep-all;text-wrap:balance}
+#task.first-scene #actions button::after{content:' ↗' / '';margin-left:.35em}
+
+/* A warm workbench surround and reflected light on the actual measuring tools. */
+.ps-wrap {
+  background: repeating-linear-gradient(0deg, #fff1d81f 0 1px, transparent 1px 6px),
+    linear-gradient(145deg, #fbedd0, #e7c898);
+}
+.ps-pan {
+  background: linear-gradient(155deg, #fff6e7, #e9dbbd);
+  box-shadow: inset 0 1px #fff, 0 2px 0 #a8703b3b;
+}
+.ps-pan.order:has(.ps-tub-svg) { background: linear-gradient(145deg, #f8fcf0, #dfebd3); }
+.ps-piece.one, .ps-piece.tenth, .ps-piece.hundredth {
+  box-shadow: inset 0 2px #fff7, inset 0 -3px #16375b40, 0 2px 2px #3342543d;
+}
+.ps-ruler-pigment { fill: #397dc5; filter: drop-shadow(0 1px 1px #324f6266); }
+.ps-ruler-svg { border-radius: 8px; background: linear-gradient(180deg, #fdf6e6, #f1e3c3); }

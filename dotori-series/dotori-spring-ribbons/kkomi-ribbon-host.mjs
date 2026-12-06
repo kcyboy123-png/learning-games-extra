@@ -1,3 +1,5 @@
+import { WORKBENCH_STORAGE_KEY } from './ribbon-art.mjs';
+
 const WORKBENCH_PATH = 'kkomi-spring-ribbon.html';
 const VALID_CHAPTERS = new Set(['ch1', 'ch2']);
 
@@ -101,6 +103,11 @@ export function createRibbonHost({ iframe, onReady, onExit } = {}) {
   let destroyed = false;
   let expectedUrl = null;
   let expectedOrigin = '';
+  let parkedDraft = null;
+
+  function readDraft() {
+    try { return win.localStorage.getItem(WORKBENCH_STORAGE_KEY); } catch { return null; }
+  }
 
   function handleMessage(event) {
     if (!active || destroyed || !expectedUrl) return;
@@ -127,7 +134,12 @@ export function createRibbonHost({ iframe, onReady, onExit } = {}) {
     }
 
     if (parsed.kind === 'exit') {
-      close();
+      const unfinished = parsed.chapter === expectedUrl.searchParams.get('chapter') &&
+        parsed.payload.tied === false && parsed.payload.completed === false;
+      const draft = unfinished ? readDraft() : null;
+      let savedAt;
+      try { savedAt = JSON.parse(draft)?.lastUpdated; } catch {}
+      close({ draftToKeep: Number.isFinite(savedAt) && savedAt === parsed.payload.savedAt ? draft : null });
       if (typeof onExit === 'function') {
         onExit({
           chapter: parsed.chapter,
@@ -151,11 +163,14 @@ export function createRibbonHost({ iframe, onReady, onExit } = {}) {
       listening = true;
     }
 
-    iframe.src = url.href;
+    const resume = parkedDraft !== null && parkedDraft === readDraft() &&
+      isExpectedFrameUrl(iframe.contentWindow, url, hostOrigin);
+    parkedDraft = null;
+    if (!resume) iframe.src = url.href;
     return url.href;
   }
 
-  function close() {
+  function close({ draftToKeep = null } = {}) {
     if (destroyed) return;
 
     active = false;
@@ -167,7 +182,8 @@ export function createRibbonHost({ iframe, onReady, onExit } = {}) {
       listening = false;
     }
 
-    if (iframe.src && iframe.src !== 'about:blank') {
+    parkedDraft = draftToKeep;
+    if (parkedDraft === null && iframe.src && iframe.src !== 'about:blank') {
       iframe.src = 'about:blank';
     }
   }

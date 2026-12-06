@@ -1,0 +1,2761 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>포리의 노을빛 물감 가게 — 6학년 1학기 비와 비율</title>
+  <style>
+    :root {
+      --bg-top: #2c1d33;
+      --bg-mid: #4a2940;
+      --bg-warm: #f9efe2;
+      --card-bg: #fffaf2;
+      --card-border: #dec7ab;
+      --ink: #2b1e1a;
+      --ink-sub: #654e44;
+      --purple-main: #9b2869;
+      --purple-light: #f6e1ee;
+      --purple-dark: #6d1647;
+      --gold-main: #df8b10;
+      --gold-light: #fff0cf;
+      --gold-dark: #945800;
+      --ok-bg: #e7f6ec;
+      --ok-border: #2c8a56;
+      --ok-ink: #185c37;
+      --warn-bg: #fff1ec;
+      --warn-border: #d94e28;
+      --warn-ink: #9c2b0e;
+      --accent: #c84b31;
+      --shadow: 0 6px 18px rgba(36, 20, 14, 0.12);
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+      background: linear-gradient(180deg, #35213d 0%, #5c3148 160px, #f4e6d4 160px, #efe0cc 100%);
+      color: var(--ink);
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    button:focus-visible {
+      outline: 3px solid #2b1e1a;
+      outline-offset: 2px;
+    }
+
+    .svg-defs {
+      position: absolute;
+      width: 0;
+      height: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .app-shell {
+      max-width: 1024px;
+      margin: 0 auto;
+      padding: 12px 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 100vh;
+    }
+
+    /* 상단 헤더 */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      color: #fff9f2;
+    }
+
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-back, .btn-reset {
+      min-width: 48px;
+      min-height: 48px;
+      padding: 0 14px;
+      border-radius: 12px;
+      border: 2px solid rgba(255, 244, 228, 0.45);
+      background: rgba(34, 17, 36, 0.55);
+      color: #fff9f2;
+      font-size: 15px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.12s, background 0.15s;
+    }
+
+    .btn-back:active, .btn-reset:active {
+      transform: scale(0.97);
+    }
+
+    .title-group {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .shop-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #fff6e8;
+    }
+
+    .unit-badge {
+      display: inline-flex;
+      align-items: center;
+      width: fit-content;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: rgba(255, 222, 163, 0.22);
+      border: 1px solid rgba(255, 222, 163, 0.55);
+      color: #ffe6b8;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    /* 단계 이동 탭 */
+    .step-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .step-tab {
+      min-width: 48px;
+      min-height: 46px;
+      padding: 0 12px;
+      border-radius: 12px;
+      border: 2px solid rgba(255, 240, 220, 0.35);
+      background: rgba(43, 22, 42, 0.45);
+      color: #f3dfd0;
+      font-size: 14px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .step-tab.active {
+      background: #fff8ed;
+      color: #3a1f2d;
+      border-color: #ffca7a;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
+    }
+
+    .step-tab.done:not(.active) {
+      background: rgba(44, 138, 86, 0.82);
+      border-color: #9be3b7;
+      color: #ffffff;
+    }
+
+    .step-tab:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* 포리 + 현재 행동 한 문장 배너 */
+    .prompt-banner {
+      background: var(--card-bg);
+      border: 2px solid var(--card-border);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .pori-avatar {
+      width: 54px;
+      height: 54px;
+      flex: 0 0 54px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #ffe2b8, #f3b562);
+      border: 2px solid #c97d28;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .prompt-text-wrap {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .pori-tag {
+      font-size: 12px;
+      font-weight: 800;
+      color: #9b4a1d;
+      margin-bottom: 2px;
+    }
+
+    .action-sentence {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      line-height: 1.35;
+      color: var(--ink);
+      word-break: keep-all;
+    }
+
+    .prompt-banner.status-ok {
+      border-color: var(--ok-border);
+      background: var(--ok-bg);
+    }
+    .prompt-banner.status-ok .action-sentence {
+      color: var(--ok-ink);
+    }
+
+    .prompt-banner.status-warn {
+      border-color: var(--warn-border);
+      background: var(--warn-bg);
+    }
+    .prompt-banner.status-warn .action-sentence {
+      color: var(--warn-ink);
+    }
+
+    /* 메인 작업대 영역 */
+    .workbench-card {
+      flex: 1;
+      background: var(--card-bg);
+      border: 2px solid var(--card-border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    /* 가로·세로 반응형 2단 레이아웃 */
+    .split-board {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr;
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 820px) {
+      .split-board {
+        grid-template-columns: 1fr;
+      }
+      .action-sentence {
+        font-size: 16px;
+      }
+    }
+
+    @media (max-height: 800px) {
+      .app-shell {
+        padding: 8px 14px 12px;
+        gap: 8px;
+      }
+      .prompt-banner {
+        padding: 8px 12px;
+      }
+      .workbench-card {
+        padding: 12px 14px;
+        gap: 10px;
+      }
+      .ruler-card {
+        padding: 10px 12px;
+        gap: 6px;
+      }
+      .board-cell {
+        min-height: 60px;
+      }
+    }
+
+    .panel-box {
+      background: #fffdf9;
+      border: 2px solid #e6d4bc;
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--ink-sub);
+    }
+
+    /* 색+무늬 범례 배지 */
+    .paint-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 800;
+      border: 2px solid transparent;
+    }
+
+    .paint-chip.purple {
+      background: var(--purple-light);
+      color: var(--purple-dark);
+      border-color: var(--purple-main);
+    }
+
+    .paint-chip.gold {
+      background: var(--gold-light);
+      color: var(--gold-dark);
+      border-color: var(--gold-main);
+    }
+
+    .swatch-dot {
+      width: 20px;
+      height: 20px;
+      border-radius: 5px;
+      border: 1.5px solid rgba(0, 0, 0, 0.35);
+      flex: 0 0 20px;
+    }
+
+    /* 물감 컵 공통 SVG 버튼 */
+    .cup-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      min-height: 68px;
+    }
+
+    .cup-item {
+      width: 56px;
+      height: 64px;
+      padding: 2px;
+      border-radius: 12px;
+      border: 2px solid transparent;
+      background: transparent;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: transform 0.12s, border-color 0.15s, background 0.15s;
+    }
+
+    .cup-item.interactive:hover {
+      border-color: #b99976;
+      background: #fcf3e6;
+    }
+
+    .cup-item.interactive:active {
+      transform: scale(0.93);
+    }
+
+    .cup-item .remove-hint {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #4a352d;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 물감 원천 선반 버튼 (탭 + 드래그) */
+    .source-shelf {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .source-dispenser {
+      flex: 1;
+      min-width: 140px;
+      min-height: 76px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 2.5px solid;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 16px;
+      font-weight: 800;
+      touch-action: none;
+      transition: transform 0.12s, box-shadow 0.15s;
+    }
+
+    .source-dispenser.purple {
+      background: var(--purple-light);
+      border-color: var(--purple-main);
+      color: var(--purple-dark);
+    }
+
+    .source-dispenser.gold {
+      background: var(--gold-light);
+      border-color: var(--gold-main);
+      color: var(--gold-dark);
+    }
+
+    .source-dispenser:active {
+      transform: scale(0.97);
+    }
+
+    .drop-basin {
+      border: 3px dashed #cbb191;
+      border-radius: 16px;
+      background: #faf2e6;
+      padding: 12px;
+      min-height: 132px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .drop-basin.drag-over {
+      border-color: var(--accent);
+      background: #fff4e4;
+    }
+
+    .first-cup-target{
+      border-color:#996b43;
+      background:linear-gradient(155deg,#fff7e7,#f4e0c3);
+      box-shadow:inset 0 3px 0 #fffaf1,inset 0 -3px 0 #b28b6229;
+    }
+    .pour-guide-row {display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:-5px;margin-bottom:-4px;pointer-events:none}
+    .pour-guide-row span{justify-self:center;display:grid;place-items:center;width:30px;height:28px;border-radius:0 0 14px 14px;font-size:21px;font-weight:900;background:var(--purple-light);color:var(--purple-dark)}
+    .pour-guide-row span + span{background:var(--gold-light);color:var(--gold-dark)}
+
+    .cup-item.ghost-guide {
+      opacity: 0.82;
+      pointer-events: none;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .cup-item.just-added {
+        animation: cupPop 0.22s ease-out;
+      }
+      @keyframes cupPop {
+        from { transform: translateY(-8px) scale(0.92); }
+        to { transform: translateY(0) scale(1); }
+      }
+    }
+
+    /* 노을빛 견본 프리뷰 */
+    .sunset-preview {
+      height: 48px;
+      border-radius: 12px;
+      border: 2px solid #b58d67;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 15px;
+      color: #fff;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+    }
+
+    .ratio-readout {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 10px;
+      background: #f3e6d3;
+      font-size: 18px;
+      font-weight: 900;
+      color: var(--ink);
+    }
+
+    /* 2단계: 기준 표찰과 눈금 막대 */
+    .ruler-card {
+      background: #fffdf9;
+      border: 2.5px solid #dfd0bc;
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .ruler-card.wrong-highlight {
+      border-color: var(--warn-border);
+      background: #fff6f3;
+    }
+
+    .ruler-card.right-highlight {
+      border-color: var(--ok-border);
+      background: #f2fbf5;
+    }
+
+    .target-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 800;
+      width: fit-content;
+    }
+
+    .target-tag.gold-base {
+      background: var(--gold-light);
+      border: 2px solid var(--gold-main);
+      color: var(--gold-dark);
+    }
+
+    .target-tag.total-base {
+      background: #ede4f7;
+      border: 2px solid #6b4c9a;
+      color: #3d2463;
+    }
+
+    .bar-And-slot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .ruler-svg-wrap {
+      flex: 1;
+      min-width: 250px;
+    }
+
+    .fraction-slot {
+      min-width: 96px;
+      min-height: 68px;
+      padding: 6px 14px;
+      border-radius: 14px;
+      border: 3px dashed #b39878;
+      background: #faf3e8;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: 900;
+      color: var(--ink);
+      transition: all 0.15s;
+    }
+
+    .fraction-slot.selected-target,
+    .fraction-slot.drag-over {
+      border-color: var(--accent);
+      background: #fff0df;
+    }
+
+    .fraction-slot.filled {
+      border-style: solid;
+      border-color: #7c5c3e;
+      background: #ffffff;
+    }
+
+    .card-tray {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+      padding: 10px;
+      background: #f4eadb;
+      border-radius: 14px;
+    }
+
+    .label-token {
+      min-width: 78px;
+      min-height: 64px;
+      padding: 6px 16px;
+      border-radius: 14px;
+      border: 2.5px solid #8a6a4b;
+      background: #ffffff;
+      color: var(--ink);
+      font-size: 19px;
+      font-weight: 900;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.05;
+      touch-action: none;
+      box-shadow: 0 3px 0 rgba(104, 75, 47, 0.25);
+    }
+
+    .label-token.picked {
+      border-color: var(--accent);
+      background: #ffe8d9;
+      transform: translateY(-3px);
+    }
+
+    .frac-stack {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1.05;
+    }
+    .frac-stack .num {
+      border-bottom: 2.5px solid currentColor;
+      padding: 0 6px 2px;
+    }
+    .frac-stack .den {
+      padding: 2px 6px 0;
+    }
+
+    /* 3단계: 묶음 트레이 (4:6 인정, 4:5 불일치 묶음만 표시) */
+    .bundle-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .bundle-row {
+      border: 2.5px solid #dbc6aa;
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .bundle-row.bundle-ok {
+      border-color: var(--ok-border);
+      background: #f3fbf6;
+    }
+
+    .bundle-row.bundle-mismatch {
+      border-color: var(--warn-border);
+      background: #fff3ee;
+      box-shadow: 0 0 0 3px rgba(217, 78, 40, 0.18);
+    }
+
+    .bundle-row.bundle-needed {
+      border-style: dashed;
+      border-color: #c9964c;
+      background: #fffaf0;
+    }
+
+    .bundle-slots {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .bundle-divider {
+      width: 2px;
+      height: 42px;
+      background: #dfccb2;
+      margin: 0 4px;
+    }
+
+    .bundle-badge {
+      font-size: 13px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .bundle-badge.ok {
+      background: var(--ok-bg);
+      color: var(--ok-ink);
+      border: 1.5px solid var(--ok-border);
+    }
+
+    .bundle-badge.mismatch {
+      background: var(--warn-bg);
+      color: var(--warn-ink);
+      border: 1.5px solid var(--warn-border);
+    }
+
+    /* 4단계: 큰 간판 10칸 + 소수/백분율 눈금 연결 */
+    .signboard-frame {
+      background: linear-gradient(180deg, #4b2d23, #382018);
+      border-radius: 16px;
+      padding: 14px 16px 16px;
+      color: #fff6e9;
+      border: 3px solid #7c4f38;
+      transition: box-shadow 0.3s;
+    }
+
+    .signboard-frame.lit {
+      box-shadow: 0 0 28px rgba(255, 185, 64, 0.75);
+      border-color: #ffc65c;
+    }
+
+    .signboard-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .signboard-cells {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 0;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 2px solid rgba(255, 240, 220, 0.65);
+      touch-action: none;
+    }
+
+    .board-cell {
+      min-height: 68px;
+      border-radius: 0;
+      border: none;
+      border-right: 1.5px solid rgba(75, 45, 35, 0.35);
+      background: #f5ecdf;
+      padding: 0;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .board-cell:last-child {
+      border-right: none;
+    }
+
+    .board-cell.group-sep {
+      border-right: 3px solid #3b2016;
+    }
+
+    .board-cell svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .brush-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .brush-btn {
+      min-height: 50px;
+      min-width: 48px;
+      padding: 0 14px;
+      border-radius: 12px;
+      border: 2.5px solid #cbb69c;
+      background: #fff;
+      color: var(--ink);
+      font-size: 15px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .brush-btn.active.purple {
+      background: var(--purple-light);
+      border-color: var(--purple-main);
+      color: var(--purple-dark);
+      box-shadow: 0 0 0 3px rgba(155, 40, 105, 0.2);
+    }
+
+    .brush-btn.active.gold {
+      background: var(--gold-light);
+      border-color: var(--gold-main);
+      color: var(--gold-dark);
+      box-shadow: 0 0 0 3px rgba(223, 139, 16, 0.25);
+    }
+
+    .brush-btn.active.erase {
+      background: #eee5d8;
+      border-color: #6d5849;
+    }
+
+    .equation-strip {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 12px;
+      background: #fdf5e8;
+      border: 2px solid #e2ccb0;
+      border-radius: 14px;
+      font-size: 18px;
+      font-weight: 900;
+    }
+
+    /* 하단 주 실행 버튼 바 */
+    .bottom-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-top: 4px;
+      border-top: 1.5px solid #ead9c3;
+    }
+
+    .sub-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-secondary {
+      min-height: 48px;
+      min-width: 48px;
+      padding: 0 14px;
+      border-radius: 12px;
+      border: 2px solid #cdb79d;
+      background: #f8efe2;
+      color: var(--ink);
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .btn-primary {
+      min-height: 52px;
+      min-width: 156px;
+      padding: 0 22px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(180deg, #d95736, #b83d1f);
+      color: #ffffff;
+      font-size: 17px;
+      font-weight: 800;
+      box-shadow: 0 4px 12px rgba(184, 61, 31, 0.3);
+    }
+
+    .btn-next {
+      min-height: 52px;
+      min-width: 164px;
+      padding: 0 22px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(180deg, #2f9960, #217548);
+      color: #ffffff;
+      font-size: 17px;
+      font-weight: 800;
+      box-shadow: 0 4px 12px rgba(33, 117, 72, 0.3);
+    }
+
+    /* 드래그 고스트 */
+    .drag-ghost {
+      position: fixed;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%);
+      opacity: 0.92;
+    }
+
+    .toast-msg {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(34, 20, 18, 0.92);
+      color: #fff8ee;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+      z-index: 9500;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+
+    .toast-msg.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <!-- 공통 색+무늬 SVG 패턴 정의 (색각 접근성 지원: 자주=원형 점무늬, 금빛=사선 무늬) -->
+  <svg class="svg-defs" aria-hidden="true">
+    <defs>
+      <pattern id="pat-purple" width="10" height="10" patternUnits="userSpaceOnUse">
+        <rect width="10" height="10" fill="#9b2869"></rect>
+        <circle cx="3" cy="3" r="1.7" fill="#ffd9ef"></circle>
+        <circle cx="8" cy="8" r="1.7" fill="#ffd9ef"></circle>
+      </pattern>
+      <pattern id="pat-gold" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <rect width="10" height="10" fill="#e59413"></rect>
+        <rect x="0" y="0" width="3.2" height="10" fill="#fff0b8"></rect>
+      </pattern>
+      <linearGradient id="glass-wall" x2="100%" y2="0%">
+        <stop offset="0" stop-color="#debb9c"/>
+        <stop offset=".22" stop-color="#fffaf0"/>
+        <stop offset=".72" stop-color="#fff4dc"/>
+        <stop offset="1" stop-color="#ba9479"/>
+      </linearGradient>
+      <linearGradient id="paint-gloss" x2="100%" y2="0%">
+        <stop offset="0" stop-color="#422128" stop-opacity=".38"/>
+        <stop offset=".26" stop-color="#fff2c1" stop-opacity=".42"/>
+        <stop offset=".46" stop-color="#fff2c1" stop-opacity=".03"/>
+        <stop offset=".72" stop-color="#fff2c1" stop-opacity=".11"/>
+        <stop offset="1" stop-color="#422128" stop-opacity=".4"/>
+      </linearGradient>
+      <linearGradient id="grad-sunset" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#9b2869"></stop>
+        <stop offset="45%" stop-color="#d2583e"></stop>
+        <stop offset="100%" stop-color="#e59413"></stop>
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="nav-left">
+        <button type="button" class="btn-back" id="btn-go-back" aria-label="마을로 돌아가기">
+          ← 마을로
+        </button>
+        <div class="title-group">
+          <h1 class="shop-title">포리의 노을빛 물감 가게</h1>
+          <span class="unit-badge">6학년 1학기 · 비와 비율</span>
+        </div>
+      </div>
+
+      <nav class="step-tabs" id="step-tabs" aria-label="작업 단계"></nav>
+    </header>
+
+    <section class="prompt-banner" id="prompt-banner" aria-live="polite">
+      <div class="pori-avatar" aria-hidden="true">
+        <svg viewBox="0 0 64 64" width="50" height="50">
+          <circle cx="18" cy="18" r="9" fill="#c56b2d"></circle>
+          <circle cx="46" cy="18" r="9" fill="#c56b2d"></circle>
+          <circle cx="18" cy="18" r="5" fill="#f6c794"></circle>
+          <circle cx="46" cy="18" r="5" fill="#f6c794"></circle>
+          <ellipse cx="32" cy="35" rx="20" ry="18" fill="#d97b38"></ellipse>
+          <ellipse cx="32" cy="40" rx="14" ry="11" fill="#fbe4c4"></ellipse>
+          <circle cx="25" cy="32" r="3" fill="#2b1810"></circle>
+          <circle cx="39" cy="32" r="3" fill="#2b1810"></circle>
+          <ellipse cx="32" cy="37" rx="3.5" ry="2.5" fill="#5b2c1a"></ellipse>
+          <path d="M27 42 Q32 46 37 42" stroke="#5b2c1a" stroke-width="2.2" fill="none" stroke-linecap="round"></path>
+          <path d="M14 23 Q32 12 50 23" stroke="#9b2869" stroke-width="5" fill="none" stroke-linecap="round"></path>
+        </svg>
+      </div>
+      <div class="prompt-text-wrap">
+        <div class="pori-tag">포리의 작업 안내</div>
+        <p class="action-sentence" id="action-sentence"></p>
+      </div>
+      <button type="button" class="btn-reset" id="btn-reset-all" title="처음부터 다시 하기">처음부터</button>
+    </section>
+
+    <main class="workbench-card" id="workbench-main"></main>
+  </div>
+
+  <div class="toast-msg" id="toast-msg" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // 고유 저장 키 및 동일 출처(Same-Origin) 브리지 규약
+      const STORAGE_KEY = 'dotori_choroki_ratio_pori_v1';
+      const BRIDGE_CHANNEL = 'dotori-choroki-ratio:v1';
+      const BRIDGE_SOURCE = 'dotori-choroki-ratio';
+      const HOST_SOURCE = 'dotori-choroki-host';
+      const ALLOWED_BRIDGE_TYPES = ['go-back', 'complete', 'state-sync'];
+
+      const STEP_META = [
+        { id: 1, label: '1. 견본 비', defaultPrompt: '견본을 보고 자주·금빛 물감을 섞음 통에 옮겨요.' },
+        { id: 2, label: '2. 두 비율', defaultPrompt: '기준 눈금을 보고 금빛에 대한 비율과 전체에 대한 비율 표찰을 놓으세요.' },
+        { id: 3, label: '3. 큰 통 동치비', defaultPrompt: '견본(2:3)과 같은 색이 되도록 큰 통에 자주 4컵과 금빛 6컵을 담으세요.' },
+        { id: 4, label: '4. 간판 백분율', defaultPrompt: '간판 10칸 중 4칸을 자주, 6칸을 금빛으로 칠하고 소수·백분율 표찰을 맞추세요.' }
+      ];
+
+      function createDefaultState() {
+        return {
+          version: 1,
+          step: 1,
+          unlockedStep: 1,
+          completedSteps: { 1: false, 2: false, 3: false, 4: false },
+          completed: false,
+          lastCompleteSignature: null,
+          stage1: {
+            cups: [], // ['purple', 'gold', ...]
+            checked: false,
+            passed: false
+          },
+          stage2: {
+            slotGoldBase: null, // 기대값 '2/3'
+            slotTotalBase: null, // 기대값 '2/5'
+            pickedToken: null,
+            checked: false,
+            passed: false
+          },
+          stage3: {
+            purple: 0,
+            gold: 0,
+            checked: false,
+            passed: false
+          },
+          stage4: {
+            cells: Array(10).fill('empty'), // 'empty' | 'purple' | 'gold'
+            brush: 'purple',
+            slotDecimal: null, // 기대값 '0.4'
+            slotPercent: null, // 기대값 '40%'
+            pickedToken: null,
+            confirmedWithRatio: null, // 4단계 완료 시점의 3단계 동치비 기록 (예: '4:6', '6:9')
+            checked: false,
+            passed: false
+          },
+          updatedAt: Date.now()
+        };
+      }
+
+      // --- 순수 판정 및 묶음 분해 함수 (단위 자가검사 대상) ---
+
+      function countStage1(cups) {
+        let purple = 0;
+        let gold = 0;
+        for (const c of cups) {
+          if (c === 'purple') purple += 1;
+          else if (c === 'gold') gold += 1;
+        }
+        return { purple, gold, ok: purple === 2 && gold === 3 };
+      }
+
+      function evaluateStage2(slotGoldBase, slotTotalBase) {
+        const goldOk = slotGoldBase === '2/3';
+        const totalOk = slotTotalBase === '2/5';
+        return { goldOk, totalOk, ok: goldOk && totalOk };
+      }
+
+      /**
+       * 견본 [자주 2, 금빛 3] 묶음 단위로 분해.
+       * 완전한 [2, 3] 묶음은 matchedBundles로 분리하고,
+       * 남거나 모자란 컵은 mismatchBundles 배열로만 분리하여 맞지 않는 묶음만 표시한다.
+       */
+      function decomposeBundles(purple, gold) {
+        const fullCount = Math.min(Math.floor(purple / 2), Math.floor(gold / 3));
+        const matchedBundles = [];
+        for (let i = 0; i < fullCount; i += 1) {
+          matchedBundles.push({ index: i + 1, purple: 2, gold: 3, status: 'ok' });
+        }
+
+        let remP = purple - fullCount * 2;
+        let remG = gold - fullCount * 3;
+        const mismatchBundles = [];
+        let nextIdx = fullCount + 1;
+
+        while (remP > 0 || remG > 0) {
+          const takeP = Math.min(2, remP);
+          const takeG = Math.min(3, remG);
+          remP -= takeP;
+          remG -= takeG;
+          mismatchBundles.push({
+            index: nextIdx,
+            purple: takeP,
+            gold: takeG,
+            missingPurple: 2 - takeP,
+            missingGold: 3 - takeG,
+            status: 'mismatch'
+          });
+          nextIdx += 1;
+        }
+
+        const isEquivalentRatio = purple > 0 && gold > 0 && (purple * 3 === gold * 2);
+        const isLargeEnough = fullCount >= 2;
+        const ok = isEquivalentRatio && isLargeEnough && mismatchBundles.length === 0;
+
+        return {
+          fullCount,
+          matchedBundles,
+          mismatchBundles,
+          isEquivalentRatio,
+          isLargeEnough,
+          ok
+        };
+      }
+
+      function evaluateStage4(cells, slotDecimal, slotPercent) {
+        let purpleCells = 0;
+        let goldCells = 0;
+        for (const c of cells) {
+          if (c === 'purple') purpleCells += 1;
+          else if (c === 'gold') goldCells += 1;
+        }
+        const paintOk = purpleCells === 4 && goldCells === 6;
+        const decOk = slotDecimal === '0.4';
+        const pctOk = slotPercent === '40%';
+        return {
+          purpleCells,
+          goldCells,
+          paintOk,
+          decOk,
+          pctOk,
+          ok: paintOk && decOk && pctOk
+        };
+      }
+
+      /**
+       * 확인 상태·잠금·완료 플래그를 실제 입력값과 정합되게 재계산한다.
+       * - 각 단계는 passed가 true이면서 현재 답안도 정답일 때만 통과로 인정한다.
+       * - 앞 단계 중 하나라도 미확인·오답이면 이후 단계 진입(unlockedStep)과 전체 완료(completed)를 닫되,
+       *   각 단계에 입력된 초안 데이터(cups, slots, purple/gold, cells)는 그대로 보존한다.
+       * - 3단계 선택 비가 이전 4단계 확인 시점의 비(confirmedWithRatio)와 달라지면 4단계도 재확인을 요구한다.
+       */
+      function syncDerivedProgress(st) {
+        const s1Ok = Boolean(st.stage1.passed && countStage1(st.stage1.cups).ok);
+        const s2Ok = Boolean(st.stage2.passed && evaluateStage2(st.stage2.slotGoldBase, st.stage2.slotTotalBase).ok);
+        const s3Ok = Boolean(st.stage3.passed && decomposeBundles(st.stage3.purple, st.stage3.gold).ok);
+        const currentS3Ratio = `${st.stage3.purple}:${st.stage3.gold}`;
+
+        if (st.stage4.confirmedWithRatio && st.stage4.confirmedWithRatio !== currentS3Ratio) {
+          st.stage4.passed = false;
+          st.stage4.checked = false;
+        }
+        const s4Ok = Boolean(
+          st.stage4.passed &&
+          evaluateStage4(st.stage4.cells, st.stage4.slotDecimal, st.stage4.slotPercent).ok &&
+          (!st.stage4.confirmedWithRatio || st.stage4.confirmedWithRatio === currentS3Ratio)
+        );
+
+        st.stage1.passed = s1Ok;
+        st.stage2.passed = s2Ok;
+        st.stage3.passed = s3Ok;
+        st.stage4.passed = s4Ok;
+
+        st.completedSteps[1] = s1Ok;
+        st.completedSteps[2] = s2Ok;
+        st.completedSteps[3] = s3Ok;
+        st.completedSteps[4] = s4Ok;
+
+        let maxAccessible = 1;
+        if (s1Ok) maxAccessible = 2;
+        if (s1Ok && s2Ok) maxAccessible = 3;
+        if (s1Ok && s2Ok && s3Ok) maxAccessible = 4;
+
+        st.unlockedStep = maxAccessible;
+        if (st.step > maxAccessible) {
+          st.step = maxAccessible;
+        }
+
+        st.completed = Boolean(s1Ok && s2Ok && s3Ok && s4Ok);
+        return st;
+      }
+
+      function markStageEdited(st, stageNum) {
+        if (stageNum === 1) {
+          st.stage1.checked = false;
+          st.stage1.passed = false;
+        } else if (stageNum === 2) {
+          st.stage2.checked = false;
+          st.stage2.passed = false;
+        } else if (stageNum === 3) {
+          st.stage3.checked = false;
+          st.stage3.passed = false;
+        } else if (stageNum === 4) {
+          st.stage4.checked = false;
+          st.stage4.passed = false;
+        }
+        syncDerivedProgress(st);
+      }
+
+      function computeCompletionSignature(st) {
+        syncDerivedProgress(st);
+        if (!st.completed) return null;
+        const s1 = countStage1(st.stage1.cups);
+        return [
+          `${s1.purple}:${s1.gold}`,
+          st.stage2.slotGoldBase,
+          st.stage2.slotTotalBase,
+          `${st.stage3.purple}:${st.stage3.gold}`,
+          st.stage4.cells.join(','),
+          st.stage4.slotDecimal,
+          st.stage4.slotPercent
+        ].join('|');
+      }
+
+      function buildConfirmedSignboard(st) {
+        syncDerivedProgress(st);
+        if (!st.completed) return null;
+        const s1 = countStage1(st.stage1.cups);
+        const s3 = decomposeBundles(st.stage3.purple, st.stage3.gold);
+        const s4 = evaluateStage4(st.stage4.cells, st.stage4.slotDecimal, st.stage4.slotPercent);
+        return {
+          confirmed: true,
+          ratio: `${st.stage3.purple}:${st.stage3.gold}`,
+          purpleCups: st.stage3.purple,
+          goldCups: st.stage3.gold,
+          bundleCount: s3.fullCount,
+          baseRatio: `${s1.purple}:${s1.gold}`,
+          goldBaseFraction: st.stage2.slotGoldBase,
+          totalFraction: st.stage2.slotTotalBase,
+          decimal: st.stage4.slotDecimal,
+          percent: st.stage4.slotPercent,
+          purpleCells: s4.purpleCells,
+          goldCells: s4.goldCells,
+          cells: [...st.stage4.cells]
+        };
+      }
+
+      function getTrustedSameOrigin() {
+        const origin = window.location && window.location.origin;
+        if (!origin || origin === 'null') return null;
+        return origin;
+      }
+
+      /**
+       * 부모(3D 마을 호스트)가 작업대 iframe의 신호를 검증하는 동일 출처(Same-Origin) 기준 함수.
+       */
+      function verifyMessageFromWorkbench(event, expectedFrameWindow, expectedOrigin) {
+        const refOrigin = expectedOrigin !== undefined ? expectedOrigin : getTrustedSameOrigin();
+        if (!refOrigin || refOrigin === 'null') return false;
+        if (!event || event.origin !== refOrigin) return false;
+        if (expectedFrameWindow && event.source !== expectedFrameWindow) return false;
+
+        const data = event.data;
+        if (!data || typeof data !== 'object') return false;
+        if (data.channel !== BRIDGE_CHANNEL || data.source !== BRIDGE_SOURCE) return false;
+        if (data.storageKey !== STORAGE_KEY) return false;
+        if (!ALLOWED_BRIDGE_TYPES.includes(data.type)) return false;
+
+        if (data.type === 'complete') {
+          if (data.completed !== true) return false;
+          if (!data.signboard || data.signboard.confirmed !== true || typeof data.signboard.ratio !== 'string') {
+            return false;
+          }
+        }
+        return true;
+      }
+
+      window.CHOROKI_RATIO_BRIDGE = Object.freeze({
+        CHANNEL: BRIDGE_CHANNEL,
+        SOURCE: BRIDGE_SOURCE,
+        HOST_SOURCE: HOST_SOURCE,
+        STORAGE_KEY: STORAGE_KEY,
+        ALLOWED_TYPES: Object.freeze([...ALLOWED_BRIDGE_TYPES]),
+        getTrustedSameOrigin,
+        verifyMessageFromWorkbench
+      });
+
+      function runSelfChecks() {
+        const b46 = decomposeBundles(4, 6);
+        console.assert(b46.ok === true && b46.fullCount === 2 && b46.mismatchBundles.length === 0, '4:6 동치비 인정 오류');
+
+        const b69 = decomposeBundles(6, 9);
+        console.assert(b69.ok === true && b69.fullCount === 3 && b69.mismatchBundles.length === 0, '6:9 동치비 인정 오류');
+
+        const b45 = decomposeBundles(4, 5);
+        console.assert(
+          b45.ok === false &&
+          b45.fullCount === 1 &&
+          b45.mismatchBundles.length === 1 &&
+          b45.mismatchBundles[0].purple === 2 &&
+          b45.mismatchBundles[0].gold === 2 &&
+          b45.mismatchBundles[0].missingGold === 1,
+          '4:5 오답 맞지 않는 묶음 분리 오류'
+        );
+
+        const b23 = decomposeBundles(2, 3);
+        console.assert(b23.isEquivalentRatio === true && b23.isLargeEnough === false && b23.ok === false, '2:3 단독 수량 판정 오류');
+
+        const s2 = evaluateStage2('2/3', '2/5');
+        console.assert(s2.ok === true && Math.abs(2 / 5 - 0.4) < 1e-9, '2단계·백분율 등치 검증 오류');
+
+        // 상태 정합성: 6:9 완료 시 실제 6:9 전달 & 4:5 수정 시 다음/완료 차단 및 초안 보존 검증
+        const mock = createDefaultState();
+        mock.stage1 = { cups: ['purple', 'purple', 'gold', 'gold', 'gold'], checked: true, passed: true };
+        mock.stage2 = { slotGoldBase: '2/3', slotTotalBase: '2/5', pickedToken: null, checked: true, passed: true };
+        mock.stage3 = { purple: 6, gold: 9, checked: true, passed: true };
+        mock.stage4 = {
+          cells: ['purple', 'purple', 'purple', 'purple', 'gold', 'gold', 'gold', 'gold', 'gold', 'gold'],
+          brush: 'purple',
+          slotDecimal: '0.4',
+          slotPercent: '40%',
+          pickedToken: null,
+          confirmedWithRatio: '6:9',
+          checked: true,
+          passed: true
+        };
+        syncDerivedProgress(mock);
+        const sb69 = buildConfirmedSignboard(mock);
+        console.assert(mock.completed === true && sb69 && sb69.ratio === '6:9' && sb69.bundleCount === 3, '6:9 전시 전달값 불일치');
+
+        // 3단계에서 4:5로 수정·오답 제출 시 진행/완료 차단 및 4단계 초안 보존 검증
+        mock.stage3.purple = 4;
+        mock.stage3.gold = 5;
+        markStageEdited(mock, 3);
+        mock.stage3.checked = true;
+        mock.stage3.passed = decomposeBundles(4, 5).ok;
+        syncDerivedProgress(mock);
+        console.assert(
+          mock.stage3.passed === false &&
+          mock.unlockedStep === 3 &&
+          mock.completed === false &&
+          buildConfirmedSignboard(mock) === null &&
+          mock.stage4.slotPercent === '40%' &&
+          mock.stage4.cells.filter((c) => c === 'purple').length === 4,
+          '4:5 오답 상태 잠금 또는 초안 보존 오류'
+        );
+
+        // 동일 출처 검증기 자가검사
+        const fakeWin = {};
+        const validEvt = {
+          origin: 'http://127.0.0.1:4173',
+          source: fakeWin,
+          data: {
+            channel: BRIDGE_CHANNEL,
+            source: BRIDGE_SOURCE,
+            storageKey: STORAGE_KEY,
+            type: 'complete',
+            completed: true,
+            signboard: { confirmed: true, ratio: '6:9' }
+          }
+        };
+        console.assert(verifyMessageFromWorkbench(validEvt, fakeWin, 'http://127.0.0.1:4173') === true, '동일 출처 정상 신호 거부 오류');
+        console.assert(verifyMessageFromWorkbench({ ...validEvt, origin: 'https://other.example' }, fakeWin, 'http://127.0.0.1:4173') === false, '교차 출처 차단 실패');
+        console.assert(verifyMessageFromWorkbench(validEvt, {}, 'http://127.0.0.1:4173') === false, '다른 창 source 차단 실패');
+
+        // 같은 완료 상태 시그니처 중복 차단 및 4:6 -> 6:9 변경 시 신규 시그니처 발행 검증
+        mock.stage3 = { purple: 4, gold: 6, checked: true, passed: true };
+        mock.stage4.confirmedWithRatio = '4:6';
+        mock.stage4.checked = true;
+        mock.stage4.passed = true;
+        const sig46a = computeCompletionSignature(mock);
+        const sig46b = computeCompletionSignature(mock);
+        mock.stage3 = { purple: 6, gold: 9, checked: true, passed: true };
+        mock.stage4.confirmedWithRatio = '6:9';
+        mock.stage4.checked = true;
+        mock.stage4.passed = true;
+        const sig69 = computeCompletionSignature(mock);
+        console.assert(Boolean(sig46a) && sig46a === sig46b && sig46a !== sig69, '완료 시그니처 중복 판별 오류');
+
+        window.__chorokiRatioSelfCheck = { passed: true, checkedAt: Date.now() };
+      }
+
+      // --- 저장·복원 ---
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return createDefaultState();
+          const parsed = JSON.parse(raw);
+          const base = createDefaultState();
+          if (!parsed || typeof parsed !== 'object') return base;
+
+          base.step = [1, 2, 3, 4].includes(parsed.step) ? parsed.step : 1;
+          base.unlockedStep = [1, 2, 3, 4].includes(parsed.unlockedStep) ? parsed.unlockedStep : 1;
+          base.lastCompleteSignature = typeof parsed.lastCompleteSignature === 'string' ? parsed.lastCompleteSignature : null;
+          if (parsed.completedSteps && typeof parsed.completedSteps === 'object') {
+            for (const k of [1, 2, 3, 4]) {
+              base.completedSteps[k] = Boolean(parsed.completedSteps[k]);
+            }
+          }
+          base.completed = Boolean(parsed.completed);
+
+          if (parsed.stage1 && Array.isArray(parsed.stage1.cups)) {
+            base.stage1.cups = parsed.stage1.cups.filter((c) => c === 'purple' || c === 'gold').slice(0, 8);
+            base.stage1.checked = Boolean(parsed.stage1.checked);
+            base.stage1.passed = Boolean(parsed.stage1.passed);
+          }
+          if (parsed.stage2 && typeof parsed.stage2 === 'object') {
+            base.stage2.slotGoldBase = parsed.stage2.slotGoldBase || null;
+            base.stage2.slotTotalBase = parsed.stage2.slotTotalBase || null;
+            base.stage2.checked = Boolean(parsed.stage2.checked);
+            base.stage2.passed = Boolean(parsed.stage2.passed);
+          }
+          if (parsed.stage3 && typeof parsed.stage3 === 'object') {
+            base.stage3.purple = Math.max(0, Math.min(6, Number(parsed.stage3.purple) || 0));
+            base.stage3.gold = Math.max(0, Math.min(9, Number(parsed.stage3.gold) || 0));
+            base.stage3.checked = Boolean(parsed.stage3.checked);
+            base.stage3.passed = Boolean(parsed.stage3.passed);
+          }
+          if (parsed.stage4 && typeof parsed.stage4 === 'object') {
+            if (Array.isArray(parsed.stage4.cells) && parsed.stage4.cells.length === 10) {
+              base.stage4.cells = parsed.stage4.cells.map((c) => (c === 'purple' || c === 'gold' ? c : 'empty'));
+            }
+            base.stage4.brush = ['purple', 'gold', 'empty'].includes(parsed.stage4.brush) ? parsed.stage4.brush : 'purple';
+            base.stage4.slotDecimal = parsed.stage4.slotDecimal || null;
+            base.stage4.slotPercent = parsed.stage4.slotPercent || null;
+            base.stage4.confirmedWithRatio = typeof parsed.stage4.confirmedWithRatio === 'string'
+              ? parsed.stage4.confirmedWithRatio
+              : (parsed.stage4.passed && base.stage3.purple > 0 ? `${base.stage3.purple}:${base.stage3.gold}` : null);
+            base.stage4.checked = Boolean(parsed.stage4.checked);
+            base.stage4.passed = Boolean(parsed.stage4.passed);
+          }
+          syncDerivedProgress(base);
+          if (base.completed && !base.lastCompleteSignature) {
+            base.lastCompleteSignature = computeCompletionSignature(base);
+          }
+          return base;
+        } catch (_err) {
+          return createDefaultState();
+        }
+      }
+
+      let state = loadState();
+      let promptOverride = null; // { text, tone: 'normal' | 'ok' | 'warn' }
+
+      function saveState() {
+        syncDerivedProgress(state);
+        state.updatedAt = Date.now();
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (_err) {
+          // 저장 공간 제한 시에도 현재 화면 진행은 유지
+        }
+      }
+
+      // --- 3D 마을 호스트 연동 브리지 (go-back / complete · 동일 출처 전용) ---
+
+      function buildBridgePayload(eventType) {
+        syncDerivedProgress(state);
+        const sameOrigin = getTrustedSameOrigin();
+        return {
+          channel: BRIDGE_CHANNEL,
+          type: eventType,
+          action: eventType,
+          source: BRIDGE_SOURCE,
+          origin: sameOrigin,
+          gameId: 'pori-sunset-paint-shop',
+          storageKey: STORAGE_KEY,
+          completed: state.completed,
+          step: state.step,
+          completedSteps: { ...state.completedSteps },
+          signboard: buildConfirmedSignboard(state),
+          updatedAt: state.updatedAt
+        };
+      }
+
+      function emitHostEvent(eventType) {
+        syncDerivedProgress(state);
+        if (eventType === 'complete' && !state.completed) {
+          return null;
+        }
+        const payload = buildBridgePayload(eventType);
+        window.dispatchEvent(new CustomEvent(eventType, { detail: payload }));
+        window.dispatchEvent(new CustomEvent('choroki-ratio:' + eventType, { detail: payload }));
+        const sameOrigin = getTrustedSameOrigin();
+        if (window.parent && window.parent !== window && sameOrigin) {
+          // 와일드카드('*') 금지: 동일 출처(window.location.origin) 부모에게만 전달
+          window.parent.postMessage(payload, sameOrigin);
+        }
+        return payload;
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast-msg');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+      }
+
+      // --- SVG 헬퍼 ---
+
+      function renderCupSvg(kind, ghostSlot) {
+        if (ghostSlot) {
+          const stroke = kind === 'purple' ? '#9b2869' : '#d2830f';
+          const label = kind === 'purple' ? '자주' : '금빛';
+          return `
+            <svg viewBox="0 0 52 58" width="46" height="52" aria-label="${label} 빈자리">
+              <path d="M8 10 L44 10 L39 50 Q38 54 34 54 L18 54 Q14 54 13 50 Z"
+                    fill="#fffaf3" stroke="${stroke}" stroke-width="2.5" stroke-dasharray="4 3"></path>
+              <text x="26" y="36" text-anchor="middle" font-size="11" font-weight="800" fill="${stroke}">${label}</text>
+            </svg>
+          `;
+        }
+        const fillUrl = kind === 'purple' ? 'url(#pat-purple)' : 'url(#pat-gold)';
+        const rimColor = kind === 'purple' ? '#6d1647' : '#8f5500';
+        const paintSurface = kind === 'purple' ? '#bf548b' : '#ffc053';
+        const symbol = kind === 'purple' ? '●' : '╱';
+        const liquid = 'M10.5 20 Q26 24 41.5 20 L38.2 49 Q37.5 52 34 52 L18 52 Q14.5 52 13.8 49 Z';
+        return `
+          <svg viewBox="0 0 52 58" width="46" height="52" aria-hidden="true">
+            <ellipse cx="26" cy="54" rx="18" ry="3" fill="#8b5f41" opacity=".21"/>
+            <path d="M8 10 L44 10 L39 50 Q38 54 34 54 L18 54 Q14 54 13 50 Z"
+                  fill="url(#glass-wall)" stroke="${rimColor}" stroke-width="2.5"></path>
+            <path d="${liquid}" fill="${fillUrl}"/>
+            <path d="${liquid}" fill="url(#paint-gloss)"/>
+            <ellipse cx="26" cy="20" rx="15" ry="3.8" fill="${paintSurface}" stroke="${rimColor}" stroke-width=".8"/>
+            <path d="M15 21 Q20 24 30 23 M13 12 L16 35 M18 50 Q26 52 34 50"
+                  fill="none" stroke="#fff6db" stroke-opacity=".8" stroke-width="1.5" stroke-linecap="round"/>
+            <ellipse cx="26" cy="10" rx="18" ry="3.5" fill="url(#glass-wall)" fill-opacity=".62" stroke="${rimColor}" stroke-width="1.6"></ellipse>
+            <rect x="16" y="27" width="20" height="16" rx="5" fill="#fffaeb" stroke="${rimColor}" stroke-opacity=".33"></rect>
+            <text x="26" y="39" text-anchor="middle" font-size="12" font-weight="900" fill="${rimColor}">${symbol}</text>
+          </svg>
+        `;
+      }
+
+      function renderFractionHtml(tokenStr) {
+        if (!tokenStr || !tokenStr.includes('/')) return `<span>${tokenStr || '?'}</span>`;
+        const [n, d] = tokenStr.split('/');
+        return `<span class="frac-stack"><span class="num">${n}</span><span class="den">${d}</span></span>`;
+      }
+
+      function computeMixPreviewStyle(purple, gold) {
+        const total = purple + gold;
+        if (total === 0) {
+          return 'background: #efe4d4; color: #5b4436;';
+        }
+        if (gold === 0) {
+          return 'background: #9b2869; color: #ffffff;';
+        }
+        if (purple === 0) {
+          return 'background: #df8b10; color: #2b1810;';
+        }
+        const pRatio = Math.round((purple / total) * 100);
+        return `background: linear-gradient(90deg, #9b2869 0%, #c85245 ${pRatio}%, #e59413 100%); color: #ffffff;`;
+      }
+
+      // --- 공통 포인터 드래그 유틸리티 (탭과 드래그 동시 지원) ---
+
+      function bindPointerDrag(el, options) {
+        let startX = 0;
+        let startY = 0;
+        let dragging = false;
+        let ghost = null;
+        let activeDropEl = null;
+        let lastPointerUpAt = -1000;
+
+        function clearDropHighlight() {
+          if (activeDropEl) {
+            activeDropEl.classList.remove('drag-over');
+            activeDropEl = null;
+          }
+        }
+
+        el.addEventListener('pointerdown', (e) => {
+          if (e.button !== undefined && e.button !== 0) return;
+          startX = e.clientX;
+          startY = e.clientY;
+          dragging = false;
+          el.setPointerCapture(e.pointerId);
+        });
+
+        el.addEventListener('pointermove', (e) => {
+          if (!el.hasPointerCapture(e.pointerId)) return;
+          const dist = Math.hypot(e.clientX - startX, e.clientY - startY);
+          if (!dragging && dist > 8) {
+            dragging = true;
+            ghost = document.createElement('div');
+            ghost.className = 'drag-ghost';
+            ghost.innerHTML = options.ghostHtml();
+            document.body.appendChild(ghost);
+          }
+          if (dragging && ghost) {
+            ghost.style.left = e.clientX + 'px';
+            ghost.style.top = e.clientY + 'px';
+            const hit = document.elementFromPoint(e.clientX, e.clientY);
+            const dropZone = hit ? hit.closest(options.dropSelector) : null;
+            if (dropZone !== activeDropEl) {
+              clearDropHighlight();
+              if (dropZone) {
+                dropZone.classList.add('drag-over');
+                activeDropEl = dropZone;
+              }
+            }
+          }
+        });
+
+        function finishPointer(e, cancelled) {
+          if (el.hasPointerCapture(e.pointerId)) {
+            el.releasePointerCapture(e.pointerId);
+          }
+          if (ghost) {
+            ghost.remove();
+            ghost = null;
+          }
+          const targetZone = activeDropEl;
+          clearDropHighlight();
+
+          if (cancelled) return;
+          lastPointerUpAt = performance.now();
+          if (dragging) {
+            if (targetZone) options.onDrop(targetZone);
+          } else {
+            options.onTap();
+          }
+        }
+
+        el.addEventListener('pointerup', (e) => finishPointer(e, false));
+        el.addEventListener('pointercancel', (e) => finishPointer(e, true));
+        // 키보드 Enter / Space 활성화(e.detail === 0) 지원 및 터치·마우스 합성 click 중복 차단
+        el.addEventListener('click', (e) => {
+          if (e.detail !== 0) return;
+          if (performance.now() - lastPointerUpAt < 120) return;
+          options.onTap();
+        });
+      }
+
+      // --- 단계별 화면 렌더링 ---
+
+      function renderHeaderAndPrompt() {
+        syncDerivedProgress(state);
+        const tabsEl = document.getElementById('step-tabs');
+        tabsEl.innerHTML = '';
+        for (const meta of STEP_META) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'step-tab' +
+            (state.step === meta.id ? ' active' : '') +
+            (state.completedSteps[meta.id] ? ' done' : '');
+          // 앞선 단계가 모두 통과(passed)된 경우에만 해당 단계 진입 허용
+          const unlocked = meta.id <= state.unlockedStep;
+          btn.disabled = !unlocked;
+          btn.textContent = (state.completedSteps[meta.id] ? '✓ ' : '') + meta.label;
+          btn.addEventListener('click', () => {
+            if (meta.id > state.unlockedStep) return;
+            state.step = meta.id;
+            promptOverride = null;
+            saveState();
+            renderAll();
+          });
+          tabsEl.appendChild(btn);
+        }
+
+        const banner = document.getElementById('prompt-banner');
+        const sentenceEl = document.getElementById('action-sentence');
+        banner.classList.remove('status-ok', 'status-warn');
+
+        const currentMeta = STEP_META.find((m) => m.id === state.step) || STEP_META[0];
+        if (promptOverride) {
+          sentenceEl.textContent = promptOverride.text;
+          if (promptOverride.tone === 'ok') banner.classList.add('status-ok');
+          if (promptOverride.tone === 'warn') banner.classList.add('status-warn');
+        } else {
+          sentenceEl.textContent = currentMeta.defaultPrompt;
+        }
+      }
+
+      // 1단계: 견본 물감 맞추기 (자주 2 : 금빛 3)
+      function computeStage1MixLabel(counts) {
+        const total = counts.purple + counts.gold;
+        if (total === 0) return '컵을 여기에 놓아요';
+        if (counts.gold === 0) return `● 자주 ${counts.purple}컵 담김 — ╱ 금빛 물감도 담아 섞어 보세요`;
+        if (counts.purple === 0) return `╱ 금빛 ${counts.gold}컵 담김 — ● 자주 물감도 담아 섞어 보세요`;
+        return `내 섞음 통 (● 자주 ${counts.purple} : ╱ 금빛 ${counts.gold})`;
+      }
+
+      function renderStage1(container) {
+        container.innerHTML = `
+          <div class="split-board">
+            <div class="panel-box">
+              <div class="panel-header">
+                <span>포리의 노을빛 견본</span>
+                <span class="ratio-readout">자주 : 금빛 = 2 : 3</span>
+              </div>
+              <div class="sunset-preview" style="background: url(#grad-sunset); background-image: linear-gradient(90deg, #9b2869 0%, #c85245 40%, #e59413 100%);">
+                견본 노을빛 (자주 2컵 · 금빛 3컵)
+              </div>
+              <div class="cup-row" aria-label="견본 자주 2컵과 금빛 3컵">
+                <div class="cup-item">${renderCupSvg('purple', false)}</div>
+                <div class="cup-item">${renderCupSvg('purple', false)}</div>
+                <div class="cup-item">${renderCupSvg('gold', false)}</div>
+                <div class="cup-item">${renderCupSvg('gold', false)}</div>
+                <div class="cup-item">${renderCupSvg('gold', false)}</div>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <span class="paint-chip purple"><svg class="swatch-dot"><rect width="20" height="20" fill="url(#pat-purple)"/></svg>● 자주 2컵</span>
+                <span class="paint-chip gold"><svg class="swatch-dot"><rect width="20" height="20" fill="url(#pat-gold)"/></svg>╱ 금빛 3컵</span>
+              </div>
+            </div>
+
+            <div class="panel-box">
+              <div class="panel-header">
+                <span>물감 컵</span>
+                <span class="ratio-readout" id="s1-ratio-readout"></span>
+              </div>
+
+              <div class="source-shelf">
+                <button type="button" class="source-dispenser purple" id="s1-add-purple">
+                  ${renderCupSvg('purple', false)}
+                  <span>● 자주 1컵 담기</span>
+                </button>
+                <button type="button" class="source-dispenser gold" id="s1-add-gold">
+                  ${renderCupSvg('gold', false)}
+                  <span>╱ 금빛 1컵 담기</span>
+                </button>
+              </div>
+
+              <div class="pour-guide-row" aria-hidden="true">
+                <span>↓</span><span>↓</span>
+              </div>
+
+              <div class="drop-basin" id="s1-basin" data-drop="basin" aria-label="물감 컵을 놓는 섞음 통">
+                <div class="panel-header" style="font-size:14px;">
+                  <span>섞음 통</span>
+                  <span id="s1-total-count"></span>
+                </div>
+                <div class="cup-row" id="s1-cup-list"></div>
+                <div class="sunset-preview" id="s1-mix-preview"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bottom-actions">
+            <div class="sub-actions">
+              <button type="button" class="btn-secondary" id="s1-undo">한 컵 되돌리기</button>
+              <button type="button" class="btn-secondary" id="s1-clear">통 비우기</button>
+            </div>
+            <div class="sub-actions" id="s1-primary-actions">
+              <button type="button" class="btn-primary" id="s1-check">견본과 비교하기</button>
+              <span id="s1-next-slot"></span>
+            </div>
+          </div>
+        `;
+
+        const readoutEl = container.querySelector('#s1-ratio-readout');
+        const totalEl = container.querySelector('#s1-total-count');
+        const cupList = container.querySelector('#s1-cup-list');
+        const mixPreviewEl = container.querySelector('#s1-mix-preview');
+        const nextSlotEl = container.querySelector('#s1-next-slot');
+
+        // 선반 버튼(#s1-add-purple, #s1-add-gold)을 교체하지 않고 통 내부만 갱신해 연속 Enter 초점을 보존한다.
+        function syncStage1View(animateLastAdded = false) {
+          const counts = countStage1(state.stage1.cups);
+          container.querySelector('#s1-basin').classList.toggle('first-cup-target', state.stage1.cups.length === 0);
+          readoutEl.textContent = `현재 ${counts.purple} : ${counts.gold}`;
+          totalEl.textContent = `총 ${state.stage1.cups.length}컵`;
+
+          cupList.replaceChildren();
+          state.stage1.cups.forEach((kind, idx) => {
+            const cupBtn = document.createElement('button');
+            cupBtn.type = 'button';
+            const isNewest = animateLastAdded && idx === state.stage1.cups.length - 1;
+            cupBtn.className = 'cup-item interactive' + (isNewest ? ' just-added' : '');
+            cupBtn.setAttribute('aria-label', (kind === 'purple' ? '자주' : '금빛') + ' 컵 빼기');
+            cupBtn.innerHTML = renderCupSvg(kind, false) + '<span class="remove-hint">−</span>';
+            cupBtn.addEventListener('click', () => {
+              state.stage1.cups.splice(idx, 1);
+              markStageEdited(state, 1);
+              const nextCounts = countStage1(state.stage1.cups);
+              promptOverride = state.stage1.cups.length === 0
+                ? null
+                : { text: `한 컵을 덜어 내어 현재 자주 ${nextCounts.purple}컵, 금빛 ${nextCounts.gold}컵입니다.`, tone: 'normal' };
+              saveState();
+              renderHeaderAndPrompt();
+              syncStage1View(false);
+            });
+            cupList.appendChild(cupBtn);
+          });
+
+          // 남은 목표 빈자리를 점선 컵으로 함께 보여 주어 두 무늬 물감이 담길 자리를 계속 안내한다.
+          const remPurple = Math.max(0, 2 - counts.purple);
+          const remGold = Math.max(0, 3 - counts.gold);
+          if (state.stage1.cups.length < 5) {
+            for (let i = 0; i < remPurple; i += 1) {
+              const slot = document.createElement('div');
+              slot.className = 'cup-item ghost-guide';
+              slot.setAttribute('aria-hidden', 'true');
+              slot.innerHTML = renderCupSvg('purple', true);
+              cupList.appendChild(slot);
+            }
+            for (let i = 0; i < remGold; i += 1) {
+              const slot = document.createElement('div');
+              slot.className = 'cup-item ghost-guide';
+              slot.setAttribute('aria-hidden', 'true');
+              slot.innerHTML = renderCupSvg('gold', true);
+              cupList.appendChild(slot);
+            }
+          }
+
+          mixPreviewEl.setAttribute('style', computeMixPreviewStyle(counts.purple, counts.gold));
+          mixPreviewEl.textContent = computeStage1MixLabel(counts);
+
+          if (state.stage1.passed) {
+            if (!nextSlotEl.querySelector('#s1-next')) {
+              const nextBtn = document.createElement('button');
+              nextBtn.type = 'button';
+              nextBtn.className = 'btn-next';
+              nextBtn.id = 's1-next';
+              nextBtn.textContent = '다음 단계로 →';
+              nextBtn.addEventListener('click', () => {
+                if (!state.stage1.passed) return;
+                state.step = 2;
+                promptOverride = null;
+                saveState();
+                renderAll();
+              });
+              nextSlotEl.replaceChildren(nextBtn);
+            }
+          } else {
+            nextSlotEl.replaceChildren();
+          }
+        }
+
+        function addCupStage1(kind) {
+          if (state.stage1.cups.length >= 8) {
+            promptOverride = { text: '섞음 통이 가득 찼으니 담긴 컵을 눌러 덜어 내세요.', tone: 'warn' };
+            renderHeaderAndPrompt();
+            return;
+          }
+          state.stage1.cups.push(kind);
+          markStageEdited(state, 1);
+          const counts = countStage1(state.stage1.cups);
+          const kindLabel = kind === 'purple' ? '자주' : '금빛';
+          if (counts.ok) {
+            promptOverride = {
+              text: '자주 2컵과 금빛 3컵을 모두 담았으니 ‘견본과 비교하기’를 눌러 확인하세요.',
+              tone: 'normal'
+            };
+          } else {
+            promptOverride = {
+              text: `${kindLabel} 물감 1컵을 섞음 통에 옮겼어요(현재 자주 ${counts.purple} : 금빛 ${counts.gold}).`,
+              tone: 'normal'
+            };
+          }
+          saveState();
+          renderHeaderAndPrompt();
+          syncStage1View(true);
+        }
+
+        bindPointerDrag(container.querySelector('#s1-add-purple'), {
+          dropSelector: '[data-drop="basin"]',
+          ghostHtml: () => renderCupSvg('purple', false),
+          onTap: () => addCupStage1('purple'),
+          onDrop: () => addCupStage1('purple')
+        });
+
+        bindPointerDrag(container.querySelector('#s1-add-gold'), {
+          dropSelector: '[data-drop="basin"]',
+          ghostHtml: () => renderCupSvg('gold', false),
+          onTap: () => addCupStage1('gold'),
+          onDrop: () => addCupStage1('gold')
+        });
+
+        container.querySelector('#s1-undo').addEventListener('click', () => {
+          if (state.stage1.cups.length > 0) {
+            state.stage1.cups.pop();
+            markStageEdited(state, 1);
+            const counts = countStage1(state.stage1.cups);
+            promptOverride = state.stage1.cups.length === 0
+              ? null
+              : { text: `한 컵을 되돌려 현재 자주 ${counts.purple}컵, 금빛 ${counts.gold}컵입니다.`, tone: 'normal' };
+            saveState();
+            renderHeaderAndPrompt();
+            syncStage1View(false);
+          }
+        });
+
+        container.querySelector('#s1-clear').addEventListener('click', () => {
+          if (state.stage1.cups.length === 0 && !state.stage1.checked) return;
+          state.stage1.cups = [];
+          markStageEdited(state, 1);
+          promptOverride = null;
+          saveState();
+          renderHeaderAndPrompt();
+          syncStage1View(false);
+        });
+
+        container.querySelector('#s1-check').addEventListener('click', () => {
+          const res = countStage1(state.stage1.cups);
+          state.stage1.checked = true;
+          if (res.ok) {
+            state.stage1.passed = true;
+            promptOverride = { text: '자주 2컵과 금빛 3컵으로 견본과 같은 2:3 물감을 만들었습니다.', tone: 'ok' };
+          } else {
+            state.stage1.passed = false;
+            const pDiff = 2 - res.purple;
+            const gDiff = 3 - res.gold;
+            const parts = [];
+            if (pDiff > 0) parts.push(`자주 ${pDiff}컵 더 담기`);
+            else if (pDiff < 0) parts.push(`자주 ${Math.abs(pDiff)}컵 빼기`);
+            if (gDiff > 0) parts.push(`금빛 ${gDiff}컵 더 담기`);
+            else if (gDiff < 0) parts.push(`금빛 ${Math.abs(gDiff)}컵 빼기`);
+            promptOverride = { text: `견본(2:3)과 같아지도록 ${parts.join(' · ')}를 해 보세요.`, tone: 'warn' };
+          }
+          saveState();
+          renderHeaderAndPrompt();
+          syncStage1View(false);
+        });
+
+        syncStage1View(false);
+      }
+
+      // 2단계: 기준량에 따른 두 비율 구분 (금빛 대비 2/3 vs 전체 대비 2/5)
+      function renderStage2(container) {
+        const evalRes = evaluateStage2(state.stage2.slotGoldBase, state.stage2.slotTotalBase);
+        const tokens = ['2/3', '2/5', '3/2', '3/5'];
+
+        const goldCardClass = state.stage2.checked
+          ? (evalRes.goldOk ? 'ruler-card right-highlight' : 'ruler-card wrong-highlight')
+          : 'ruler-card';
+        const totalCardClass = state.stage2.checked
+          ? (evalRes.totalOk ? 'ruler-card right-highlight' : 'ruler-card wrong-highlight')
+          : 'ruler-card';
+
+        container.innerHTML = `
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            <div class="${goldCardClass}">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+                <span class="target-tag gold-base">기준 표찰: 금빛 물감 3컵을 1로 볼 때</span>
+                <span style="font-size:14px; font-weight:700; color:var(--ink-sub);">금빛 3칸 눈금 위 자주 2칸</span>
+              </div>
+              <div class="bar-And-slot">
+                <div class="ruler-svg-wrap">
+                  <svg viewBox="0 0 380 92" width="100%" height="92" aria-label="기준 금빛 3칸에 대한 자주 2칸 눈금">
+                    <text x="8" y="20" font-size="12" font-weight="800" fill="#6d1647">비교(자주 2컵)</text>
+                    <rect x="96" y="6" width="84" height="24" rx="4" fill="url(#pat-purple)" stroke="#6d1647" stroke-width="2"></rect>
+                    <rect x="180" y="6" width="84" height="24" rx="4" fill="url(#pat-purple)" stroke="#6d1647" stroke-width="2"></rect>
+
+                    <text x="8" y="52" font-size="12" font-weight="800" fill="#8f5500">기준(금빛 3컵)</text>
+                    <rect x="96" y="36" width="84" height="24" rx="4" fill="url(#pat-gold)" stroke="#8f5500" stroke-width="2"></rect>
+                    <rect x="180" y="36" width="84" height="24" rx="4" fill="url(#pat-gold)" stroke="#8f5500" stroke-width="2"></rect>
+                    <rect x="264" y="36" width="84" height="24" rx="4" fill="url(#pat-gold)" stroke="#8f5500" stroke-width="2"></rect>
+
+                    <line x1="96" y1="66" x2="348" y2="66" stroke="#3a2a20" stroke-width="2"></line>
+                    <line x1="96" y1="61" x2="96" y2="71" stroke="#3a2a20" stroke-width="2"></line>
+                    <line x1="180" y1="61" x2="180" y2="71" stroke="#3a2a20" stroke-width="2"></line>
+                    <line x1="264" y1="6" x2="264" y2="73" stroke="#c84b31" stroke-width="2.5" stroke-dasharray="4 3"></line>
+                    <line x1="348" y1="61" x2="348" y2="71" stroke="#3a2a20" stroke-width="2"></line>
+                    <text x="96" y="86" text-anchor="middle" font-size="12" font-weight="800" fill="#3a2a20">0</text>
+                    <text x="180" y="86" text-anchor="middle" font-size="12" font-weight="800" fill="#3a2a20">1/3</text>
+                    <text x="264" y="86" text-anchor="middle" font-size="13" font-weight="900" fill="#c84b31">2/3</text>
+                    <text x="348" y="86" text-anchor="middle" font-size="12" font-weight="800" fill="#3a2a20">1(금빛 3)</text>
+                  </svg>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <span style="font-size:15px; font-weight:800;">금빛 대비 자주 =</span>
+                  <button type="button"
+                          class="fraction-slot ${state.stage2.slotGoldBase ? 'filled' : ''} ${state.stage2.pickedToken ? 'selected-target' : ''}"
+                          data-slot="goldBase"
+                          aria-label="금빛에 대한 자주의 비율 빈칸">
+                    ${renderFractionHtml(state.stage2.slotGoldBase)}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="${totalCardClass}">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+                <span class="target-tag total-base">기준 표찰: 전체 물감 5컵(자주 2+금빛 3)을 1로 볼 때</span>
+                <span style="font-size:14px; font-weight:700; color:var(--ink-sub);">전체 5칸 눈금 중 자주 2칸</span>
+              </div>
+              <div class="bar-And-slot">
+                <div class="ruler-svg-wrap">
+                  <svg viewBox="0 0 380 78" width="100%" height="78" aria-label="기준 전체 5칸 중 자주 2칸 눈금">
+                    <text x="8" y="28" font-size="12" font-weight="800" fill="#3d2463">기준(전체 5컵)</text>
+                    <rect x="96" y="12" width="50.4" height="26" rx="3" fill="url(#pat-purple)" stroke="#6d1647" stroke-width="2"></rect>
+                    <rect x="146.4" y="12" width="50.4" height="26" rx="3" fill="url(#pat-purple)" stroke="#6d1647" stroke-width="2"></rect>
+                    <rect x="196.8" y="12" width="50.4" height="26" rx="3" fill="url(#pat-gold)" stroke="#8f5500" stroke-width="2"></rect>
+                    <rect x="247.2" y="12" width="50.4" height="26" rx="3" fill="url(#pat-gold)" stroke="#8f5500" stroke-width="2"></rect>
+                    <rect x="297.6" y="12" width="50.4" height="26" rx="3" fill="url(#pat-gold)" stroke="#8f5500" stroke-width="2"></rect>
+
+                    <line x1="96" y1="48" x2="348" y2="48" stroke="#3a2a20" stroke-width="2"></line>
+                    <line x1="96" y1="43" x2="96" y2="53" stroke="#3a2a20" stroke-width="2"></line>
+                    <line x1="146.4" y1="43" x2="146.4" y2="53" stroke="#3a2a20" stroke-width="2"></line>
+                    <line x1="196.8" y1="8" x2="196.8" y2="56" stroke="#6b4c9a" stroke-width="2.5" stroke-dasharray="4 3"></line>
+                    <line x1="247.2" y1="43" x2="247.2" y2="53" stroke="#3a2a20" stroke-width="2"></line>
+                    <line x1="297.6" y1="43" x2="297.6" y2="53" stroke="#3a2a20" stroke-width="2"></line>
+                    <line x1="348" y1="43" x2="348" y2="53" stroke="#3a2a20" stroke-width="2"></line>
+                    <text x="96" y="70" text-anchor="middle" font-size="12" font-weight="800" fill="#3a2a20">0</text>
+                    <text x="146.4" y="70" text-anchor="middle" font-size="11" font-weight="700" fill="#3a2a20">1/5</text>
+                    <text x="196.8" y="70" text-anchor="middle" font-size="13" font-weight="900" fill="#6b4c9a">2/5</text>
+                    <text x="348" y="70" text-anchor="middle" font-size="12" font-weight="800" fill="#3a2a20">1(전체 5)</text>
+                  </svg>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <span style="font-size:15px; font-weight:800;">전체 중 자주 =</span>
+                  <button type="button"
+                          class="fraction-slot ${state.stage2.slotTotalBase ? 'filled' : ''} ${state.stage2.pickedToken ? 'selected-target' : ''}"
+                          data-slot="totalBase"
+                          aria-label="전체에 대한 자주의 비율 빈칸">
+                    ${renderFractionHtml(state.stage2.slotTotalBase)}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="card-tray" id="s2-tray" aria-label="비율 표찰 선택 상자">
+              ${tokens.map((tok) => `
+                <button type="button"
+                        class="label-token ${state.stage2.pickedToken === tok ? 'picked' : ''}"
+                        data-token="${tok}"
+                        aria-label="분수 ${tok} 표찰">
+                  ${renderFractionHtml(tok)}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="bottom-actions">
+            <div class="sub-actions">
+              <button type="button" class="btn-secondary" id="s2-clear">표찰 비우기</button>
+            </div>
+            <div class="sub-actions">
+              <button type="button" class="btn-primary" id="s2-check">두 비율 확인하기</button>
+              ${state.stage2.passed ? '<button type="button" class="btn-next" id="s2-next">다음 단계로 →</button>' : ''}
+            </div>
+          </div>
+        `;
+
+        function placeStage2Token(slotName, tokenVal) {
+          const prevVal = slotName === 'goldBase' ? state.stage2.slotGoldBase : state.stage2.slotTotalBase;
+          if (slotName === 'goldBase') state.stage2.slotGoldBase = tokenVal;
+          if (slotName === 'totalBase') state.stage2.slotTotalBase = tokenVal;
+          state.stage2.pickedToken = null;
+          if (prevVal !== tokenVal) {
+            markStageEdited(state, 2);
+          }
+          promptOverride = null;
+          saveState();
+          renderAll();
+        }
+
+        container.querySelectorAll('[data-token]').forEach((btn) => {
+          const tok = btn.getAttribute('data-token');
+          bindPointerDrag(btn, {
+            dropSelector: '[data-slot]',
+            ghostHtml: () => `<div class="label-token">${renderFractionHtml(tok)}</div>`,
+            onTap: () => {
+              state.stage2.pickedToken = state.stage2.pickedToken === tok ? null : tok;
+              if (state.stage2.pickedToken) {
+                promptOverride = { text: `선택한 ${tok} 표찰을 놓을 빈칸을 누르세요.`, tone: 'normal' };
+              } else {
+                promptOverride = null;
+              }
+              renderAll();
+            },
+            onDrop: (zone) => {
+              placeStage2Token(zone.getAttribute('data-slot'), tok);
+            }
+          });
+        });
+
+        container.querySelectorAll('[data-slot]').forEach((slotEl) => {
+          slotEl.addEventListener('click', () => {
+            const slotName = slotEl.getAttribute('data-slot');
+            if (state.stage2.pickedToken) {
+              placeStage2Token(slotName, state.stage2.pickedToken);
+            } else {
+              // 이미 놓인 표찰을 누르면 비우고 재확인 요구
+              if (slotName === 'goldBase' && state.stage2.slotGoldBase) {
+                state.stage2.slotGoldBase = null;
+                markStageEdited(state, 2);
+                promptOverride = null;
+                saveState();
+                renderAll();
+              } else if (slotName === 'totalBase' && state.stage2.slotTotalBase) {
+                state.stage2.slotTotalBase = null;
+                markStageEdited(state, 2);
+                promptOverride = null;
+                saveState();
+                renderAll();
+              }
+            }
+          });
+        });
+
+        container.querySelector('#s2-clear').addEventListener('click', () => {
+          const hadAny = Boolean(state.stage2.slotGoldBase || state.stage2.slotTotalBase);
+          state.stage2.slotGoldBase = null;
+          state.stage2.slotTotalBase = null;
+          state.stage2.pickedToken = null;
+          if (hadAny || state.stage2.checked) {
+            markStageEdited(state, 2);
+          }
+          promptOverride = null;
+          saveState();
+          renderAll();
+        });
+
+        container.querySelector('#s2-check').addEventListener('click', () => {
+          state.stage2.checked = true;
+          const res = evaluateStage2(state.stage2.slotGoldBase, state.stage2.slotTotalBase);
+          if (res.ok) {
+            state.stage2.passed = true;
+            promptOverride = { text: '금빛 3컵 기준은 2/3, 전체 5컵 기준은 2/5로 정확히 구분했습니다.', tone: 'ok' };
+          } else {
+            state.stage2.passed = false;
+            promptOverride = { text: '붉은 테두리 칸의 기준 눈금 칸수(분모)를 다시 확인해 고쳐 보세요.', tone: 'warn' };
+          }
+          saveState();
+          renderAll();
+        });
+
+        const nextBtn = container.querySelector('#s2-next');
+        if (nextBtn) {
+          nextBtn.addEventListener('click', () => {
+            if (!state.stage2.passed) return;
+            state.step = 3;
+            promptOverride = null;
+            saveState();
+            renderAll();
+          });
+        }
+      }
+
+      // 3단계: 큰 간판용 동치비 만들기 (4:6 인정, 4:5 오답은 맞지 않는 묶음만 표시)
+      function renderStage3(container) {
+        const { purple, gold, checked } = state.stage3;
+        const bundleInfo = decomposeBundles(purple, gold);
+
+        function renderBundleRowHtml(bundle, checkedMode) {
+          const pSlots = [];
+          for (let i = 0; i < 2; i += 1) {
+            const filled = i < bundle.purple;
+            if (filled) {
+              pSlots.push(`<button type="button" class="cup-item interactive" data-s3-remove="purple" aria-label="자주 1컵 빼기">${renderCupSvg('purple', false)}<span class="remove-hint">−</span></button>`);
+            } else {
+              pSlots.push(`<div class="cup-item">${renderCupSvg('purple', true)}</div>`);
+            }
+          }
+          const gSlots = [];
+          for (let i = 0; i < 3; i += 1) {
+            const filled = i < bundle.gold;
+            if (filled) {
+              gSlots.push(`<button type="button" class="cup-item interactive" data-s3-remove="gold" aria-label="금빛 1컵 빼기">${renderCupSvg('gold', false)}<span class="remove-hint">−</span></button>`);
+            } else {
+              gSlots.push(`<div class="cup-item">${renderCupSvg('gold', true)}</div>`);
+            }
+          }
+
+          let rowClass = 'bundle-row';
+          let badgeHtml = `<span class="bundle-badge" style="background:#efe4d4;">${bundle.index}묶음 (${bundle.purple}:${bundle.gold})</span>`;
+
+          if (checkedMode) {
+            if (bundle.status === 'ok') {
+              rowClass = 'bundle-row bundle-ok';
+              badgeHtml = `<span class="bundle-badge ok">${bundle.index}묶음 · 견본(2:3)과 일치 ✓</span>`;
+            } else if (bundle.status === 'mismatch') {
+              rowClass = 'bundle-row bundle-mismatch';
+              const needParts = [];
+              if (bundle.missingPurple > 0) needParts.push(`자주 ${bundle.missingPurple}컵 부족`);
+              if (bundle.missingGold > 0) needParts.push(`금빛 ${bundle.missingGold}컵 부족`);
+              badgeHtml = `<span class="bundle-badge mismatch">${bundle.index}묶음 맞지 않음 (${needParts.join(', ')})</span>`;
+            }
+          }
+
+          return `
+            <div class="${rowClass}">
+              <div class="bundle-slots">
+                ${pSlots.join('')}
+                <div class="bundle-divider" aria-hidden="true"></div>
+                ${gSlots.join('')}
+              </div>
+              ${badgeHtml}
+            </div>
+          `;
+        }
+
+        let bundlesHtml = '';
+        if (purple === 0 && gold === 0) {
+          bundlesHtml = `
+            <div class="bundle-row bundle-needed">
+              <div class="bundle-slots">
+                <div class="cup-item">${renderCupSvg('purple', true)}</div>
+                <div class="cup-item">${renderCupSvg('purple', true)}</div>
+                <div class="bundle-divider"></div>
+                <div class="cup-item">${renderCupSvg('gold', true)}</div>
+                <div class="cup-item">${renderCupSvg('gold', true)}</div>
+                <div class="cup-item">${renderCupSvg('gold', true)}</div>
+              </div>
+              <span class="bundle-badge" style="background:#f5ead8;">1묶음 빈 틀 (2 : 3)</span>
+            </div>
+            <div class="bundle-row bundle-needed">
+              <div class="bundle-slots">
+                <div class="cup-item">${renderCupSvg('purple', true)}</div>
+                <div class="cup-item">${renderCupSvg('purple', true)}</div>
+                <div class="bundle-divider"></div>
+                <div class="cup-item">${renderCupSvg('gold', true)}</div>
+                <div class="cup-item">${renderCupSvg('gold', true)}</div>
+                <div class="cup-item">${renderCupSvg('gold', true)}</div>
+              </div>
+              <span class="bundle-badge" style="background:#f5ead8;">2묶음 빈 틀 (합계 4 : 6)</span>
+            </div>
+          `;
+        } else {
+          bundlesHtml = bundleInfo.matchedBundles.map((b) => renderBundleRowHtml(b, checked)).join('') +
+            bundleInfo.mismatchBundles.map((b) => renderBundleRowHtml(b, checked)).join('');
+
+          if (checked && bundleInfo.fullCount === 1 && bundleInfo.mismatchBundles.length === 0) {
+            bundlesHtml += `
+              <div class="bundle-row bundle-needed">
+                <div class="bundle-slots">
+                  <div class="cup-item">${renderCupSvg('purple', true)}</div>
+                  <div class="cup-item">${renderCupSvg('purple', true)}</div>
+                  <div class="bundle-divider"></div>
+                  <div class="cup-item">${renderCupSvg('gold', true)}</div>
+                  <div class="cup-item">${renderCupSvg('gold', true)}</div>
+                  <div class="cup-item">${renderCupSvg('gold', true)}</div>
+                </div>
+                <span class="bundle-badge mismatch">큰 간판용 2묶음째가 비어 있음</span>
+              </div>
+            `;
+          }
+        }
+
+        container.innerHTML = `
+          <div class="split-board">
+            <div class="panel-box">
+              <div class="panel-header">
+                <span>물감 담기·덜기</span>
+                <span class="ratio-readout">현재 ${purple} : ${gold}</span>
+              </div>
+
+              <div class="source-shelf" style="flex-direction:column; align-items:stretch;">
+                <div style="display:flex; gap:8px; align-items:center;">
+                  <button type="button" class="source-dispenser purple" id="s3-add-purple" style="flex:1;">
+                    ${renderCupSvg('purple', false)}
+                    <span>● 자주 +1컵 (${purple}컵)</span>
+                  </button>
+                  <button type="button" class="btn-secondary" id="s3-sub-purple" aria-label="자주 1컵 빼기" style="min-height:76px; font-size:18px;">
+                    −1컵
+                  </button>
+                </div>
+
+                <div style="display:flex; gap:8px; align-items:center;">
+                  <button type="button" class="source-dispenser gold" id="s3-add-gold" style="flex:1;">
+                    ${renderCupSvg('gold', false)}
+                    <span>╱ 금빛 +1컵 (${gold}컵)</span>
+                  </button>
+                  <button type="button" class="btn-secondary" id="s3-sub-gold" aria-label="금빛 1컵 빼기" style="min-height:76px; font-size:18px;">
+                    −1컵
+                  </button>
+                </div>
+              </div>
+
+              <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                <span class="paint-chip purple"><svg class="swatch-dot"><rect width="20" height="20" fill="url(#pat-purple)"/></svg>견본 1묶음: 자주 2컵</span>
+                <span class="paint-chip gold"><svg class="swatch-dot"><rect width="20" height="20" fill="url(#pat-gold)"/></svg>금빛 3컵</span>
+              </div>
+            </div>
+
+            <div class="panel-box drop-basin" id="s3-basin" data-drop="s3-basin" style="border-style:solid;">
+              <div class="panel-header">
+                <span>큰 통 묶음 확인대 (2 : 3 묶음씩 정렬)</span>
+                <span>총 ${purple + gold}컵</span>
+              </div>
+              <div class="bundle-grid">
+                ${bundlesHtml}
+              </div>
+            </div>
+          </div>
+
+          <div class="bottom-actions">
+            <div class="sub-actions">
+              <button type="button" class="btn-secondary" id="s3-clear">큰 통 비우기</button>
+            </div>
+            <div class="sub-actions">
+              <button type="button" class="btn-primary" id="s3-check">비율 확인하기</button>
+              ${state.stage3.passed ? '<button type="button" class="btn-next" id="s3-next">간판 칠하러 가기 →</button>' : ''}
+            </div>
+          </div>
+        `;
+
+        function changeStage3(kind, delta) {
+          const prevP = state.stage3.purple;
+          const prevG = state.stage3.gold;
+          if (kind === 'purple') {
+            state.stage3.purple = Math.max(0, Math.min(6, state.stage3.purple + delta));
+          } else {
+            state.stage3.gold = Math.max(0, Math.min(9, state.stage3.gold + delta));
+          }
+          if (state.stage3.purple === prevP && state.stage3.gold === prevG) return;
+          markStageEdited(state, 3);
+          promptOverride = null;
+          saveState();
+          renderAll();
+        }
+
+        bindPointerDrag(container.querySelector('#s3-add-purple'), {
+          dropSelector: '[data-drop="s3-basin"]',
+          ghostHtml: () => renderCupSvg('purple', false),
+          onTap: () => changeStage3('purple', 1),
+          onDrop: () => changeStage3('purple', 1)
+        });
+
+        bindPointerDrag(container.querySelector('#s3-add-gold'), {
+          dropSelector: '[data-drop="s3-basin"]',
+          ghostHtml: () => renderCupSvg('gold', false),
+          onTap: () => changeStage3('gold', 1),
+          onDrop: () => changeStage3('gold', 1)
+        });
+
+        container.querySelector('#s3-sub-purple').addEventListener('click', () => changeStage3('purple', -1));
+        container.querySelector('#s3-sub-gold').addEventListener('click', () => changeStage3('gold', -1));
+        container.querySelectorAll('[data-s3-remove]').forEach((btn) => {
+          btn.addEventListener('click', () => changeStage3(btn.getAttribute('data-s3-remove'), -1));
+        });
+
+        container.querySelector('#s3-clear').addEventListener('click', () => {
+          if (state.stage3.purple === 0 && state.stage3.gold === 0 && !state.stage3.checked) return;
+          state.stage3.purple = 0;
+          state.stage3.gold = 0;
+          markStageEdited(state, 3);
+          promptOverride = null;
+          saveState();
+          renderAll();
+        });
+
+        container.querySelector('#s3-check').addEventListener('click', () => {
+          if (state.stage3.purple === 0 && state.stage3.gold === 0) {
+            state.stage3.checked = false;
+            state.stage3.passed = false;
+            promptOverride = {
+              text: '먼저 큰 통에 자주 컵과 금빛 컵을 옮겨 담아 보세요.',
+              tone: 'warn'
+            };
+            saveState();
+            renderAll();
+            return;
+          }
+          state.stage3.checked = true;
+          const res = decomposeBundles(state.stage3.purple, state.stage3.gold);
+          if (res.ok) {
+            state.stage3.passed = true;
+            promptOverride = {
+              text: `${state.stage3.purple}:${state.stage3.gold}은 견본 2:3과 비율이 같으니 이제 큰 간판을 칠해 보세요.`,
+              tone: 'ok'
+            };
+          } else if (res.isEquivalentRatio && !res.isLargeEnough) {
+            state.stage3.passed = false;
+            promptOverride = {
+              text: '2:3 비율은 맞지만 큰 간판을 칠하려면 한 묶음 더 담아 4:6을 만드세요.',
+              tone: 'warn'
+            };
+          } else {
+            state.stage3.passed = false;
+            promptOverride = {
+              text: '표시된 맞지 않는 묶음만 보고 부족한 컵을 채우거나 남는 컵을 빼 보세요.',
+              tone: 'warn'
+            };
+          }
+          saveState();
+          renderAll();
+        });
+
+        const nextBtn = container.querySelector('#s3-next');
+        if (nextBtn) {
+          nextBtn.addEventListener('click', () => {
+            if (!state.stage3.passed) return;
+            state.step = 4;
+            promptOverride = null;
+            saveState();
+            renderAll();
+          });
+        }
+      }
+
+      // 4단계: 실제 칠한 간판 칸과 2/5 = 0.4 = 40% 연결
+      function buildCellInnerSvg(cell, idx) {
+        if (cell === 'purple') {
+          return `<svg viewBox="0 0 60 70"><rect width="60" height="70" fill="url(#pat-purple)"/><circle cx="30" cy="35" r="11" fill="rgba(255,255,255,0.85)"/><text x="30" y="40" text-anchor="middle" font-size="13" font-weight="900" fill="#6d1647">●</text></svg>`;
+        }
+        if (cell === 'gold') {
+          return `<svg viewBox="0 0 60 70"><rect width="60" height="70" fill="url(#pat-gold)"/><circle cx="30" cy="35" r="11" fill="rgba(255,255,255,0.88)"/><text x="30" y="40" text-anchor="middle" font-size="13" font-weight="900" fill="#8f5500">╱</text></svg>`;
+        }
+        return `<svg viewBox="0 0 60 70"><rect width="60" height="70" fill="#f5ecdf"/><text x="30" y="40" text-anchor="middle" font-size="13" font-weight="800" fill="#9c8672">${idx + 1}</text></svg>`;
+      }
+
+      function renderStage4(container) {
+        const evalRes = evaluateStage4(state.stage4.cells, state.stage4.slotDecimal, state.stage4.slotPercent);
+        const tokens = ['0.4', '0.6', '25%', '40%', '60%'];
+        const purpleWidthUnits = evalRes.purpleCells * 100; // viewBox 0..1000 정밀 일치
+
+        container.innerHTML = `
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <div class="brush-bar">
+              <button type="button" class="brush-btn purple ${state.stage4.brush === 'purple' ? 'active' : ''}" data-brush="purple" id="s4-brush-purple">
+                <svg class="swatch-dot"><rect width="20" height="20" fill="url(#pat-purple)"/></svg>
+                <span id="s4-purple-count">● 자주 붓 (${evalRes.purpleCells}/4칸)</span>
+              </button>
+              <button type="button" class="brush-btn gold ${state.stage4.brush === 'gold' ? 'active' : ''}" data-brush="gold" id="s4-brush-gold">
+                <svg class="swatch-dot"><rect width="20" height="20" fill="url(#pat-gold)"/></svg>
+                <span id="s4-gold-count">╱ 금빛 붓 (${evalRes.goldCells}/6칸)</span>
+              </button>
+              <button type="button" class="brush-btn erase ${state.stage4.brush === 'empty' ? 'active' : ''}" data-brush="empty">
+                지우개
+              </button>
+              <button type="button" class="btn-secondary" id="s4-sort" style="margin-left:auto;">
+                자주 칸 왼쪽으로 모으기
+              </button>
+            </div>
+
+            <div class="signboard-frame ${state.completed ? 'lit' : ''}">
+              <div class="signboard-header">
+                <span style="font-weight:900; font-size:15px;">포리의 노을빛 큰 간판 (10칸 · 누르거나 가로로 문질러 칠하기)</span>
+                <span id="s4-board-summary" style="font-size:14px; color:#ffdf9e;">물감 ${state.stage3.purple}:${state.stage3.gold} · 자주 ${evalRes.purpleCells}칸 · 금빛 ${evalRes.goldCells}칸</span>
+              </div>
+
+              <div class="signboard-cells" id="s4-board">
+                ${state.stage4.cells.map((cell, idx) => {
+                  const sepClass = (idx % 2 === 1 && idx < 9) ? ' group-sep' : '';
+                  return `<button type="button" class="board-cell${sepClass}" data-cell-idx="${idx}" aria-label="간판 ${idx + 1}번째 칸">${buildCellInnerSvg(cell, idx)}</button>`;
+                }).join('')}
+              </div>
+
+              <!-- 간판 10칸(0..1000)과 1:1 수직 정렬된 분수(2/5) · 소수(0.4) · 백분율(40%) 삼중 눈금 -->
+              <svg viewBox="0 0 1000 44" preserveAspectRatio="none" width="100%" height="40" style="margin-top:6px; background:#fffaf2; border-radius:8px; display:block;" aria-label="전체 중 자주 비율 분수 소수 백분율 눈금">
+                <rect x="0" y="6" width="1000" height="18" fill="#eadcc9"></rect>
+                <rect id="s4-ruler-bar" x="0" y="6" width="${purpleWidthUnits}" height="18" fill="#9b2869"></rect>
+                ${Array.from({ length: 9 }, (_, i) => {
+                  const x = (i + 1) * 100;
+                  const isFifth = (i + 1) % 2 === 0;
+                  const isTarget = i + 1 === 4;
+                  const color = isTarget ? '#c84b31' : (isFifth ? '#3b2016' : '#9c8672');
+                  const sw = isTarget ? 4 : (isFifth ? 2.5 : 1.5);
+                  return `<line x1="${x}" y1="${isTarget ? 0 : 24}" x2="${x}" y2="44" stroke="${color}" stroke-width="${sw}"></line>`;
+                }).join('')}
+              </svg>
+              <div style="display:grid; grid-template-columns:repeat(10, 1fr); margin-top:4px; font-size:12px; font-weight:800; color:#ffeccf;">
+                <div style="text-align:left;">0 (0%)</div>
+                <div style="text-align:right; padding-right:2px;">1/5 · 0.2 · 20%</div>
+                <div></div>
+                <div style="text-align:right; color:#ffb56b; font-weight:900;">2/5 · 0.4 · 40%</div>
+                <div></div>
+                <div style="text-align:right; padding-right:2px;">3/5 · 0.6 · 60%</div>
+                <div></div>
+                <div style="text-align:right; padding-right:2px;">4/5 · 0.8 · 80%</div>
+                <div></div>
+                <div style="text-align:right;">1 · 100%</div>
+              </div>
+            </div>
+
+            <div class="equation-strip">
+              <span>전체의</span>
+              <span class="label-token" style="min-height:52px; cursor:default; box-shadow:none;">${renderFractionHtml('2/5')}</span>
+              <span>=</span>
+              <button type="button"
+                      class="fraction-slot ${state.stage4.slotDecimal ? 'filled' : ''} ${state.stage4.pickedToken ? 'selected-target' : ''}"
+                      data-s4-slot="decimal"
+                      aria-label="소수 표찰 빈칸">
+                ${state.stage4.slotDecimal || '소수 ?'}
+              </button>
+              <span>=</span>
+              <button type="button"
+                      class="fraction-slot ${state.stage4.slotPercent ? 'filled' : ''} ${state.stage4.pickedToken ? 'selected-target' : ''}"
+                      data-s4-slot="percent"
+                      aria-label="백분율 표찰 빈칸">
+                ${state.stage4.slotPercent || '백분율 ?'}
+              </button>
+            </div>
+
+            <div class="card-tray">
+              ${tokens.map((tok) => `
+                <button type="button"
+                        class="label-token ${state.stage4.pickedToken === tok ? 'picked' : ''}"
+                        data-s4-token="${tok}">
+                  ${tok}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="bottom-actions">
+            <div class="sub-actions">
+              <button type="button" class="btn-secondary" id="s4-clear">간판·표찰 초기화</button>
+            </div>
+            <div class="sub-actions">
+              <button type="button" class="btn-primary" id="s4-check">간판 완성하기</button>
+              ${state.completed ? '<button type="button" class="btn-next" id="s4-finish-back">간판 걸고 마을로 →</button>' : ''}
+            </div>
+          </div>
+        `;
+
+        container.querySelectorAll('[data-brush]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.stage4.brush = btn.getAttribute('data-brush');
+            saveState();
+            renderAll();
+          });
+        });
+
+        // 탭 & 연속 드래그 페인팅 (드래그 중 DOM 노드를 유지해 끊김 없는 연속 색칠 보장)
+        const boardEl = container.querySelector('#s4-board');
+        let painting = false;
+        let strokeTargetValue = state.stage4.brush;
+
+        function syncBoardDomInPlace(changedIdx) {
+          const cellBtn = boardEl.querySelector(`[data-cell-idx="${changedIdx}"]`);
+          if (cellBtn) {
+            cellBtn.innerHTML = buildCellInnerSvg(state.stage4.cells[changedIdx], changedIdx);
+          }
+          const frameEl = container.querySelector('.signboard-frame');
+          if (frameEl) frameEl.classList.remove('lit');
+          const finishBtn = container.querySelector('#s4-finish-back');
+          if (finishBtn) finishBtn.remove();
+          const cur = evaluateStage4(state.stage4.cells, state.stage4.slotDecimal, state.stage4.slotPercent);
+          const pText = container.querySelector('#s4-purple-count');
+          const gText = container.querySelector('#s4-gold-count');
+          const summary = container.querySelector('#s4-board-summary');
+          const rulerBar = container.querySelector('#s4-ruler-bar');
+          if (pText) pText.textContent = `● 자주 붓 (${cur.purpleCells}/4칸)`;
+          if (gText) gText.textContent = `╱ 금빛 붓 (${cur.goldCells}/6칸)`;
+          if (summary) summary.textContent = `물감 ${state.stage3.purple}:${state.stage3.gold} · 자주 ${cur.purpleCells}칸 · 금빛 ${cur.goldCells}칸`;
+          if (rulerBar) rulerBar.setAttribute('width', String(cur.purpleCells * 100));
+        }
+
+        function paintCell(idx, color) {
+          if (state.stage4.cells[idx] === color) return;
+          state.stage4.cells[idx] = color;
+          markStageEdited(state, 4);
+          promptOverride = null;
+          syncBoardDomInPlace(idx);
+          saveState();
+        }
+
+        boardEl.addEventListener('click', (e) => {
+          if (e.detail !== 0) return;
+          const cell = e.target.closest('[data-cell-idx]');
+          if (!cell) return;
+          const idx = Number(cell.dataset.cellIdx);
+          const brush = state.stage4.brush;
+          paintCell(idx, state.stage4.cells[idx] === brush ? 'empty' : brush);
+        });
+
+        boardEl.addEventListener('pointerdown', (e) => {
+          const cellBtn = e.target.closest('[data-cell-idx]');
+          if (!cellBtn) return;
+          painting = true;
+          boardEl.setPointerCapture(e.pointerId);
+          const idx = Number(cellBtn.getAttribute('data-cell-idx'));
+          strokeTargetValue = (state.stage4.cells[idx] === state.stage4.brush && state.stage4.brush !== 'empty')
+            ? 'empty'
+            : state.stage4.brush;
+          paintCell(idx, strokeTargetValue);
+        });
+
+        boardEl.addEventListener('pointermove', (e) => {
+          if (!painting) return;
+          const hit = document.elementFromPoint(e.clientX, e.clientY);
+          const cellBtn = hit ? hit.closest('[data-cell-idx]') : null;
+          if (!cellBtn) return;
+          const idx = Number(cellBtn.getAttribute('data-cell-idx'));
+          paintCell(idx, strokeTargetValue);
+        });
+
+        function finishStroke(e) {
+          if (!painting) return;
+          painting = false;
+          if (boardEl.hasPointerCapture(e.pointerId)) {
+            boardEl.releasePointerCapture(e.pointerId);
+          }
+          renderAll();
+        }
+
+        boardEl.addEventListener('pointerup', finishStroke);
+        boardEl.addEventListener('pointercancel', finishStroke);
+
+        container.querySelector('#s4-sort').addEventListener('click', () => {
+          const pCount = state.stage4.cells.filter((c) => c === 'purple').length;
+          const gCount = state.stage4.cells.filter((c) => c === 'gold').length;
+          const eCount = 10 - pCount - gCount;
+          const sorted = [
+            ...Array(pCount).fill('purple'),
+            ...Array(gCount).fill('gold'),
+            ...Array(eCount).fill('empty')
+          ];
+          const changed = sorted.some((c, i) => c !== state.stage4.cells[i]);
+          state.stage4.cells = sorted;
+          if (changed) {
+            markStageEdited(state, 4);
+          }
+          promptOverride = { text: '칠한 자주 칸을 왼쪽 눈금 0부터 나란히 모았습니다.', tone: 'normal' };
+          saveState();
+          renderAll();
+        });
+
+        function placeStage4Token(slotKind, tok) {
+          const prevVal = slotKind === 'decimal' ? state.stage4.slotDecimal : state.stage4.slotPercent;
+          if (slotKind === 'decimal') state.stage4.slotDecimal = tok;
+          if (slotKind === 'percent') state.stage4.slotPercent = tok;
+          state.stage4.pickedToken = null;
+          if (prevVal !== tok) {
+            markStageEdited(state, 4);
+          }
+          promptOverride = null;
+          saveState();
+          renderAll();
+        }
+
+        container.querySelectorAll('[data-s4-token]').forEach((btn) => {
+          const tok = btn.getAttribute('data-s4-token');
+          bindPointerDrag(btn, {
+            dropSelector: '[data-s4-slot]',
+            ghostHtml: () => `<div class="label-token">${tok}</div>`,
+            onTap: () => {
+              state.stage4.pickedToken = state.stage4.pickedToken === tok ? null : tok;
+              promptOverride = state.stage4.pickedToken
+                ? { text: `선택한 ${tok} 표찰을 소수 또는 백분율 빈칸에 놓으세요.`, tone: 'normal' }
+                : null;
+              renderAll();
+            },
+            onDrop: (zone) => {
+              placeStage4Token(zone.getAttribute('data-s4-slot'), tok);
+            }
+          });
+        });
+
+        container.querySelectorAll('[data-s4-slot]').forEach((slotEl) => {
+          slotEl.addEventListener('click', () => {
+            const slotKind = slotEl.getAttribute('data-s4-slot');
+            if (state.stage4.pickedToken) {
+              placeStage4Token(slotKind, state.stage4.pickedToken);
+            } else {
+              if (slotKind === 'decimal' && state.stage4.slotDecimal) {
+                state.stage4.slotDecimal = null;
+                markStageEdited(state, 4);
+                promptOverride = null;
+                saveState();
+                renderAll();
+              } else if (slotKind === 'percent' && state.stage4.slotPercent) {
+                state.stage4.slotPercent = null;
+                markStageEdited(state, 4);
+                promptOverride = null;
+                saveState();
+                renderAll();
+              }
+            }
+          });
+        });
+
+        container.querySelector('#s4-clear').addEventListener('click', () => {
+          const hadAny = state.stage4.cells.some((c) => c !== 'empty') || state.stage4.slotDecimal || state.stage4.slotPercent;
+          state.stage4.cells = Array(10).fill('empty');
+          state.stage4.slotDecimal = null;
+          state.stage4.slotPercent = null;
+          state.stage4.pickedToken = null;
+          if (hadAny || state.stage4.checked) {
+            markStageEdited(state, 4);
+          }
+          promptOverride = null;
+          saveState();
+          renderAll();
+        });
+
+        container.querySelector('#s4-check').addEventListener('click', () => {
+          state.stage4.checked = true;
+          const res = evaluateStage4(state.stage4.cells, state.stage4.slotDecimal, state.stage4.slotPercent);
+          if (res.ok) {
+            state.stage4.passed = true;
+            state.stage4.confirmedWithRatio = `${state.stage3.purple}:${state.stage3.gold}`;
+            syncDerivedProgress(state);
+            promptOverride = {
+              text: '전체의 2/5 = 0.4 = 40%를 맞춰 노을빛 큰 간판에 등불을 켰습니다.',
+              tone: 'ok'
+            };
+            const currentSig = computeCompletionSignature(state);
+            const isDuplicateComplete = Boolean(currentSig && state.lastCompleteSignature === currentSig);
+            if (!isDuplicateComplete && state.completed) {
+              state.lastCompleteSignature = currentSig;
+              saveState();
+              emitHostEvent('complete');
+              showToast('간판 전시 준비 완료! 기록이 저장되었습니다.');
+            } else {
+              saveState();
+              showToast('이미 확인된 완성 간판입니다.');
+            }
+          } else {
+            state.stage4.passed = false;
+            const issues = [];
+            if (!res.paintOk) issues.push(`자주 4칸·금빛 6칸 칠하기(현재 자주 ${res.purpleCells}·금빛 ${res.goldCells})`);
+            if (!res.decOk) issues.push('소수 0.4 표찰');
+            if (!res.pctOk) issues.push('백분율 40% 표찰');
+            promptOverride = {
+              text: `간판을 완성하려면 ${issues.join(', ')}을 다시 확인해 보세요.`,
+              tone: 'warn'
+            };
+            saveState();
+          }
+          renderAll();
+        });
+
+        const finishBackBtn = container.querySelector('#s4-finish-back');
+        if (finishBackBtn) {
+          finishBackBtn.addEventListener('click', () => {
+            syncDerivedProgress(state);
+            if (!state.completed) return;
+            emitHostEvent('go-back');
+            showToast('마을 귀환 신호를 보냈습니다.');
+          });
+        }
+      }
+
+      function renderAll() {
+        renderHeaderAndPrompt();
+        const main = document.getElementById('workbench-main');
+        if (state.step === 1) renderStage1(main);
+        else if (state.step === 2) renderStage2(main);
+        else if (state.step === 3) renderStage3(main);
+        else renderStage4(main);
+      }
+
+      // 상단 공통 버튼 이벤트
+      document.getElementById('btn-go-back').addEventListener('click', () => {
+        syncDerivedProgress(state);
+        if (!state.completed && state.lastCompleteSignature) {
+          state.lastCompleteSignature = null;
+        }
+        saveState();
+        emitHostEvent('go-back');
+        showToast('현재 작업 상태를 저장하고 마을로 돌아갑니다.');
+      });
+
+      document.getElementById('btn-reset-all').addEventListener('click', () => {
+        if (!window.confirm('저장된 물감 작업 기록을 비우고 1단계부터 다시 시작할까요?')) return;
+        state = createDefaultState();
+        promptOverride = null;
+        saveState();
+        renderAll();
+        showToast('기록을 초기화했습니다.');
+      });
+
+      // 외부(3D 마을 호스트)에서 상태 조회 수신: 동일 출처(window.location.origin) 및 부모 창(window.parent)만 허용
+      window.addEventListener('message', (e) => {
+        const sameOrigin = getTrustedSameOrigin();
+        if (!sameOrigin || e.origin !== sameOrigin) return;
+        if (!window.parent || window.parent === window || e.source !== window.parent) return;
+        const data = e.data;
+        if (!data || typeof data !== 'object') return;
+        if (data.source && data.source !== HOST_SOURCE) return;
+        if (data.type === 'choroki-ratio:request-state') {
+          syncDerivedProgress(state);
+          if (!state.completed && state.lastCompleteSignature) {
+            state.lastCompleteSignature = null;
+            saveState();
+          }
+          emitHostEvent('state-sync');
+        }
+      });
+
+      runSelfChecks();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

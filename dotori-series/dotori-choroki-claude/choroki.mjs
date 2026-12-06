@@ -1,7 +1,7 @@
 // Shared journey for the Choroki sunset-alley episodes: request -> workbench -> riverside exhibit -> report back -> done.
 // Each episode file supplies its own save key, resident, steps, result drawing and exhibit.
 import {createScene} from './scene.mjs';
-import {attachChoroki} from './choroki-player.mjs';
+import {attachChoroki} from './kitten-player.mjs';
 import {landscape,ENTRANCE} from './landscape-props.mjs';
 import {placePin} from './pin-layout.mjs';
 import {exhibit} from './exhibit.mjs';
@@ -48,7 +48,7 @@ export function start(ep){
  const [offsetX,offsetZ]=ep.homeApproach??[1.4,0];
  homePoint.x+=offsetX;
  homePoint.z+=offsetZ;
- const show=exhibit(scene.world,ep.exhibitSpot,ep.exhibitKind);
+ const show=(ep.createExhibit??exhibit)(scene.world,ep.exhibitSpot,ep.exhibitKind);
  const homeSign=ep.homeSignSpot?exhibit(scene.world,ep.homeSignSpot,ep.exhibitKind):null;
  if(homeSign)homeSign.group.name='home-cloth-sign';
  const props=landscape(scene.world,[...ENTRANCE,...ep.landscape]);
@@ -59,12 +59,16 @@ export function start(ep){
  function worldText(){
   const k=leg().kind,where=PLACES[leg().stop];
   if(k==='ask')return [ep.resident+'의 부탁',ep.resident+'에게 가요',where+'에서 기다리고 있어요.','부탁 듣기'];
-  if(k==='work')return [ep.unit,ep.workTitle,'노을 공방 작업대에서 해요.',state.step?'이어 하기':'작업대 열기'];
+  if(k==='work'){
+   const hasDraft=state.step>0||(ep.resumeFirstStep&&Object.keys(state.work[0]??{}).length>0);
+   return [ep.unit,ep.workTitle,'노을 공방 작업대에서 해요.',hasDraft?'이어 하기':'작업대 열기'];
+  }
   if(k==='show')return ['강가 전시',ep.showTitle,'강가 전시장으로 가요.','전시 보기'];
   return [ep.resident+'에게 알리기',ep.resident+'에게 돌아가요',where+'에서 기다리고 있어요.','이야기하기'];
  }
  function renderWorld(){
   const l=leg();
+  $('task').classList.toggle('first-scene',l.kind==='ask'&&Boolean(ep.askImage));
   show.show(!!state.result&&(state.leg>SHOW||(state.leg===SHOW&&show.visible)));
   homeSign?.show(!!state.result&&state.leg>SHOW);
   if(l.kind==='done'){
@@ -101,9 +105,15 @@ export function start(ep){
  }
  function renderAsk(){
   heading(PLACES[ep.home],ep.resident+'의 부탁');
-  const thing=make('div','risk'),pic=make('span','gift-art big');pic.innerHTML=ep.objectArt;thing.append(pic,make('b','',ep.object),make('span','',ep.risk));panel.append(thing);
+  const thing=make('div','risk');
+  if(ep.askImage){
+   const pic=make('img','first-quest-art');pic.src=ep.askImage;pic.alt=ep.object;pic.width=720;pic.height=480;thing.append(pic);
+  }else{
+   const pic=make('span','gift-art big');pic.innerHTML=ep.objectArt;thing.append(pic,make('b','',ep.object),make('span','',ep.risk));
+  }
+  panel.append(thing);
   line(ep.portrait,ep.resident,'“'+ep.request+'”');
-  line('assets/choroki.webp','초록이','“'+ep.chorokiLine+'”');
+  if(!ep.askImage)line('assets/choroki.webp','초록이','“'+ep.chorokiLine+'”');
   panel.append(button('부탁 받고 노을 공방으로',()=>{next();leave('P');},true));
  }
  function renderStep(){
@@ -154,10 +164,19 @@ export function start(ep){
   panel.append(button(ep.resident+'에게 알리러 가기',()=>{next();leave(ep.home);},true));
  }
  function renderThanks(){
-  heading(PLACES[ep.home],ep.resident+'의 답장');
-  line(ep.portrait,ep.resident,'“'+ep.reply+'”');
-  line('assets/choroki.webp','초록이','“'+ep.chorokiReply+'”');
-  panel.append(button('마치기',()=>{next();chime();renderDone();},true));
+  heading(PLACES[ep.home], ep.resident+'에게 작품을 보여줬어요');
+  const stage=make('div','gift-scene');
+  const portrait=(src,name)=>{
+   const img=make('img','gift-actor');
+   img.src=src; img.alt=name;
+   return img;
+  };
+  stage.append(portrait('assets/presentation-cat.webp','초록이'),resultImage('gift-work'),portrait('assets/gift-'+ep.home+'.webp',ep.resident));
+  const speech=make('div','gift-speech');
+  for(const [who,text] of [[ep.resident,ep.reply],['초록이',ep.chorokiReply]]){
+   const row=make('p');row.append(make('strong','',who),document.createTextNode(text));speech.append(row);
+  }
+  panel.append(stage,speech,button('마치기',()=>{next();chime();renderDone();},true));
  }
  function renderDone(){
   heading(ep.unit,ep.doneTitle);
@@ -168,7 +187,26 @@ export function start(ep){
   panel.append(reset);
  }
 
- pin.onclick=go;$('follow').onclick=()=>scene.follow();$('close').onclick=()=>dialog.close();
+ const closeButton=$('close');
+ const closePanel=()=>{
+  if(!dialog.open)return;
+  dialog.close();
+  if(ep.resumeFirstStep&&leg().kind==='work')renderWorld();
+ };
+ pin.onclick=go;$('follow').onclick=()=>scene.follow();closeButton.onclick=closePanel;
+ if(ep.touchWorkbenchClose){
+  let started;
+  closeButton.addEventListener('pointerdown',event=>{
+   if(event.isPrimary&&event.pointerType==='touch')started=event;
+  });
+  closeButton.addEventListener('pointercancel',()=>{started=null;});
+  closeButton.addEventListener('pointerup',event=>{
+   const start=started;started=null;
+   if(!start||start.pointerId!==event.pointerId||leg().kind!=='work')return;
+   if(Math.hypot(event.clientX-start.clientX,event.clientY-start.clientY)>10)return;
+   if(closeButton.contains(document.elementFromPoint(event.clientX,event.clientY)))closePanel();
+  });
+ }
  $('menu').onclick=()=>{scene.stop();scene.pause(true);heading(ep.unit,'오늘 배운 것');const notes=make('ul','notes');for(const n of ep.notes)notes.append(make('li','',n));panel.append(notes,button('닫기',()=>dialog.close(),true));if(!dialog.open)dialog.showModal();};
  // The map is paused while a panel is open, so a walk asked for from a panel starts once it has closed.
  let walkAfterClose=null;
@@ -191,7 +229,8 @@ export function start(ep){
  $('saved').textContent=state.leg||Object.keys(state.work).length?'하던 일을 이어가요':'자동 저장';
  paintResult();
  if(ep.exhibitKind==='shade'&&state.leg===SHOW&&state.at==='H')show.show(true);
- scene.setIsland('main',state.at);renderWorld();requestAnimationFrame(track);
+ if(ep.askImage)$('task').style.setProperty('--first-quest-image',`url("${ep.askImage}")`);
+ scene.setIsland('main',state.at);ep.prepareScene?.(scene);renderWorld();requestAnimationFrame(track);
  // Test hook: lets an automated check place the player without walking. Only with ?qa in the address.
  if(new URLSearchParams(location.search).has('qa'))window.chorokiQA={scene,state:()=>state,legs:LEGS,show,props,get walker(){return walker;},teleport(stop){scene.setIsland('main',stop);renderWorld();}};
 }

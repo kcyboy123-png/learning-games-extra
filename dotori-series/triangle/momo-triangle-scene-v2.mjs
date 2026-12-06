@@ -43,10 +43,10 @@ function injectSceneStyles() {
       height: 100%;
       touch-action: none;
     }
-    #fieldPad {
+    #movement {
       position: fixed;
-      left: 16px;
-      bottom: 16px;
+      left: max(12px, env(safe-area-inset-left));
+      bottom: max(12px, env(safe-area-inset-bottom));
       width: 132px;
       height: 132px;
       z-index: 15;
@@ -55,6 +55,7 @@ function injectSceneStyles() {
       display: grid;
       place-items: center;
     }
+    #fieldPad { display: none; }
     #stick {
       width: 112px;
       height: 112px;
@@ -75,7 +76,7 @@ function injectSceneStyles() {
       position: absolute;
       left: 50%;
       top: 50%;
-      transform: translate(-50%, -50%);
+      translate: -50% -50%;
       pointer-events: none;
     }
     #dialog {
@@ -99,16 +100,14 @@ function injectSceneStyles() {
     #dialog:empty {
       display: none;
     }
-    .scene-controls-paused #fieldPad,
+    .scene-controls-paused #movement,
     .scene-controls-paused #dialog {
       pointer-events: none;
       opacity: 0.22;
     }
     /* 768x1024 세로 태블릿: 좌하단 조이스틱과 우하단 행동 카드 나란히 배치 (겹침 없음) */
     @media (max-width: 820px) {
-      #fieldPad {
-        left: 14px;
-        bottom: 14px;
+      #movement {
         width: 120px;
         height: 120px;
       }
@@ -122,9 +121,7 @@ function injectSceneStyles() {
     }
     /* 좁은 모바일 세로 화면 대응 */
     @media (max-width: 560px) {
-      #fieldPad {
-        left: 12px;
-        bottom: 122px;
+      #movement {
         width: 112px;
         height: 112px;
       }
@@ -151,11 +148,21 @@ function ensureSceneDom(mountRoot) {
     mountRoot.appendChild(canvas);
   }
 
+  let movement = document.getElementById('movement');
+  if (!movement) {
+    movement = document.createElement('div');
+    movement.id = 'movement';
+    movement.setAttribute('aria-label', '이동 조이스틱 영역');
+    document.body.appendChild(movement);
+  }
+
   let fieldPad = document.getElementById('fieldPad');
   if (!fieldPad) {
     fieldPad = document.createElement('div');
     fieldPad.id = 'fieldPad';
-    fieldPad.setAttribute('aria-label', '이동 조이스틱 영역');
+    fieldPad.hidden = true;
+    fieldPad.setAttribute('aria-hidden', 'true');
+    fieldPad.appendChild(document.createElement('div'));
     document.body.appendChild(fieldPad);
   }
 
@@ -163,7 +170,7 @@ function ensureSceneDom(mountRoot) {
   if (!stick) {
     stick = document.createElement('div');
     stick.id = 'stick';
-    fieldPad.appendChild(stick);
+    movement.appendChild(stick);
   }
 
   let stickKnob = document.getElementById('stickKnob');
@@ -421,6 +428,26 @@ export function mountMomoTriangleScene(entry = window.MomoTriangleFestivalEntry)
   });
   let displayedFlag;
   ensureMainIsland();
+  // Two cloth samples on Momo's drying line; the empty space is for a new flag.
+  const home = scene.point(SPOTS.MOMO);
+  const rack = new THREE.Group();
+  rack.position.set(home.x - 1.95, home.y, home.z + .35);
+  rack.rotation.y = .58;
+  const wood = new THREE.MeshStandardMaterial({color:0xb48752,roughness:1});
+  const post = new THREE.CylinderGeometry(.045,.07,1.45,7);
+  for(const x of [-.82,.82]){
+    const peg = new THREE.Mesh(post,wood);
+    peg.position.set(x,.72,0);rack.add(peg);
+  }
+  const cord = new THREE.Mesh(new THREE.BoxGeometry(1.68,.027,.027),wood);
+  cord.position.y=1.37;rack.add(cord);
+  const cut = new THREE.Shape();cut.moveTo(-.22,0);cut.lineTo(.22,0);cut.lineTo(.04,-.46);cut.closePath();
+  const cloth = new THREE.ShapeGeometry(cut);
+  for(const [x,color] of [[-.54,0xd88772],[.55,0x73aca3]]){
+    const sample=new THREE.Mesh(cloth,new THREE.MeshStandardMaterial({color,side:THREE.DoubleSide,roughness:1}));
+    sample.position.set(x,1.37,.025);rack.add(sample);
+  }
+  scene.world.scene.add(rack);
   // 축제 수령인은 좁은 산책 화면에서도 깃발 너머로 전신이 보이는 자리에 선다.
   const recipient = scene.world.people.find(actor => actor.species === 'deer' && actor.g.visible);
   const recipientSpot = scene.point('r5');

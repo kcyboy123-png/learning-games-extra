@@ -16,8 +16,8 @@ output{top:68px;font-size:15px}
 #fieldPad{position:fixed;pointer-events:none}
 #fieldPad span{display:block}
 #fieldPad[hidden],output[hidden],[hidden]{display:none!important}
-#mission{position:fixed;bottom:max(20px,env(safe-area-inset-bottom));right:16px;max-width:min(420px,calc(100vw - 160px));padding:11px 15px;background:#fff7e8;border:2px solid #dfcca5;border-radius:18px;box-shadow:0 3px 8px #314c3e3d}
-#mission p{margin:0 0 7px;line-height:1.4}
+#mission{position:fixed;bottom:max(20px,env(safe-area-inset-bottom));right:16px;max-width:min(450px,calc(100vw - 156px));padding:11px 15px;background:#fff7e8;border:2px solid #dfcca5;border-radius:18px;box-shadow:0 3px 8px #314c3e3d}
+#mission p{margin:0 0 7px;line-height:1.4;word-break:keep-all}
 #mission button{font:inherit;min-height:44px;padding:8px 15px;border:0;border-radius:11px;background:#315a50;color:#fff;cursor:pointer;touch-action:manipulation}
 #dialog{padding:0;border:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:#101b31}
 #closeBench{position:fixed;top:52px;left:20px;z-index:2;min-height:40px;padding:6px 13px;border:1.5px solid #4c6aa1;border-radius:999px;background:#16274acc;color:#f5f1e4;font:inherit;font-size:14px;cursor:pointer;touch-action:manipulation}
@@ -31,9 +31,9 @@ output{top:68px;font-size:15px}
 <div id="stick" aria-label="산책 조이스틱"><span id="stickKnob"></span></div>
 <div id="fieldPad" hidden><span></span></div>
 <aside id="mission">
-  <p id="nextStep">포리에게 걸어가 부탁을 들어요.</p>
+  <p id="nextStep">포리에게 걸어가 첫 부탁을 들어요.</p>
   <button id="guideResident" type="button">포리에게 걸어가기</button>
-  <button id="openBench" type="button" hidden>전망대 작업대 열기</button>
+  <button id="openBench" type="button" hidden>포리의 첫 부탁 듣기</button>
 </aside>
 <dialog id="dialog" class="post-menu"><button id="closeBench" type="button">← 마을로</button><iframe id="bench" title="포리의 별빛 전망대 작업대"></iframe></dialog>
 <script type="module" src="./observatory-harbor-village.mjs"></script>

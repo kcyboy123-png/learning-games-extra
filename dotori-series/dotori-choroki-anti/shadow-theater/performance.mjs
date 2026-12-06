@@ -198,14 +198,16 @@ export function drawStageTextures(currentKind, currentResult) {
  const face = document.createElement('canvas');
  face.width = 640;
  face.height = 440;
- renderSceneFrame(face.getContext('2d'), 640, 440, { anglePart, motionPart, progress: 1, lightOnly: false });
-
  const light = document.createElement('canvas');
  light.width = 480;
  light.height = 480;
- renderSceneFrame(light.getContext('2d'), 480, 480, { anglePart, motionPart, progress: 1, lightOnly: true });
-
- return { face, light, card: face, both: !!(anglePart && motionPart), anglePart, motionPart };
+ const faceContext = face.getContext('2d'), lightContext = light.getContext('2d');
+ function render(progress) {
+  renderSceneFrame(faceContext, face.width, face.height, { anglePart, motionPart, progress, lightOnly: false });
+  renderSceneFrame(lightContext, light.width, light.height, { anglePart, motionPart, progress, lightOnly: true });
+ }
+ render(1);
+ return { face, light, card: face, both: !!(anglePart && motionPart), anglePart, motionPart, render };
 }
 
 export function createPerformanceWidget(currentKind, currentResult) {

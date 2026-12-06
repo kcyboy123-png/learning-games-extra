@@ -1,4 +1,5 @@
 import {createScene} from './scene.mjs';
+import * as T from './lib/three.module.min.js';
 import {placePin} from './pin-layout.mjs';
 
 const $=id=>document.getElementById(id);
@@ -76,22 +77,80 @@ function button(label,handler,{primary=false,disabled=false,touch=true,cls=''}={
 
 const stop=()=>stops[state.stage];
 const scene=createScene(worldCanvas,renderWorld);
-let message='',drag=null,lastBasketPointerUp=-Infinity,worldTap=null;
+// A single instanced display keeps the four families' portions visible by Momo.
+const fairBaskets=new T.Group();
+const basketSpot=scene.point('r0');
+fairBaskets.position.set(basketSpot.x-1.55,basketSpot.y+.03,basketSpot.z+.18);
+fairBaskets.rotation.y=.25;
+const wicker=new T.InstancedMesh(new T.CylinderGeometry(.25,.18,.22,12),new T.MeshStandardMaterial({color:0xb98951}),4);
+const nuts=new T.InstancedMesh(new T.SphereGeometry(.068,8,6),new T.MeshStandardMaterial({color:0xc98745}),24);
+const caps=new T.InstancedMesh(new T.SphereGeometry(.071,8,5,0,Math.PI*2,0,Math.PI/2),new T.MeshStandardMaterial({color:0x735337}),24);
+fairBaskets.add(wicker,nuts,caps);scene.world.scene.add(fairBaskets);
+function displayPortions(){
+ const pose=new T.Object3D();let next=0;
+ state.baskets.forEach((n,i)=>{
+  const x=(i%2)*.58,z=Math.floor(i/2)*.58;
+  pose.position.set(x,.13,z);pose.updateMatrix();wicker.setMatrixAt(i,pose.matrix);
+  for(let j=0;j<n;j++){
+   const ring=j%5,angle=ring*Math.PI*2/5;
+   pose.position.set(x+Math.cos(angle)*.13,.26+Math.floor(j/5)*.095,z+Math.sin(angle)*.13);
+   pose.updateMatrix();nuts.setMatrixAt(next,pose.matrix);
+   pose.position.y+=.024;pose.updateMatrix();caps.setMatrixAt(next++,pose.matrix);
+  }
+ });
+ for(const mesh of [wicker,nuts,caps]){mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();}
+}
+displayPortions();
+const sampleBaskets=new T.Group();
+sampleBaskets.name='momo-sample-baskets';
+sampleBaskets.position.set(basketSpot.x+.78,basketSpot.y+.03,basketSpot.z+.26);
+sampleBaskets.rotation.y=.58;
+const sampleTray=new T.Mesh(new T.BoxGeometry(1.08,.045,.46),new T.MeshStandardMaterial({color:0xe6d3a7,roughness:.95}));
+sampleTray.position.y=.022;
+const sampleWicker=new T.InstancedMesh(wicker.geometry,wicker.material,2);
+const sampleRims=new T.InstancedMesh(new T.CylinderGeometry(.225,.225,.032,12),new T.MeshStandardMaterial({color:0x8f6639,roughness:.9}),2);
+const sampleNuts=new T.InstancedMesh(new T.SphereGeometry(.078,10,7),nuts.material,6);
+const sampleCaps=new T.InstancedMesh(new T.SphereGeometry(.082,10,5,0,Math.PI*2,0,Math.PI/2),caps.material,6);
+{
+ const pose=new T.Object3D();
+ let next=0;
+ [4,2].forEach((count,index)=>{
+  const x=index?.26:-.26;
+  setInstance(sampleWicker,index,x,.135);
+  setInstance(sampleRims,index,x,.22);
+  for(let j=0;j<count;j++){
+   const offset=j%2?.018:-.018;
+   const height=.255+j*.128;
+   setInstance(sampleNuts,next,x+offset,height);
+   setInstance(sampleCaps,next++,x+offset,height+.026);
+  }
+ });
+ function setInstance(mesh,index,x,y){
+  pose.position.set(x,y,0);
+  pose.updateMatrix();
+  mesh.setMatrixAt(index,pose.matrix);
+ }
+}
+sampleBaskets.add(sampleTray,sampleWicker,sampleRims,sampleNuts,sampleCaps);
+scene.world.scene.add(sampleBaskets);
+let message='',storyMoved=false,lastMove=null,basketTouched=state.baskets.some((n,i)=>n!==original[i])||Boolean(state.history?.length),drag=null,lastBasketPointerUp=-Infinity,worldTap=null;
 const dragNut=make('span','nut drag-nut');dragNut.hidden=true;dialog.append(dragNut);
 
 function renderPin(destination,near){
  const seal=make('span','pin-seal',near?'✓':'⚑');seal.setAttribute('aria-hidden','true');
  const label=make('span','pin-label',places[destination]);
- label.append(make('small','',near?'눌러서 활동 열기':'깃발을 따라 걸어요'));
+ label.append(make('small','',near?'눌러서 활동 열기':'눌러서 걸어가기'));
  pin.replaceChildren(seal,label);
  pin.classList.toggle('ready',near);
 }
 function renderWorld(){
+ displayPortions();
  const destination=stop(),near=scene.near(destination),done=state.stage===7;
  scene.walk(destination);
+ $('task').classList.toggle('first-fair',state.stage===0);
  $('eyebrow').textContent=done?'잔치 준비 완료':places[destination];
  $('title').textContent=titles[state.stage];
- $('hint').textContent=near&&!done?'도착했어요. 바로 시작해 볼까요?':hints[state.stage];
+ $('hint').textContent=state.stage===0?'네 집에 도토리를 고르게 나눠 줄래?':near&&!done?'도착했어요. 바로 시작해 볼까요?':hints[state.stage];
  $('actions').replaceChildren(button(near||done?'활동 열기':places[destination]+' 쪽으로 걷기',go,{primary:true}));
  renderPin(destination,near);
  pin.hidden=done;
@@ -119,14 +178,14 @@ function syncViewport(){
 function open(){
  if(state.stage<7&&!scene.near(stop()))return;
  state.resumeStop=stop();save();
- scene.stop();scene.pause(true);message='';
+ scene.stop();scene.pause(true);message='';storyMoved=false;lastMove=null;
  dialog.classList.remove('festival-menu');
  renderPanel();if(!dialog.open)dialog.showModal();
  syncViewport();requestAnimationFrame(syncAnswerView);
 }
 function advance(stage){
  const previousStop=stop();
- state.stage=stage;state.picked=null;message='';
+ state.stage=stage;state.picked=null;message='';storyMoved=false;lastMove=null;
  state.resumeStop=stage===7?'H':stop()!==previousStop?previousStop:stop();
  save();renderWorld();
  if(stage===1||stage===4||stage===5){dialog.close();return;}
@@ -146,6 +205,14 @@ function momoFrame(cls){
  const wrap=make('div',cls),momo=make('img');
  momo.src='assets/resident-0.png';momo.alt='모모';wrap.append(momo);
  return wrap;
+}
+function acornStory(text, compact=false){
+ const story=make('div','acorn-story'+(compact?' compact':''));
+ const image=make('img');
+ image.src='assets/momo-acorn-fair.webp';
+ image.alt='모모가 잔치 바구니 곁에서 도토리 한 알을 들어 보여요.';
+ story.append(image,make('p','',text));
+ return story;
 }
 function buildHouseSummary(solved=false){
  const summary=make('div','record-summary');
@@ -189,10 +256,56 @@ function buildPostcard(){
  return wrap;
 }
 function resetFestival(){
- state=initial();message='';
+ state=initial();message='';storyMoved=false;lastMove=null;basketTouched=false;
  save();dialog.close();
  scene.setIsland('main','start');
  renderWorld();announce('모모의 우편함 앞부터 다시 시작해요.');
+}
+function buildStorySample(){
+ const leftCount=storyMoved?3:4,rightCount=storyMoved?3:2;
+ const sample=button('',()=>{
+  storyMoved=!storyMoved;
+  message=storyMoved?'한 알을 옮기니 두 바구니에 세 알씩 담겼어요.':'처음 담긴 두 무더기로 되돌렸어요. 다시 눌러 한 알을 옮겨 봐요.';
+  renderPanel();
+  announce(message);
+ },{cls:'story-sample'});
+ sample.id='storySample';
+ sample.dataset.moved=String(storyMoved);
+ sample.dataset.counts=leftCount+','+rightCount;
+ sample.setAttribute('aria-pressed',String(storyMoved));
+ sample.setAttribute('aria-label',storyMoved?'축제 도토리 바구니: 한 알이 옮겨져 왼쪽 무더기는 줄고 오른쪽 무더기는 늘었어요':'축제 도토리 바구니: 눌러서 도토리 한 알을 옆 바구니로 옮겨 봐요');
+
+ const head=make('span','sample-head'),garland=make('span','sample-garland');
+ garland.setAttribute('aria-hidden','true');
+ const lamp=make('img','sample-lamp');lamp.src='assets/gift-polish/lantern.webp';lamp.alt='';
+ garland.append(lamp);
+ for(let k=0;k<4;k++){const f=make('i','bunting-flag');f.dataset.tint=k;garland.append(f);}
+ head.append(garland,make('span','sample-cue',storyMoved?'같은 높이!':'한 알 옮겨 봐'));
+
+ const stageRow=make('span','sample-stage');
+ const makePile=(role,count,ghostTop,targetTop,landedTop,tagCls)=>{
+  const pile=make('span','sample-pile '+role),stack=make('span','sample-stack');
+  pile.dataset.pile=role;pile.dataset.count=String(count);
+  for(let j=0;j<count;j++){
+   const cls=['nut'];
+   if(j===count-1)cls.push('top-nut');
+   if(!storyMoved&&role==='from'&&j===count-1)cls.push('lifted');
+   if(landedTop&&j===count-1)cls.push('moved-nut','just-landed');
+   stack.append(make('span',cls.join(' ')));
+  }
+  if(ghostTop)stack.append(make('span','nut ghost-nut'));
+  if(targetTop)stack.append(make('span','nut target-nut'));
+  pile.append(stack,make('span','basket-rim sample-rim'),make('span','basket-tag '+tagCls,count+'알'));
+  return pile;
+ };
+ const fromPile=makePile('from',leftCount,storyMoved,false,false,storyMoved?'diff':'');
+ const bridge=make('span','sample-bridge'+(storyMoved?' moved':''));bridge.setAttribute('aria-hidden','true');
+ const bridgeMotion=make('span','sample-transfer');bridgeMotion.append(make('span','nut'),make('b','','➜'));
+ bridge.append(bridgeMotion,make('small','',storyMoved?'한 알 옮겨짐':'한 알 옮기기'));
+ const toPile=makePile('to',rightCount,false,!storyMoved,storyMoved,storyMoved?'grew':'');
+ stageRow.append(fromPile,bridge,toPile);
+ sample.replaceChildren(head,stageRow);
+ return sample;
 }
 
 function renderPanel(){
@@ -203,15 +316,8 @@ function renderPanel(){
  panel.replaceChildren(make('p','panel-kicker',places[stop()]),make('h2','',titles[stage]));
  panel.lastChild.id='panelTitle';
  if(stage===0){
-  const card=make('div','story'),preview=make('div','story-baskets');
-  preview.setAttribute('aria-label','도토리 높이가 다른 네 바구니');
-  for(const count of original){
-   const col=make('span','story-basket');
-   for(let j=0;j<count;j++)col.append(make('i'));
-   preview.append(col);
-  }
-  card.append(momoFrame('momo-portrait'),make('p','','“어느 집도 모자라지 않게 네 바구니의 도토리를 똑같이 나눠 줄래?”'),preview);
-  panel.append(card);actions(button('모모의 부탁 받기',()=>advance(1),{primary:true}));
+  panel.append(acornStory('“네 집이 함께 먹을 거야. 도토리를 고르게 나눠 줄래?”'),buildStorySample());
+  actions(button('모모의 부탁 받기',()=>advance(1),{primary:true}));
  }else if(stage<=2)renderBaskets(stage===2);
  else if(stage===3)renderRings();
  else if(stage===4)renderTeams();
@@ -238,7 +344,7 @@ function renderPanel(){
   explain('모모 “네 집의 불빛을 모두 찾았어. 이제 잔치를 열자!”');
   actions(button('마을에서 등불 보기',()=>dialog.close(),{primary:true}),button('처음부터 다시 하기',confirmRestart));
  }
- const feedback=make('p','message',message);feedback.setAttribute('role','status');panel.append(feedback);
+ const feedback=make('p','message'+(stage===1&&lastMove?.widened?' warn':''),message);feedback.setAttribute('role','status');panel.append(feedback);
  if(keepFocus){
   const nextInput=panel.querySelector('.answer-row input');
   if(nextInput){
@@ -252,34 +358,56 @@ function renderPanel(){
 
 function transfer(from,to){
  if(from===to||state.baskets[from]===0)return;
+ const prevFrom=state.baskets[from],prevTo=state.baskets[to],widened=prevFrom<=prevTo;
  state.history=[...(state.history||[]),[...state.baskets]].slice(-16);
  state.undo=state.history.at(-1);
  state.baskets[from]--;state.baskets[to]++;state.picked=null;
- update(state.baskets.every(n=>n===6)?'네 바구니 높이가 모두 같아졌어요!':'도토리 1개를 옮겼어요. 전체 개수는 그대로예요.');
+ basketTouched=true;lastMove={from,to,widened,flash:!widened};
+ const even=state.baskets.every(n=>n===6);
+ update(even
+  ?'네 바구니 높이가 같아졌어요!'
+  :widened
+   ?'두 바구니의 높이 차이가 커졌어요. 다시 옮겨 볼까요?'
+   :(from+1)+'번에서 '+(to+1)+'번으로 한 알 옮겼어요.');
 }
 function tapBasket(index){
  if(state.picked===null){
-  if(state.baskets[index]>0){state.picked=index;update('옮겨 담을 다른 바구니를 눌러요.');}
+  if(state.baskets[index]>0){
+   state.picked=index;lastMove=null;
+   update('한 알을 집었어요. 놓을 바구니를 눌러요.');
+  }
  }else if(state.picked===index){
-  state.picked=null;update('선택을 취소했어요. 옮길 바구니를 다시 골라요.');
+  state.picked=null;lastMove=null;update('선택을 취소했어요. 옮길 바구니를 다시 골라요.');
  }else transfer(state.picked,index);
 }
 function undoBasket(){
  if(!state.history?.length&&!state.undo)return;
  const prev=state.history?.length?state.history.pop():state.undo;
  state.baskets=[...prev];state.undo=state.history?.at(-1)||null;state.picked=null;
- update('방금 옮기기 전으로 되돌렸어요.');
+ basketTouched=true;lastMove=null;
+ update('한 알이 제자리로 돌아왔어요.');
 }
 function renderBaskets(review){
- const even=state.baskets.every(n=>n===6);
- explain(review?'처음에 평균(6개)보다 많았던 바구니와 적었던 바구니를 짚어 봐요.':'“한 알 옮겨 봐.” 도토리를 집어 다른 바구니에 놓아 고르게 담아요.');
+ const even=state.baskets.every(n=>n===6),total=sum(state.baskets),activeMove=!review&&state.picked===null?lastMove:null;
+ const flashPair=Boolean(activeMove?.flash);
+ if(flashPair)activeMove.flash=false;
+ if(review)explain('처음에 평균(6개)보다 많았던 바구니와 적었던 바구니를 짚어 봐요.');
+ else panel.append(acornStory('도토리 한 알을 집어 다른 바구니에 놓아 봐.',true));
  if(review){
   const legend=make('div','legend-row');
   const m=make('span','legend-chip'),ml=make('i','legend-line');m.append(ml,'초록 실선: 고른 높이 6개');
   const g=make('span','legend-chip'),gl=make('i','legend-line dashed');g.append(gl,'보라 점선: 옮기기 전 높이');
   legend.append(m,g);panel.append(legend);
  }
- const area=board('basket-grid');
+ const totalBar=make('div','clue-note basket-total'+(activeMove?.widened?' uneven':''));
+ totalBar.id='basketTotal';
+ totalBar.dataset.total=String(total);
+ totalBar.append(
+  make('span','basket-sum','네 바구니 합계: '+state.baskets.join(' + ')+' = '+total+'개'),
+  make('span','total-badge',(review||basketTouched)?'옮겨도 전체 '+total+'개 그대로':'처음 전체 '+total+'개')
+ );
+ panel.append(totalBar);
+ const area=board('basket-grid harvest-board');
  state.baskets.forEach((count,i)=>{
   const b=button((i+1)+'번',()=>{if(review)compareBasket(i);else tapBasket(i);},{touch:review});
   b.className='basket';b.dataset.basket=i;b.setAttribute('aria-label',(i+1)+'번 바구니, '+count+'개');
@@ -287,16 +415,26 @@ function renderBaskets(review){
    b.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')e.preventDefault();});
    if(state.picked!==null&&state.picked!==i)b.dataset.dropReady='true';
    else if(state.picked===null&&!even&&count>0)b.dataset.canPick='true';
+   if(activeMove?.from===i){b.dataset.moveRole='from';b.dataset.moveNote='−1개';}
+   else if(activeMove?.to===i){
+    b.dataset.moveRole='to';b.dataset.moveNote=activeMove.widened?'더 높아짐':'+1개';
+    if(activeMove.widened)b.dataset.uneven='true';
+   }
+   if(flashPair&&b.dataset.moveRole)b.dataset.justMoved=b.dataset.moveRole;
   }
   b.setAttribute('aria-pressed',String(review?state.above===i||state.below===i:state.picked===i));
   const stack=make('span','stack');
   for(let j=0;j<count;j++){
    const cls=['nut'];
-   if(!review&&j===count-1)cls.push('top-nut');
-   if(!review&&state.picked===i&&j===count-1)cls.push('lifted');
+   if(!review&&j===count-1){
+    cls.push('top-nut');
+    if(state.picked===i)cls.push('lifted');
+    if(activeMove?.to===i)cls.push(activeMove.widened?'warn-nut':'moved-nut','just-landed');
+   }
    if(review&&original[i]<6&&j>=original[i])cls.push('moved-nut');
    stack.append(make('span',cls.join(' ')));
   }
+  if(activeMove?.from===i)stack.append(make('span','nut-slot'));
   if(review){
    for(let j=count;j<original[i];j++)stack.append(make('span','nut ghost-nut'));
    for(const [cls,n] of [['ghost',original[i]],['mean',6]]){
@@ -307,10 +445,11 @@ function renderBaskets(review){
   b.replaceChildren(stack,tag,make('small','',(i+1)+'번'),make('strong','',count+'개'));
   area.append(b);
  });
+ if(flashPair)setTimeout(()=>area.querySelectorAll('[data-just-moved]').forEach(el=>delete el.dataset.justMoved),420);
  if(review){
   actions(button('고리 작업 시작',()=>advance(3),{primary:true,disabled:state.above===null||state.below===null}));
  }else{
-  actions(button('한 번 되돌리기',undoBasket,{disabled:!state.undo&&!state.history?.length}),
+  actions(button('한 번 되돌리기',undoBasket,{disabled:!state.undo&&!state.history?.length,cls:activeMove?.widened?'undo-suggest':''}),
    button('처음 높이와 비교',()=>advance(2),{primary:true,disabled:!even}));
  }
 }
@@ -331,31 +470,35 @@ function ringGroup(count){
  g.setAttribute('aria-hidden','true');return g;
 }
 function renderRings(){
- explain(state.split?'처음에 5개인 칸은 없었지만 고리 수의 평균은 5개예요.':'“고리를 모두 모아 네 칸에 나눠.” 종이띠를 겹치지 않게 한 줄로 이어 붙여요.');
- const area=board(),tray=make('div','basket-grid'),rail=make('div',state.split?'rail':'rail joined');
+ explain(state.split?'처음에 5개인 칸은 없었지만 고리 수의 평균은 5개예요.':'고리띠를 눌러 작업대에 한 줄로 이어요.');
+ const area=board('ring-workbench'),tray=make('div','basket-grid'),rail=make('div',state.split?'rail':'rail joined');
  if(state.split){
   const bunting=make('div','bunting-row');bunting.setAttribute('aria-hidden','true');
   for(let k=0;k<8;k++){const f=make('i','bunting-flag');f.dataset.tint=k%4;bunting.append(f);}
   area.append(bunting);
  }
  rings.forEach((n,i)=>{
-  const used=state.strips.includes(i),b=button(n+'개',()=>{state.strips.push(i);update();},{disabled:used});
+  const order=state.strips.indexOf(i),used=order!==-1;
+  const b=button(n+'개',()=>{state.strips.push(i);update();},{disabled:used});
   b.className='strip'+(used?' used':'');b.dataset.tint=i;b.append(ringGroup(n));tray.append(b);
+  if(!state.split)b.append(make('span','strip-cue',used?`${order+1}번째 붙임`:'↓ 톡 눌러 붙이기'));
  });
  if(state.split){
   for(let i=0;i<4;i++){
    const n=sum(rings)/4,cell=make('span','rail-cell filled','4등분 · '+n+'개');
    cell.append(ringGroup(n));rail.append(cell);
   }
- }else if(!state.strips.length){
-  rail.append(make('span','rail-empty','위 종이띠를 누르면 여기에 겹치지 않게 한 줄로 이어져요.'));
  }else{
   let total=0;const bandWrap=make('div','joined-strip');
   for(const idx of state.strips){
    const n=rings[idx];total+=n;
    const seg=make('span','joined-band',n+'개');seg.dataset.tint=idx;seg.append(ringGroup(n));bandWrap.append(seg);
   }
-  rail.append(bandWrap,make('span','joined-total',state.strips.length===4?'이어 붙인 고리 수의 합: 모두 20개':'이어 붙인 고리: '+total+'개 ('+state.strips.length+'/4띠)'));
+  if(state.strips.length<rings.length){
+   bandWrap.append(make('span','rail-slot is-next',state.strips.length?'다음 띠는 여기에':'여기에 이어 붙여요'));
+  }
+  rail.append(bandWrap);
+  if(state.strips.length)rail.append(make('span','joined-total',state.strips.length===4?'이어 붙인 고리 수의 합: 모두 20개':'이어 붙인 고리: '+total+'개 ('+state.strips.length+'/4띠)'));
  }
  area.append(tray,rail);
  if(state.strips.length===4)panel.append(make('p','equation',state.split?'20 ÷ 4 = 5개':'7 + 4 + 6 + 3 = 20개'));
@@ -513,7 +656,7 @@ pin.onclick=go;$('follow').onclick=()=>scene.follow();
 $('close').onclick=()=>dialog.close();
 $('menu').onclick=openMenu;
 dialog.addEventListener('cancel',e=>{
- if(state.stage===1&&state.picked!==null){e.preventDefault();state.picked=null;update('선택을 취소했어요.');}
+ if(state.stage===1&&state.picked!==null){e.preventDefault();state.picked=null;lastMove=null;update('선택을 취소했어요.');}
 });
 dialog.addEventListener('close',()=>{
  drag=null;dragNut.hidden=true;dialog.classList.remove('festival-menu');
@@ -528,10 +671,11 @@ worldCanvas.addEventListener('pointerup',e=>{
  if(worldTap?.id!==e.pointerId)return;
  const tap=worldTap;worldTap=null;
  if(dialog.open||Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>8)return;
- const p=scene.project(stop());
- if(p&&Math.abs(e.clientX-p.x)<=52&&e.clientY>=p.y-18&&e.clientY<=p.y+86){
-  if(state.stage===7||scene.near(stop()))open();
-  else scene.travel(stop());
+ const target=stop(),p=scene.project(target),q=scene.point(target),foot=q?scene.world.screen(q):null;
+ const span=foot?Math.max(86,foot.y-p.y+18):86,halfW=foot?Math.max(54,(foot.y-p.y)*.42):52;
+ if(p&&Math.abs(e.clientX-p.x)<=halfW&&e.clientY>=p.y-18&&e.clientY<=p.y+span){
+  if(state.stage===7||scene.near(target))open();
+  else scene.travel(target);
  }
 });
 
@@ -562,7 +706,7 @@ function endDrag(e){
  lastBasketPointerUp=performance.now();
  const to=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-basket]');
  if(!to){
-  if(current.moved&&state.picked!==null){state.picked=null;update('바구니 밖에 놓아 선택을 취소했어요.');}
+  if(current.moved&&state.picked!==null){state.picked=null;lastMove=null;update('바구니 밖에 놓아 선택을 취소했어요.');}
   return;
  }
  const index=Number(to.dataset.basket);
@@ -570,7 +714,7 @@ function endDrag(e){
   if(current.moved)transfer(current.index,index);
   else tapBasket(index);
  }else if(current.leftBasket){
-  state.picked=null;update('원래 바구니에 도로 놓았어요.');
+  state.picked=null;lastMove=null;update('원래 바구니에 도로 놓았어요.');
  }else{
   tapBasket(index);
  }
@@ -596,7 +740,7 @@ function track(now){
   lastMarkerUpdate=now;
   const p=scene.project(stop());
   if(p&&!pin.hidden){
-   const blocks=[$('task'),$('movement'),document.querySelector('header')].map(e=>e.getBoundingClientRect());
+   const blocks=[$('task'),$('movement'),document.querySelector('.brand'),document.querySelector('header nav')].map(e=>e.getBoundingClientRect());
    const next=placePin(p,pin.offsetWidth,pin.offsetHeight,{width:innerWidth,height:innerHeight},blocks);
    pin.style.left=Math.round(next.x)+'px';pin.style.top=Math.round(next.y)+'px';
    pin.classList.toggle('offscreen',next.shifted);

@@ -76,6 +76,7 @@ export function exhibit(world, [x, z], kind) {
    }
   },
   show(visible) { g.visible = visible; },
+  refresh() { for (const map of textures) map.needsUpdate = true; },
   get visible() { return g.visible; },
   group: g,
   pop() { g.visible = true; popStart = performance.now(); requestAnimationFrame(grow); }

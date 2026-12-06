@@ -1,4 +1,5 @@
 import {createScene} from '../../dokdo-post-game/scene.mjs';
+import {BANDI_SCALE} from './bandi-scale.mjs';
 import {GLTFLoader} from '../../dokdo-post-game/village/vendor/three-r162/GLTFLoader.js';
 import {AnimationMixer,Group} from '../../dokdo-post-game/lib/three.module.min.js';
 
@@ -13,7 +14,7 @@ try {
     if(child.name!=='actor-ground-shadow')hiddenRabbit.add(child);
   }
   player.g.add(hiddenRabbit,gltf.scene);
-  gltf.scene.scale.setScalar(3.1);
+  gltf.scene.scale.setScalar(BANDI_SCALE);
   const mesh=gltf.scene.getObjectByProperty('isMesh',true);
   mesh.castShadow=true;
   const mixer=new AnimationMixer(gltf.scene);

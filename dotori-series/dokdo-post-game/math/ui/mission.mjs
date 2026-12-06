@@ -11,6 +11,17 @@ import {sfx} from './audio.mjs?v=audio-journey-20261117';
 import {createRobotView} from './robot-view.mjs?v=ui-journey-20261118';
 import {node, button, clear, announce, reducedMotion} from './dom.mjs?v=resident-polish-20261117';
 import {frameRect} from './assets.mjs';
+import {faceDims, FACE_LABEL} from '../lib/geometry.mjs';
+
+function faceSamples(samples) {
+  const strip = node('div', {class:'momo-face-samples', role:'group', 'aria-label':'내가 살펴본 포장지', style:{display:'flex', alignItems:'center', justifyContent:'center', gap:'12px'}});
+  for (const {face, w, h} of samples) {
+    if (!FACE_LABEL[face] || !(w > 0 && h > 0)) continue;
+    const swatch = node('span',{role:'img','aria-label':FACE_LABEL[face]+' '+w+'cm × '+h+'cm', style:{display:'inline-block',width:(w*10)+'px',height:(h*10)+'px',background:'repeating-linear-gradient(90deg,#e7be85 0 8px,#f3d6a6 8px 10px)',border:'2px solid #916735',boxShadow:'1px 2px 1px #bda578'}});
+    strip.append(swatch);
+  }
+  return strip;
+}
 
 import {dialogueControl} from './dialogue.mjs';
 export function runMission({activity, workshop, progress, scored = true, container, hud, assets, onDone, onSave}) {
@@ -142,6 +153,10 @@ export function runMission({activity, workshop, progress, scored = true, contain
       const coach=coachFor(step),explain=()=>{ws.classList.remove('needs-review');speak(coach.moves.join(' '),'help');};explainCurrent=explain;
       if(activity.postalGuide)guideTimer=setTimeout(explain,60);
     }else tools.append(hintBtn);
+    if(activity.postal && activity.id==='w1-m2'){
+      const samples=progress.getExtra('momo-face-samples');
+      if(Array.isArray(samples) && samples.length)tools.append(node('details',{class:'rotation-tools'},[node('summary',{text:'내 포장지'}),faceSamples(samples)]));
+    }
     hud.setSub(steps.length > 1 ? [`단계 ${index + 1} / ${steps.length}`] : []);
     const submit = button(submitLabel(step), onSubmit, {primary: true, icon: '✓'});
     primarySlot.append(submit);
@@ -181,7 +196,16 @@ export function runMission({activity, workshop, progress, scored = true, contain
       if(activity.postal){ws.classList.add('step-checked');banner.replaceChildren(node('strong',{text:index<steps.length-1?'점검했어요! 다음 작업을 해요':'이 포장 작업을 마쳤어요'}),node('small',{text:index<steps.length-1?'‘다음 단계’를 눌러 이어서 준비해요.':'포장 기록을 확인하고 다음으로 이어가요.'}));}
       if(activity.postal && activity.id==='w5-m3' && index===0 && answer.firstLayout) progress.setExtra('bori-fold-journal',{first:answer.firstLayout,final:answer.pieces});
       if(activity.postal && activity.id==='w6-m2' && answer.firstLayout) progress.setExtra('kkomi-fold-journal:'+index,{first:answer.firstLayout,final:answer.pieces});
-      stepAnswers[index]=answer;progress.setExtra(draftKey,{index:Math.min(index+1,steps.length-1),answers:stepAnswers});onSave?.();
+      stepAnswers[index]=answer;
+      if(activity.postal && activity.id==='w1-m1' && index===steps.length-1){
+        const samples=stepAnswers.flatMap((entry,i)=>{
+          if(!FACE_LABEL[entry?.face])return [];
+          const [w,h]=faceDims(steps[i].dims,entry.face);
+          return [{face:entry.face,w,h}];
+        });
+        progress.setExtra('momo-face-samples',samples);
+      }
+      progress.setExtra(draftKey,{index:Math.min(index+1,steps.length-1),answers:stepAnswers});onSave?.();
       sfx.success(); sparkle(stage.querySelector('svg') || stage);
       speak(activity.postal&&step.kind==='peel'?(index===0?'가로와 세로가 다른 직사각형이에요.':'네 변이 같은 정사각형이에요. 정사각형도 직사각형에 속해요.'):(result.message || (index < steps.length - 1 ? '좋아요! 다음 단계로 가요.' : '좋아요! 이 작업을 마쳤어요.')), 'good');
       clear(primarySlot);
@@ -201,9 +225,10 @@ export function runMission({activity, workshop, progress, scored = true, contain
     view.markWrong(result);if(activity.postal){ws.classList.add('needs-review');if(progress.wrongCount(activity.id)>=2&&!tools.querySelector('.free-coach'))tools.append(button('조작 같이 보기 · 무료',()=>explainCurrent?.(),{cls:'free-coach'}));}
     let review=({peel:'위쪽과 옆쪽 길이를 다시 비교해요.',solid:'붉게 표시된 곳을 다시 살펴봐요. 빠진 표시도 확인해요.',sort:'붉은 상자를 돌려서 면을 살펴봐요.',choice:'표시된 카드를 다시 살펴봐요.',fill:'표시된 빈칸을 다시 확인해요.',link:'표시된 그림과 연결을 다시 확인해요.',sketch:'붉은 선과 점을 다시 살펴봐요.','tray-count':'표시된 종이의 크기와 장수를 다시 봐요.','net-build':'종이의 연결과 겹치는 곳을 살펴봐요.','net-points':'기준 표시에서 접히는 자리를 따라가 봐요.','net-predict':'접히는 모습을 보고 다시 골라요.'})[step.kind]||'표시된 곳을 다시 살펴봐요.';
     if(activity.postal){
-      if(result.message)review=result.message;
+      if(step.kind==='peel')review='위쪽과 옆쪽의 눈금 칸을 세어 봐요.';
+      else if(result.message)review=result.message;
       tools.querySelector('.review-detail')?.remove();
-      tools.querySelector('.help-tools')?.append(node('p',{class:'review-detail',text:result.message||review}));
+      tools.querySelector('.help-tools')?.append(node('p',{class:'review-detail',text:review}));
       if(step.kind==='peel')view.el.classList.add('review-lengths');
       const target=stage.querySelector('.wrong')||side.querySelector('.wrong');
       if(!result.message&&!target&&['solid','sort','choice','fill','link','sketch','tray-count'].includes(step.kind))review='빠뜨린 곳이 없는지 문제와 답을 비교해요.';
@@ -224,6 +249,11 @@ export function runMission({activity, workshop, progress, scored = true, contain
       const details=node('details',{class:'lesson-recap'},[node('summary',{text:'알아낸 것'}),node('p',{text:activity.summary}),view.summaryArt?.()]);
       if(activity.id==='w6-m4'){const assembled=createRobotView({size:180});details.append(assembled.el,assembled.controls);}
       box.append(node('strong',{text:`✓ 포장 ${done}/${total.length}`}),packingMilestone(activity.postalResident,activity.steps.at(-1)),details,button(nextLabel(),()=>{box.remove();onDone();},{primary:true,icon:'→'}));
+      if(activity.id==='w1-m1'){
+        const milestone=box.querySelector('.packing-milestone');
+        milestone.querySelector('.milestone-art').replaceWith(faceSamples(progress.getExtra('momo-face-samples')||[]));
+        milestone.querySelector(':scope > span').textContent='내가 살펴본 포장지';
+      }
       ws.append(box);box.querySelector('button.primary').focus({preventScroll:true});return;
     }
     const parcel=activity.postal?node('div',{class:'parcel-record'},[node('div',{class:'parcel-icon'},[node('img',{src:itemImage(activity.postalResident),alt:'',class:'packed-item'})]),node('strong',{text:activity.parcelItem||'마음을 담은 소포'}),node('div',{class:'parcel-dots','aria-label':`전체 ${total.length}개 중 ${done}개 포장 완료`,text:total.map((_,i)=>i<done?'●':'○').join(' ')}),node('small',{text:`포장 기록 ${done}/${total.length} · ${done===total.length?'봉인 준비 완료':'이만큼 준비했어요'}`})]):null;
@@ -267,6 +297,7 @@ export function runMission({activity, workshop, progress, scored = true, contain
     if (!next) return activity.postal ? '소포 들고 나가기' : '배송 결과 보기';
     const wi = progress.activities.find(a => a.id === activity.id)?.workshop;
     if(next.workshop===wi&&next.kind==='review'){const reviews=progress.activities.filter(a=>a.workshop===wi&&a.kind==='review');return `${activityKind==='review'?'출발 점검 이어하기':'출발 점검 시작'} (${reviews.findIndex(a=>a.id===next.id)+1}/${reviews.length})`;}
+    if(activity.postal && activity.id==='w1-m1' && next.id==='w1-m2')return '보낼 상자 고르기';
     if(next.workshop===wi)return '다음 포장 작업';
     return activity.postal ? '소포 들고 나가기' : '마을로 돌아가기';
   }

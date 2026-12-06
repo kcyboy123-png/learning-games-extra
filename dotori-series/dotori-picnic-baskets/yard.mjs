@@ -13,9 +13,9 @@ function picture(file,height){
  map.onUpdate=()=>{const {width,height:h}=map.image;s.scale.set(height*width/h,height,1);};
  return s;
 }
-function checkTexture(){
- const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
- for(let r=0;r<8;r++)for(let k=0;k<8;k++){g.fillStyle=(r+k)%2?'#f6efe2':'#e46a5a';g.fillRect(k*32,r*32,32,32);}
+function checkTexture(rows=8,cols=8,light='#fffdf7',dark='#de5440'){
+ const c=document.createElement('canvas');c.width=cols*48;c.height=rows*48;const g=c.getContext('2d');
+ for(let r=0;r<rows;r++)for(let k=0;k<cols;k++){g.fillStyle=(r+k)%2?light:dark;g.fillRect(k*48,r*48,48,48);}
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t;
 }
 function sign(text){
@@ -58,13 +58,49 @@ const FRUIT=new T.SphereGeometry(.045,10,8),RED=mat('#e4573f');
 // A basket with up to 12 fruits on top; set(n) shows exactly n.
 function basket(){
  const g=new T.Group();
- const body=new T.Mesh(new T.CylinderGeometry(.2,.15,.2,14,1,true),new T.MeshLambertMaterial({color:'#c48a4c',side:T.DoubleSide}));body.position.y=.1;body.castShadow=true;g.add(body);
+ const body=new T.Mesh(new T.CylinderGeometry(.2,.15,.2,14,1,true),new T.MeshLambertMaterial({color:'#bf813f',side:T.DoubleSide}));body.position.y=.1;body.castShadow=true;g.add(body);
  const floor=new T.Mesh(new T.CircleGeometry(.15,14),mat('#a87440'));floor.rotation.x=-Math.PI/2;floor.position.y=.01;g.add(floor);
- const handle=new T.Mesh(new T.TorusGeometry(.17,.016,6,16,Math.PI),mat('#8a5a2b'));handle.position.y=.2;g.add(handle);
+ const liner=new T.Mesh(new T.CylinderGeometry(.176,.145,.022,16),mat('#fff8e8'));liner.position.y=.105;g.add(liner);
+ const rim=new T.Mesh(new T.TorusGeometry(.194,.016,6,18),mat('#e4be84'));rim.rotation.x=Math.PI/2;rim.position.y=.196;g.add(rim);
+ const handle=new T.Mesh(new T.TorusGeometry(.17,.017,6,16,Math.PI),mat('#7d4e22'));handle.position.y=.2;g.add(handle);
  const fruits=new T.InstancedMesh(FRUIT,RED,12);fruits.count=0;fruits.castShadow=true;g.add(fruits);
  const m=new T.Matrix4();
- g.userData.set=n=>{n=Math.min(12,n);for(let k=0;k<n;k++){const a=k*2.4,r=Math.min(.13,.055*Math.sqrt(k));m.makeTranslation(Math.cos(a)*r,.17+(k>6?.05:0),Math.sin(a)*r);fruits.setMatrixAt(k,m);}fruits.count=n;fruits.instanceMatrix.needsUpdate=true;};
+ g.userData.set=n=>{n=Math.min(12,n);if(fruits.count===n)return;for(let k=0;k<n;k++){const a=k*2.4,r=Math.min(.13,.055*Math.sqrt(k));m.makeTranslation(Math.cos(a)*r,.17+(k>6?.05:0),Math.sin(a)*r);fruits.setMatrixAt(k,m);}fruits.count=n;fruits.instanceMatrix.needsUpdate=true;};
  return g;
+}
+
+export function buildAskSpot(world,at){
+ const g=new T.Group();g.name='토리 시작 바구니';g.position.set(at.x-1.40,.1,at.z-.84);world.scene.add(g);
+ const base=new T.Group();g.add(base);
+ const halo=glow(2.65,1.95);halo.position.y=.012;halo.userData.set(true,.44);base.add(halo);
+ const toriHalo=glow(1.4,1.4);toriHalo.position.set(2.50,.012,-.26);toriHalo.userData.set(true,.34);base.add(toriHalo);
+ const trimEdge=new T.Mesh(new T.PlaneGeometry(2.08,1.42),mat('#cfa46b'));
+ trimEdge.rotation.x=-Math.PI/2;trimEdge.position.y=.039;base.add(trimEdge);
+ const trim=new T.Mesh(new T.PlaneGeometry(2.0,1.34),mat('#fffdf7'));
+ trim.rotation.x=-Math.PI/2;trim.position.y=.043;trim.receiveShadow=true;base.add(trim);
+ const cloth=new T.Mesh(new T.PlaneGeometry(1.86,1.20),new T.MeshLambertMaterial({map:checkTexture(4,6,'#fffdf8','#dc503c')}));
+ cloth.rotation.x=-Math.PI/2;cloth.position.y=.047;cloth.receiveShadow=true;base.add(cloth);
+ // White rimmed harvest platter + wooden berry crate heaped with red berries for crisp contrast.
+ const crate=new T.Group();crate.position.set(-.30,.05,-.28);base.add(crate);
+ const tray=new T.Mesh(new T.CylinderGeometry(.35,.32,.028,22),mat('#fffdf8'));tray.position.y=.014;crate.add(tray);
+ const box=new T.Mesh(new T.BoxGeometry(.52,.19,.40),mat('#b5773a'));box.position.y=.11;box.castShadow=true;crate.add(box);
+ const boxLiner=new T.Mesh(new T.PlaneGeometry(.46,.34),mat('#fff8e8'));boxLiner.rotation.x=-Math.PI/2;boxLiner.position.y=.207;crate.add(boxLiner);
+ const bigBerry=new T.SphereGeometry(.054,10,8),vividRed=mat('#e53d28'),leafMat=mat('#5d9744');
+ const pile=new T.InstancedMesh(bigBerry,vividRed,24),m=new T.Matrix4();
+ for(let i=0;i<24;i++){
+  const layer=i<12?0:i<20?1:2,idx=layer===0?i:layer===1?i-12:i-20;
+  const cols=layer===0?4:layer===1?4:2,spanX=layer===2?.09:.105,spanZ=layer===2?.08:.105;
+  const px=(idx%cols-(cols-1)/2)*spanX,pz=(Math.floor(idx/cols)-(layer===0?1:layer===1?.5:.5))*spanZ;
+  m.makeTranslation(px,.235+layer*.058,pz);pile.setMatrixAt(i,m);
+ }
+ pile.instanceMatrix.needsUpdate=true;pile.castShadow=true;crate.add(pile);
+ for(const [lx,lz,ry] of [[-.21,-.13,.4],[.22,-.12,-.5],[-.19,.14,-.3],[.21,.13,.6]]){
+  const leaf=new T.Mesh(new T.SphereGeometry(.045,8,6),leafMat);leaf.scale.set(1.5,.35,.85);leaf.position.set(lx,.245,lz);leaf.rotation.y=ry;crate.add(leaf);
+ }
+ // Four cream-lined empty picnic baskets arranged in a clean arc so all four read distinctly at a glance.
+ const spots=[[-.62,.30],[-.16,.38],[.28,.18],[.64,-.12]];
+ const waiting=spots.map(([x,z])=>{const b=basket();b.scale.setScalar(.96);b.position.set(x,.05,z);b.userData.set(0);g.add(b);return b;});
+ return {group:g,sync(done){waiting.forEach(b=>{b.visible=!done;});halo.userData.set(!done,.44);}};
 }
 
 export function buildYard(world,at){
@@ -72,6 +108,7 @@ export function buildYard(world,at){
  const lot=new T.Mesh(new T.PlaneGeometry(4.6,3.2),new T.MeshLambertMaterial({color:'#a9b77a'}));lot.rotation.x=-Math.PI/2;lot.position.set(.2,.035,-1.45);lot.receiveShadow=true;root.add(lot);
  fence(root,-2.1,-3.05,2.5,-3.05);fence(root,-2.1,-3.05,-2.1,.1);fence(root,2.5,-3.05,2.5,.1);
  const label=sign('토리 소풍 터');label.position.set(-2.35,0,.05);root.add(label);
+ const finishedSign=sign('함께 나눈 소풍상');finishedSign.name='spring-finished-plaque';finishedSign.position.copy(label.position);finishedSign.visible=false;root.add(finishedSign);
  // The fruit tree stands behind the picnic place, outside the fence, so it never hides the baskets.
  for(const [x,z,h] of [[1.4,-3.55,2.45],[-1.25,-3.6,2.1]]){const t=picture('assets/tree-fruit.webp',h);t.position.set(x,0,z);root.add(t);}
  root.add(daisies(scatter(30,[-2.9,-2.3,-3.2,-.45],3),'#fbfaf2'),clover(scatter(24,[-1.8,2.0,-3.65,-3.25],13)));
@@ -96,17 +133,18 @@ export function buildYard(world,at){
  const friends=FRIENDS.map(([,file],i)=>{const g=new T.Group(),s=picture(file,1.0);g.add(s);
   const shadow=new T.Mesh(new T.CircleGeometry(.24,20),new T.MeshBasicMaterial({color:'#2f3b26',transparent:true,opacity:.22,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.06;shadow.scale.set(1,.6,1);g.add(shadow);
   g.visible=false;root.add(g);g.userData.sprite=s;return g;});
+ const tastingFruit=new T.Mesh(FRUIT,RED);tastingFruit.name='picnic-tasting-fruit';root.add(tastingFruit);
  const reactions=new T.Group();reactions.name='picnic-reactions';root.add(reactions);
  const shareBubble=speechBubble('#fffaf0','#cf912c','#3b240e');shareBubble.position.set(-1.34,1.22,-2.42);
  const leftBubble=speechBubble('#f4fbf2','#5d9656','#1e4730');leftBubble.position.set(.42,1.2,-2.56);
  reactions.add(shareBubble,leftBubble);
- const seatOf=i=>({friend:FRIEND_AT[i],basket:BASKET_AT[i]});
  const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
  let work=[],k=1,start=0;
- const lerp=(a,b,t)=>a.clone().lerp(b,t),ease=t=>1-Math.pow(1-Math.min(1,Math.max(0,t)),3);
+ const ease=t=>1-Math.pow(1-Math.min(1,Math.max(0,t)),3);
  const band=(t,t0,t1,fi=.08,fo=.1)=>t<=t0||t>=t1?0:t<t0+fi?(t-t0)/fi:t>t1-fo?(t1-t)/fo:1;
  function paint(){
   const shares=work[1]?.b||work[0]?.b,finished=work.length>=5&&!!work[1];
+  finishedSign.visible=finished;label.visible=!finishedSign.visible;
   const each=shares?.[0]??7,rem=work[1]?.left??1;
   baskets.forEach((b,i)=>b.userData.set(shares?shares[i]:0));
   plate.visible=!!work[1];leftover.visible=!!work[1];
@@ -117,15 +155,23 @@ export function buildYard(world,at){
   if(shareBubble.visible){shareBubble.userData.draw(`똑같이 ${each}개씩이야!`);shareBubble.material.opacity=a1;const s=.92+.08*Math.min(1,a1*1.3);shareBubble.scale.set(1.54*s,.465*s,1);}
   if(leftBubble.visible){leftBubble.userData.draw(`남은 ${rem}개는 토리 몫!`);leftBubble.material.opacity=a2;const s=.92+.08*Math.min(1,a2*1.3);leftBubble.scale.set(1.54*s,.465*s,1);}
   plateRing.visible=a2>.01;
+  // Show one friend bringing a berry from their own basket up for a taste.
+  const bite=Math.max(0,Math.min(1,(k-.38)/.20));
+  tastingFruit.visible=finished&&!reduced&&k>.38&&k<.64;
+  if(tastingFruit.visible){
+   tastingFruit.position.lerpVectors(BASKET_AT[0],FRIEND_AT[0],ease(bite));
+   tastingFruit.position.y+=.15+.44*bite+.12*Math.sin(bite*Math.PI);
+   tastingFruit.scale.setScalar(1-Math.max(0,(k-.58)/.06));
+  }
   if(plateRing.visible){const pulse=.5+.5*Math.sin(k*Math.PI*6);plateRing.material.opacity=a2*(.55+.35*pulse);plateRing.scale.setScalar(1+.14*pulse);leftover.position.y=reduced?.07:.07+.03*a2*pulse;}
   else leftover.position.y=.07;
   friends.forEach((f,i)=>{
-   f.visible=finished;const seat=seatOf(i),sp=f.userData.sprite;
+   f.visible=finished;const sp=f.userData.sprite;
    if(!finished){baskets[i].position.copy(TABLE[i]);sp.position.y=0;sp.material.rotation=0;return;}
    // Settle onto the mat in the first 0.6s so all four friends & baskets read immediately, then celebrate briefly.
    const move=ease(k/.24);
-   f.position.copy(k<1?lerp(START_AT[i],seat.friend,move):seat.friend);
-   baskets[i].position.copy(k<1?lerp(TABLE[i],seat.basket,ease(k/.26)):seat.basket);
+   f.position.lerpVectors(START_AT[i],FRIEND_AT[i],move);
+   baskets[i].position.lerpVectors(TABLE[i],BASKET_AT[i],ease(k/.26));
    if(k<1&&!reduced){
     const cheer=band(k,.18,.88,.1,.14);
     sp.position.y=Math.abs(Math.sin(k*22+i*.9))*.055*cheer;

@@ -108,3 +108,20 @@ body.sailing #movement,body.postal-entering #movement,body.postal-entering #task
 .sealed{font-weight:700;text-align:center}
 @media(max-width:700px){.cards{grid-template-columns:1fr 1fr 1fr;gap:4px}.sort-card b{font-size:13px}}
 #dialog{overflow-y:auto}
+
+#task.first-scene{--quest-art:url('assets/paint-scale-first.webp')}
+#task.first-scene::before{content:"";display:block;aspect-ratio:3 / 1;margin:0 0 9px;border-radius:9px;background:#42695d var(--quest-art) center 53% / cover no-repeat}
+.risk:has(.first-quest-art){padding:0;overflow:hidden;background:#31574d}
+.first-quest-art{display:block;width:100%;height:min(35dvh,285px);object-fit:cover;object-position:center 49%}
+@media(max-width:540px),(max-height:610px){#task.first-scene::before{display:none}.first-quest-art{height:min(25dvh,185px)}}
+.ps-subrow[hidden],.ps-total-bar [hidden]{display:none!important}
+.ps-pans[data-stage-phase="initial"] .ps-pan.order{outline:2px solid #b17943;outline-offset:2px}
+.ps-piece[data-first-cue="true"]{outline:2px solid #28674e;outline-offset:2px;box-shadow:0 0 0 4px #8bb89c52}
+
+/* Keep both speakers and the pupil's actual work in one uninterrupted sightline. */
+.gift-scene{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.38fr) minmax(0,1fr);align-items:end;gap:2%;padding:clamp(10px,2vw,24px);border-radius:16px;background:linear-gradient(#eef4df 0%,#f8f1da 76%,#e8d6b2 77%,#e1cba5 100%)}
+.gift-scene img{display:block;width:100%;object-fit:contain}
+.gift-actor{height:clamp(95px,20vh,180px);object-position:bottom}
+.gift-work{align-self:center;max-height:min(23vh,190px);background:#fffaf1;border-radius:6px;box-shadow:0 3px 9px #4d39152e}
+.gift-speech p{display:flex;align-items:baseline;gap:.75em;margin:.65em 0;line-height:1.5}
+.gift-speech strong{flex:0 0 3.4em;color:#375846}

@@ -7,6 +7,36 @@ function glowTexture(){
  r.addColorStop(0,'rgba(255,236,170,1)');r.addColorStop(.4,'rgba(255,214,120,.45)');r.addColorStop(1,'rgba(255,214,120,0)');
  g.fillStyle=r;g.fillRect(0,0,64,64);return new T.CanvasTexture(c);
 }
+
+// The village and Dokdo use the same warm fixtures. Keep their light in the
+// scenery so walls and trees can hide it as the camera moves past.
+export function pathLanterns(spots){
+ const group=new T.Group();group.name='저녁 길의 고정등';
+ const brass=new T.MeshLambertMaterial({color:'#786044'});
+ const copper=new T.MeshLambertMaterial({color:'#aa7050'});
+ const glass=new T.MeshBasicMaterial({color:'#ffd181',toneMapped:false});
+ const geometry=[
+  [new T.CylinderGeometry(.12,.15,.07,10),brass,.035],
+  [new T.CylinderGeometry(.025,.045,.57,8),brass,.31],
+  [new T.CylinderGeometry(.13,.12,.23,12),glass,.71],
+  [new T.CylinderGeometry(.16,.16,.035,12),brass,.585],
+  [new T.ConeGeometry(.19,.11,12),copper,.875]
+ ];
+ const pose=new T.Object3D();
+ for(const [shape,material,y] of geometry){
+  const mesh=new T.InstancedMesh(shape,material,spots.length);
+  spots.forEach(([x,height,z,scale=1],i)=>{
+   pose.position.set(x,height+y*scale,z);pose.scale.setScalar(scale);pose.updateMatrix();
+   mesh.setMatrixAt(i,pose.matrix);
+  });
+  group.add(mesh);
+ }
+ const halo=new T.SpriteMaterial({map:glowTexture(),color:'#ffcb83',transparent:true,opacity:.56,depthWrite:false,toneMapped:false,blending:T.AdditiveBlending});
+ for(const [x,y,z,scale=1] of spots){
+  const glow=new T.Sprite(halo);glow.position.set(x,y+.71*scale,z);glow.scale.setScalar(1.52*scale);group.add(glow);
+ }
+ return group;
+}
 // spots: three [x,y,z] places in world units, in delivery order (paper lamp, hooded guide lamp, glass lamp).
 export function dockLights(world,spots){
  const group=new T.Group();group.visible=false;world.scene.add(group);

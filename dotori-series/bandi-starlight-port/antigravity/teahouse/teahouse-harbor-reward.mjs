@@ -425,3 +425,187 @@ export function createTeaReward(THREE, orders) {
 
   return display;
 }
+
+export function createTeaWaitingTable(THREE) {
+  const waiting = new THREE.Group();
+  waiting.name = 'dongdong-waiting-tea';
+
+  const disposables = [];
+  const track = r => {
+    disposables.push(r);
+    return r;
+  };
+
+  const surfaceMat = track(new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    vertexColors: true,
+    roughness: 0.62,
+    metalness: 0.03
+  }));
+  const lanternGlowMat = track(new THREE.MeshStandardMaterial({
+    color: 0xffe8a8,
+    emissive: 0xffc662,
+    emissiveIntensity: 0.88,
+    roughness: 0.48
+  }));
+  const steamMat = track(new THREE.MeshBasicMaterial({
+    color: 0xfffaf0,
+    transparent: true,
+    opacity: 0.46,
+    depthWrite: false
+  }));
+
+  const boxUnit = new THREE.BoxGeometry(1, 1, 1);
+  const cyl12 = new THREE.CylinderGeometry(1, 1, 1, 12);
+  const cushionCyl = new THREE.CylinderGeometry(0.21, 0.23, 0.068, 12);
+  const sphere12 = new THREE.SphereGeometry(1, 12, 9);
+  const coneLow = new THREE.ConeGeometry(0.078, 0.042, 8);
+  const handleArch = new THREE.TorusGeometry(0.125, 0.024, 6, 12, Math.PI * 1.15);
+  const spoutTaper = new THREE.CylinderGeometry(0.026, 0.052, 0.22, 10);
+  const cupOuter = new THREE.CylinderGeometry(0.088, 0.064, 0.126, 14, 1, true);
+  const cupInner = new THREE.CylinderGeometry(0.078, 0.056, 0.114, 14, 1, true);
+  // Flip inner wall normals inward so the hollow cavity shades naturally
+  cupInner.scale(-1, 1, 1);
+  const cupRim = new THREE.TorusGeometry(0.083, 0.011, 6, 14);
+  cupRim.rotateX(-Math.PI / 2);
+  const cupBottom = new THREE.CircleGeometry(0.058, 14);
+  cupBottom.rotateX(-Math.PI / 2);
+  const coasterRing = new THREE.TorusGeometry(0.108, 0.009, 5, 16);
+  coasterRing.rotateX(-Math.PI / 2);
+
+  // Exact world-projectable anchors for inspection of teal kettle & first empty cup
+  const kettleAnchor = new THREE.Group();
+  kettleAnchor.name = 'dongdong-teal-kettle';
+  kettleAnchor.position.set(-0.22, 0.74, -0.02);
+  waiting.add(kettleAnchor);
+
+  const firstCupAnchor = new THREE.Group();
+  firstCupAnchor.name = 'dongdong-first-empty-cup';
+  firstCupAnchor.position.set(0.28, 0.66, 0.03);
+  waiting.add(firstCupAnchor);
+
+  const kx = -0.22, kz = -0.02;
+  const cx = 0.28, cz = 0.03;
+
+  const parts = [
+    // Warm woven rush mat & celadon trims
+    { geo: boxUnit, color: 0xebd9b0, x: 0, y: 0.009, z: 0.1, sx: 2.04, sy: 0.018, sz: 1.38 },
+    { geo: boxUnit, color: 0x67ad9b, x: 0, y: 0.013, z: -0.57, sx: 2.08, sy: 0.012, sz: 0.048 },
+    { geo: boxUnit, color: 0x67ad9b, x: 0, y: 0.013, z: 0.77, sx: 2.08, sy: 0.012, sz: 0.048 },
+    { geo: boxUnit, color: 0xcfc09c, x: 0, y: 0.019, z: 0, sx: 1.56, sy: 0.004, sz: 0.74 },
+    // Front guest cushions & buttons
+    { geo: cushionCyl, color: 0x6eb3a1, x: -0.36, y: 0.046, z: 0.54 },
+    { geo: sphere12, color: 0xf7e7bc, x: -0.36, y: 0.083, z: 0.54, sx: 0.032, sy: 0.022, sz: 0.032 },
+    { geo: cushionCyl, color: 0xdc937e, x: 0.18, y: 0.046, z: 0.54 },
+    { geo: sphere12, color: 0xf7e7bc, x: 0.18, y: 0.083, z: 0.54, sx: 0.032, sy: 0.022, sz: 0.032 },
+    // Rich warm chestnut wooden tea table & cream runner
+    { geo: boxUnit, color: 0x9e6f47, x: 0, y: 0.51, z: 0, sx: 1.68, sy: 0.1, sz: 0.84 },
+    { geo: boxUnit, color: 0xfff5de, x: 0.02, y: 0.564, z: 0, sx: 1.48, sy: 0.014, sz: 0.54 },
+    { geo: boxUnit, color: 0x7a5536, x: -0.68, y: 0.24, z: -0.3, sx: 0.096, sy: 0.48, sz: 0.096 },
+    { geo: boxUnit, color: 0x7a5536, x: 0.68, y: 0.24, z: -0.3, sx: 0.096, sy: 0.48, sz: 0.096 },
+    { geo: boxUnit, color: 0x7a5536, x: -0.68, y: 0.24, z: 0.3, sx: 0.096, sy: 0.48, sz: 0.096 },
+    { geo: boxUnit, color: 0x7a5536, x: 0.68, y: 0.24, z: 0.3, sx: 0.096, sy: 0.48, sz: 0.096 },
+    // Corner tea lantern frame
+    { geo: cyl12, color: 0x7a5536, x: -0.68, y: 0.578, z: -0.26, sx: 0.068, sy: 0.026, sz: 0.068 },
+    { geo: coneLow, color: 0x7a5536, x: -0.68, y: 0.713, z: -0.26 },
+
+    // Warm serving tray under the teal kettle & first empty cup
+    { geo: boxUnit, color: 0xf3dfb0, x: 0.04, y: 0.578, z: 0.0, sx: 0.96, sy: 0.022, sz: 0.42 },
+
+    // Plump Celadon-Teal Kettle (청록 주전자)
+    { geo: cyl12, color: 0xf6e6be, x: kx, y: 0.596, z: kz, sx: 0.155, sy: 0.016, sz: 0.155 },
+    { geo: sphere12, color: 0x3b9b89, x: kx, y: 0.735, z: kz, sx: 0.215, sy: 0.168, sz: 0.215 },
+    { geo: cyl12, color: 0x5cb6a4, x: kx, y: 0.875, z: kz, sx: 0.132, sy: 0.042, sz: 0.132 },
+    { geo: sphere12, color: 0x4ca896, x: kx, y: 0.9, z: kz, sx: 0.122, sy: 0.036, sz: 0.122 },
+    { geo: sphere12, color: 0xf7cf72, x: kx, y: 0.942, z: kz, sx: 0.038, sy: 0.036, sz: 0.038 },
+    // Kettle spout pointing right toward the first empty cup
+    { geo: spoutTaper, color: 0x4ca896, x: kx + 0.215, y: 0.79, z: kz + 0.01, rz: -0.92 },
+    { geo: sphere12, color: 0x26584e, x: kx + 0.298, y: 0.855, z: kz + 0.01, sx: 0.024, sy: 0.02, sz: 0.024 },
+    // Kettle side/top arched handle
+    { geo: handleArch, color: 0x328575, x: kx - 0.165, y: 0.76, z: kz, rz: Math.PI / 2 },
+
+    // First Empty Cup (첫 빈 잔): warm gold coaster + ivory porcelain wall + teal rim + hollow dark interior
+    { geo: cyl12, color: 0xe6be68, x: cx, y: 0.594, z: cz, sx: 0.112, sy: 0.012, sz: 0.112 },
+    { geo: coasterRing, color: 0xf9d883, x: cx, y: 0.601, z: cz },
+    { geo: cyl12, color: 0xfff8e8, x: cx, y: 0.605, z: cz, sx: 0.064, sy: 0.014, sz: 0.064 },
+    { geo: cupOuter, color: 0xfff9eb, x: cx, y: 0.666, z: cz },
+    { geo: cupInner, color: 0x695f50, x: cx, y: 0.668, z: cz },
+    { geo: cupBottom, color: 0x4d4539, x: cx, y: 0.614, z: cz },
+    { geo: cupRim, color: 0x48a492, x: cx, y: 0.729, z: cz }
+  ];
+
+  const mergedGeo = track(bakeVertexColorGeometry(THREE, parts));
+  for (const temp of [
+    boxUnit, cyl12, cushionCyl, sphere12, coneLow, handleArch,
+    spoutTaper, cupOuter, cupInner, cupRim, cupBottom, coasterRing
+  ]) {
+    temp.dispose();
+  }
+
+  const mesh = new THREE.Mesh(mergedGeo, surfaceMat);
+  mesh.castShadow = false;
+  mesh.receiveShadow = true;
+  mesh.raycast = noPick;
+  mesh.updateMatrix();
+  mesh.matrixAutoUpdate = false;
+  waiting.add(mesh);
+
+  const lanternCoreGeo = track(new THREE.SphereGeometry(0.056, 8, 6));
+  const lanternCore = new THREE.Mesh(lanternCoreGeo, lanternGlowMat);
+  lanternCore.position.set(-0.68, 0.643, -0.26);
+  lanternCore.scale.set(1, 1.25, 1);
+  lanternCore.castShadow = false;
+  lanternCore.raycast = noPick;
+  lanternCore.updateMatrix();
+  lanternCore.matrixAutoUpdate = false;
+  waiting.add(lanternCore);
+
+  // Subtle warm steam from the teal kettle spout (3 wisps, 1 draw call, 30Hz update)
+  const wispGeo = track(new THREE.IcosahedronGeometry(0.034, 0));
+  const kettleSteam = new THREE.InstancedMesh(wispGeo, steamMat, 3);
+  kettleSteam.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  kettleSteam.castShadow = false;
+  kettleSteam.receiveShadow = false;
+  kettleSteam.frustumCulled = false;
+  kettleSteam.raycast = noPick;
+  waiting.add(kettleSteam);
+
+  const dummy = new THREE.Object3D();
+  let lastStep = -1;
+
+  function tick(time = 0, reduced = false) {
+    if (!waiting.visible) return;
+    if (reduced) {
+      kettleSteam.visible = false;
+      return;
+    }
+    kettleSteam.visible = true;
+    const step = Math.floor(time * 30);
+    if (step === lastStep) return;
+    lastStep = step;
+    for (let i = 0; i < 3; i++) {
+      const cycle = (time * 0.48 + i * 0.33) % 1;
+      const puff = Math.sin(cycle * Math.PI);
+      dummy.position.set(
+        kx + 0.305 + cycle * 0.04 + Math.sin(time * 1.6 + i) * 0.014,
+        0.88 + cycle * 0.25,
+        kz + 0.01 + Math.cos(time * 1.3 + i) * 0.014
+      );
+      dummy.rotation.set(cycle, i, 0);
+      const s = 0.42 + puff * 0.62;
+      dummy.scale.set(s * 0.85, s * 1.35, s * 0.85);
+      dummy.updateMatrix();
+      kettleSteam.setMatrixAt(i, dummy.matrix);
+    }
+    kettleSteam.instanceMatrix.needsUpdate = true;
+  }
+
+  function dispose() {
+    waiting.removeFromParent();
+    kettleSteam.dispose();
+    for (const r of disposables.splice(0)) r.dispose();
+  }
+
+  waiting.userData = { tick, dispose, kettleAnchor, firstCupAnchor };
+  return waiting;
+}

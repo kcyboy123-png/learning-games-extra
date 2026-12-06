@@ -1,11 +1,23 @@
 // Workbench activities. Terms follow the 2022 revised 6-2 unit 6 textbook (원기둥, 원뿔, 구).
 import {T,view,draw,mat,ghost,rod,dot,cylinder,cone,sphere,dottedSkin,sweep} from './solid-view.mjs';
+import {paintLanternPaper,lanternBadge,paintCopperHood,paintEndGrain} from './paper-lantern.mjs?v=craft-materials-20261207';
+
+const paintedPaper=paintLanternPaper();
+const lampIcon=lanternBadge(paintedPaper);
+function colorTexture(canvas){
+ const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
+ texture.anisotropy=4;
+ return texture;
+}
+const lampTexture=colorTexture(paintedPaper);
+const woodTexture=colorTexture(paintEndGrain());
+const copperTexture=colorTexture(paintCopperHood());
 
 export function make(tag,cls='',text=''){const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e;}
 export function button(label,handler,primary=false){const b=make('button',primary?'primary':'',label);b.type='button';b.addEventListener('click',handler);return b;}
 const svg=(box,body)=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" aria-hidden="true">${body}</svg>`;
 export const GIFT_ART=[
- svg('0 0 120 120','<ellipse cx="60" cy="104" rx="38" ry="6" fill="#d8c9a3"/><path d="M30 30v64a30 9 0 0 0 60 0V30z" fill="#f4e2ad"/><path d="M30 40q30 12 60 0M30 62q30 12 60 0M30 84q30 12 60 0" fill="none" stroke="#dcc27e" stroke-width="2"/><path d="M30 90v6a30 9 0 0 0 60 0v-6a30 9 0 0 1-60 0z" fill="#b98a55"/><ellipse cx="60" cy="30" rx="30" ry="9" fill="#fff6d6" stroke="#b98a55" stroke-width="4"/>'),
+ '<img class="paper-lamp-art" width="120" height="120" alt="" src="'+lampIcon+'">',
  svg('0 0 120 120','<ellipse cx="60" cy="102" rx="42" ry="6" fill="#d8c9a3"/><path d="M60 14L22 90a38 10 0 0 0 76 0z" fill="#c9744a"/><path d="M60 14L46 97q14 4 28 0z" fill="#dc9163" opacity=".7"/><circle cx="60" cy="14" r="4" fill="#8a4a2c"/>'),
  svg('0 0 120 120','<ellipse cx="60" cy="106" rx="34" ry="6" fill="#d8c9a3"/><circle cx="60" cy="60" r="40" fill="#f2b84e"/><circle cx="60" cy="60" r="40" fill="url(#g)"/><defs><radialGradient id="g" cx=".35" cy=".3"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><rect x="50" y="56" width="20" height="24" rx="4" fill="#fff3c4" opacity=".85"/>')
 ];
@@ -32,21 +44,46 @@ const AMBER='#f0b65a';
 
 // --- shared step kinds -------------------------------------------------
 // Tap the asked part of a solid that can be turned freely.
-function tapStep({build,want,labels,wrong,found}){
+function tapStep({build,want,labels,wrong,found,paperLight=false}){
  return ui=>{
+  if(paperLight)ui.stage.classList.add('lantern-study');
   const marks=chips(ui,labels),got=new Set();
-  const spin=view(ui.stage,{pick(part,point,object){
-   const i=want.indexOf(part);
-   if(i<0){ui.say(wrong[part]||'다른 곳을 찾아봐요.');return;}
-   if(got.has(part))return;got.add(part);marks[i].classList.add('on');
+  const startingPitch=.35;
+  const cue=paperLight?make('span','lamp-tilt-cue'):null;
+  const trackTilt=pitch=>{if(cue && !cue.hidden && Math.abs(pitch-startingPitch)>.36)cue.hidden=true;};
+  const mark=(part,object)=>{
+   got.add(part);marks[want.indexOf(part)].classList.add('on');
+   if(paperLight){
+    ui.stage.classList.add('lamp-lit');
+    object.material[0].emissive.set('#84552c');
+    object.material[0].emissiveIntensity=.32;
+   }
    if(part==='apex'){const d=dot(AMBER,.11);d.position.set(0,object.geometry.parameters.height/2,0);object.add(d);}
    else object.material[['side','top','bottom'].indexOf(part)].color.set(AMBER);
-   if(got.size===want.length)ui.done(found);else ui.say('하나 찾았어요! 끌거나 위쪽·아래쪽 보기로 돌려 나머지도 찾아요.');
+  };
+  const spin=view(ui.stage,{onTurn:paperLight?trackTilt:undefined,pick(part,point,object){
+   const i=want.indexOf(part);
+   // Spinning sideways only ever shows the curved side, so after a long sideways turn with the base still hidden, say why instead of repeating the plain hint (the base itself is never marked).
+   const sideways=want.includes('bottom')&&!got.has('bottom')&&spin.rotation.x>0&&Math.abs(spin.rotation.y-.5)>1.6;
+   if(i<0){ui.say(sideways?'이번에는 위아래로 끌어 뒤집어 봐요.':wrong[part]||'다른 곳을 찾아봐요.');return;}
+   if(got.has(part))return;
+   mark(part,object);
+   if(paperLight&&got.size===1)ui.saveBaseDraft(part);
+   if(got.size===want.length)ui.done(found,paperLight?{baseOrder:[...got]}:undefined);else ui.say('하나 찾았어요! 끌거나 위쪽·아래쪽 보기로 돌려 나머지도 찾아요.');
   }});
-  spin.add(build());spin.rotation.set(.35,.5,0);draw();
+  const solid=build();
+  spin.add(solid);
+  if(paperLight&&want.includes(ui.baseDraft)){
+   mark(ui.baseDraft,solid);
+   ui.say('찾은 밑면은 그대로예요. 돌려서 다른 밑면을 찾아요.');
+  }
+  spin.rotation.set(startingPitch,.5,0);draw();
   // A face can sit on the hidden side, so show how to turn it and offer buttons for anyone who cannot drag (same limits as dragging).
-  ui.stage.append(make('span','drag-hint','☝ 끌어서 돌려요'));
-  const tilt=(dx,label,aria)=>{const b=button(label,()=>{spin.rotation.x=Math.max(-1.5,Math.min(1.5,spin.rotation.x+dx));draw();});b.className='tilt';b.setAttribute('aria-label',aria);return b;};
+  if(cue){
+   cue.innerHTML='<svg viewBox="0 -5 52 105" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M16 1Q38 47 16 93" stroke-dasharray="3 5"/><path class="tilt-arrow-top" d="m15 12 1-11 10 4"/><path class="tilt-arrow-bottom" d="m15 82 1 11 10-4"/><g class="tilt-touch"><path d="M20 53V34a3 3 0 0 1 6 0v12-3a3 3 0 0 1 6 0v3-1a3 3 0 0 1 6 0v3a3 3 0 0 1 6 0v6c0 8-4 13-11 13h-2c-5 0-8-2-11-6l-7-9c-2-3 1-6 4-4z" fill="#fff1d0" stroke="#34524b" stroke-width="2"/></g></svg>';
+   cue.append(make('span','','위아래로 끌기'));ui.stage.append(cue);
+  }else ui.stage.append(make('span','drag-hint','☝ 끌어서 돌려요'));
+  const tilt=(dx,label,aria)=>{const b=button(label,()=>{spin.rotation.x=Math.max(-1.5,Math.min(1.5,spin.rotation.x+dx));trackTilt(spin.rotation.x);draw();});b.className='tilt';b.setAttribute('aria-label',aria);return b;};
   const row=make('div','tilts');row.append(tilt(.6,'▲ 위쪽 보기','위쪽이 보이게 기울이기'),tilt(-.6,'▼ 아래쪽 보기','아래쪽이 보이게 기울이기'));ui.controls.append(row);
  };
 }
@@ -95,13 +132,54 @@ function ribbonStep(job){
 }
 
 // --- cylinder: 도토리 찻잎 통 (밑면의 반지름 3 cm, 높이 8 cm) --------------
-const C={r:.9,h:2.4},cyl=()=>cylinder(C.r,C.h,['#f4e2ad','#fff6d6','#d9b582']),cylGhost=()=>cylinder(C.r,C.h,['#e9d49a','#e6dcc0','#e6dcc0'],ghost);
+const C={r:.9,h:2.4},cylGhost=()=>cylinder(C.r,C.h,['#e9d49a','#e6dcc0','#e6dcc0'],ghost);
+function paintedLamp(){
+ const model=cylinder(C.r,C.h,['#ffffff','#ffffff','#eac498']);
+ model.material[0].map=lampTexture;
+ model.material[0].roughness=.96;
+ model.material[1].map=woodTexture;
+ model.material[2].map=woodTexture;
+ return model;
+}
+// The same moon-printed cylinder sits on Momo's parcel stool and on the workbench.
+export function villageLamp(){
+ const group=new T.Group();group.name='momo-lantern-stool';
+ const wood=mat('#9e704b');
+ const leg=new T.CylinderGeometry(.055,.075,.38,8);
+ for(const [x,z] of [[-.27,-.18],[.26,-.18],[0,.27]]){
+  const foot=new T.Mesh(leg,wood);foot.position.set(x,.19,z);group.add(foot);
+ }
+ const seat=new T.Mesh(new T.CylinderGeometry(.43,.39,.1,24),wood);
+ seat.position.y=.42;group.add(seat);
+ const lamp=paintedLamp();lamp.scale.setScalar(.36);lamp.position.y=.47+C.h*.36/2;
+ lamp.material[0].emissive.set('#efb86c');lamp.material[0].emissiveMap=lampTexture;lamp.material[0].emissiveIntensity=.62;
+ group.add(lamp);return group;
+}
 function lidStep(ui){
- const spin=view(ui.stage),lid=new T.Mesh(new T.CylinderGeometry(C.r,C.r,.05,48),mat(AMBER));
- spin.add(cylGhost(),lid);spin.rotation.set(.3,.3,0);
- const place=t=>{lid.position.y=C.h/2-C.h*t/100;};place(0);
- slider(ui,'위의 면 내리기',0,100,0,5,t=>{place(t);if(t===100)ui.done('위의 면이 아래 면에 꼭 맞게 겹쳐요. 두 밑면은 서로 평행하고 합동이에요.');});
- draw();
+ const body=paintedLamp(),lid=new T.Mesh(new T.CylinderGeometry(C.r,C.r,.055,64),mat(AMBER));
+ for(const m of body.material){m.transparent=true;m.opacity=.24;m.depthWrite=false;}
+ const target=new T.Mesh(new T.TorusGeometry(C.r,.025,8,64),mat('#52856f'));
+ target.rotation.x=Math.PI/2;target.position.y=-C.h/2;
+ let depth=0,matched=false;
+ const spin=view(ui.stage,{drag(dx,dy){
+  if(Math.abs(dx)>Math.abs(dy)){spin.rotation.y+=dx*.01;return;}
+  place(depth+dy*100/(ui.stage.clientHeight*.49));
+ }});
+ spin.add(body,target,lid);spin.rotation.set(.28,.3,0);
+ const guide=make('span','base-slide-guide','↓');
+ guide.setAttribute('aria-hidden','true');ui.stage.append(guide);
+ const control=slider(ui,'위의 면 내리기',0,100,0,1,place);
+ function place(value){
+  if(matched)return;
+  depth=Math.min(100,Math.max(0,value));
+  control.value=String(Math.round(depth));lid.position.y=C.h/2-C.h*depth/100;
+  if(depth>=100){
+   matched=true;guide.textContent='✓';guide.classList.add('matched');
+   control.disabled=true;ui.done('두 밑면이 꼭 맞아요. 모양과 크기가 같아요.');
+  }
+  draw();
+ }
+ place(0);
 }
 function rollStep(ui){
  const R=38,L=2*Math.PI*R,x0=50,y0=150;
@@ -132,7 +210,14 @@ function netStep(ui){
  }));
 }
 // --- cone: 고깔 종 (밑면의 반지름 3 cm, 높이 4 cm, 모선 5 cm) ---------------
-const K={r:1.2,h:1.6},kon=()=>cone(K.r,K.h,['#c9744a','#000','#ecd9b4']),konGhost=()=>cone(K.r,K.h,['#c9744a','#000','#ead9b8'],ghost);
+const K={r:1.2,h:1.6},konGhost=()=>cone(K.r,K.h,['#c9744a','#000','#ead9b8'],ghost);
+function kon(){
+ const hood=cone(K.r,K.h,['#ffffff','#000','#fff1d5']);
+ hood.material[0].map=copperTexture;
+ hood.material[0].roughness=.62;
+ hood.material[2].map=woodTexture;
+ return hood;
+}
 // --- sphere: 별빛 유리구슬 (반지름 5 cm) -----------------------------------
 const S={r:1.25};
 function rollBallStep(ui){
@@ -228,13 +313,13 @@ export const JOBS=[
   request:'벤치가 어두워. 종이등이 찌그러지지 않게 감싸 줄래?',
   reply:'구겨진 데 없이 잘 왔어! 띠를 벗기고 벤치 옆에 켰어.',
   steps:[
-   {title:'종이등을 돌려 평평한 면을 모두 톡 눌러요',run:tapStep({build:cyl,want:['top','bottom'],labels:['평평한 면','평평한 면'],wrong:{side:'여기는 굽은 면이에요. 평평한 면을 찾아요.'},found:'평평한 두 면이 원기둥의 밑면이에요. 밑면은 2개!'})},
+   {title:'종이등을 돌려 평평한 면을 모두 톡 눌러요',run:tapStep({build:paintedLamp,paperLight:true,want:['top','bottom'],labels:['평평한 면','평평한 면'],wrong:{side:'여기는 굽은 면이에요. 평평한 면을 찾아요.'},found:'평평한 두 면이 원기둥의 밑면이에요. 밑면은 2개!'})},
    {title:'위의 면을 내려 아래 면과 겹쳐요',run:lidStep},
-   {title:'두 밑면과 만나는 굽은 면을 톡 눌러요',run:tapStep({build:cyl,want:['side'],labels:['굽은 면'],wrong:{top:'여기는 밑면이에요. 굽은 면을 찾아요.',bottom:'여기는 밑면이에요. 굽은 면을 찾아요.'},found:'두 밑면과 만나는 굽은 면이 옆면이에요.'})},
+   {title:'두 밑면과 만나는 굽은 면을 톡 눌러요',run:tapStep({build:paintedLamp,want:['side'],labels:['굽은 면'],wrong:{top:'여기는 밑면이에요. 굽은 면을 찾아요.',bottom:'여기는 밑면이에요. 굽은 면을 찾아요.'},found:'두 밑면과 만나는 굽은 면이 옆면이에요.'})},
    {title:'자를 움직여 종이등의 높이를 재요',run:rulerStep({solid:cylGhost,fixed:[0,-C.h/2],moving:[0,C.h/2],span:.3,start:22,heightCm:8,goal:v=>v===0,ask:'이 길이를 높이로 적기',right:'두 밑면 사이의 거리 8 cm가 원기둥의 높이예요.',slant:()=>'자가 비스듬해요. 길이가 가장 짧아지게 움직여요.'})},
    {title:'밑면을 한 바퀴 굴려 포장 띠의 가로를 정해요',run:rollStep},
    {title:'밑면 두 장을 붙일 자리를 골라요',run:netStep},
-   {title:'종이를 돌려 종이등을 감싸요',run:wrapStep({gift:cyl,paper:'rect',r:C.r,h:C.h,right:'직사각형 종이를 한 바퀴 돌리면 원기둥이 돼요.'})},
+   {title:'종이를 돌려 종이등을 감싸요',run:wrapStep({gift:paintedLamp,paper:'rect',r:C.r,h:C.h,right:'직사각형 종이를 한 바퀴 돌리면 원기둥이 돼요.'})},
    {title:'리본을 골라 묶어요',run:ribbonStep(0)}]},
  {name:'단단',gift:'안내등 비가림 고깔',solid:'원뿔',stop:'r1',dest:'B',to:'안내등을 돌보는 친구',risk:'빗물을 막는 뾰족한 끝이 눌리지 않게 싸요.',sealed:'고깔 끝이 눌리지 않게 높은 덮개로 쌌어요.',
   request:'안내등에 빗물이 들어가. 뾰족한 끝을 지켜 줄래?',

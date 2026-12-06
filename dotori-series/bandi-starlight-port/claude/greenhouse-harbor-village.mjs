@@ -1,7 +1,10 @@
 import {createScene} from '../../dokdo-post-game/scene.mjs';
+import {BANDI_SCALE} from '../../dotori-tripo-cast/bandi/bandi-scale.mjs';
 import {GLTFLoader} from '../../dokdo-post-game/village/vendor/three-r162/GLTFLoader.js';
 import * as THREE from '../../dokdo-post-game/lib/three.module.min.js';
-import {createGreenhouseDisplay} from './greenhouse-display.mjs';
+import {createGreenhouseDisplay,createGreenhouseWelcome} from './greenhouse-display.mjs';
+import {lightHarborEvening} from '../harbor-evening.mjs';
+import {createHarborExhibit} from '../harbor-exhibit.mjs';
 
 const {AnimationMixer,Group} = THREE;
 
@@ -17,7 +20,7 @@ try {
     if(child.name!=='actor-ground-shadow')hiddenRabbit.add(child);
   }
   player.g.add(hiddenRabbit,gltf.scene);
-  gltf.scene.scale.setScalar(3.1);
+  gltf.scene.scale.setScalar(BANDI_SCALE);
   const mesh=gltf.scene.getObjectByProperty('isMesh',true);
   mesh.castShadow=true;
   const mixer=new AnimationMixer(gltf.scene);
@@ -46,6 +49,10 @@ try {
     window.bandiPose=()=>({x:player.g.position.x,z:player.g.position.z,distance:player.distance,weights:[...mesh.morphTargetInfluences]});
   }
   const resident = 'r1';
+  lightHarborEvening(scene,resident);
+  const exhibit = createHarborExhibit(scene,{
+    label:'완성한 온실 보기',lift:.65,spread:[4.2,3.7],zoom:3.3,portraitZoom:3.55,
+  });
   const dialog = document.getElementById('dialog');
   const frame = document.getElementById('bench');
   const open = document.getElementById('openBench');
@@ -56,6 +63,13 @@ try {
   const saveKey = 'bandi:starlight:r4:dandan-greenhouse:village:v1';
   let installed;
   let reward;
+  const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+  const welcome=createGreenhouseWelcome(THREE);
+  const start=scene.point('start');
+  welcome.position.set(start.x+2.5,start.y,start.z+.85);
+  welcome.scale.setScalar(.84);
+  welcome.rotation.y=-.24;
+  world.scene.add(welcome);
 
   function install(result) {
     const greenhouse = createGreenhouseDisplay(THREE,result,.5);
@@ -66,7 +80,9 @@ try {
     const spot = scene.point(resident);
     greenhouse.group.position.set(spot.x+.25,spot.y,spot.z+2.65);
     world.scene.add(greenhouse.group);
-    next.textContent = '단단의 온실이 완성됐어요 · 천 다섯 면, 40 m²';
+    exhibit.install(greenhouse.group.position);
+    welcome.visible=false;
+    next.textContent = '내가 고른 무늬의 온실에서 새싹이 자라요.';
     return true;
   }
 
@@ -77,11 +93,26 @@ try {
     guide.hidden = dialog.open || !open.hidden;
   }
 
+  let freshDisplay=null;
   function closeWorkbench() {
     if (!dialog.open) return;
     dialog.close();
     frame.removeAttribute('src');
     updateResident();
+    const group=freshDisplay;
+    freshDisplay=null;
+    if(group)exhibit.focus();
+    if(group&&!reducedMotion.matches){
+      const started=performance.now();
+      group.scale.setScalar(.44);
+      const rise=now=>{
+        if(group!==installed?.group)return;
+        const t=Math.min(1,(now-started)/550);
+        group.scale.setScalar(.44+.06*(1-(1-t)**3));
+        if(t<1)requestAnimationFrame(rise);
+      };
+      requestAnimationFrame(rise);
+    }
   }
 
   guide.addEventListener('click',()=>scene.travel(resident));
@@ -99,6 +130,7 @@ try {
         data?.channel!=='bandi-starlight-r4-workbench-v1' || data.missionId!==missionId || data.rewardKey!==rewardKey) return;
     if (data.type==='workbench:complete' && data.result?.completed &&
         (!installed || reward.design!==data.result.design) && install(data.result)) {
+      freshDisplay=installed.group;
       try {localStorage.setItem(saveKey,JSON.stringify(reward));}
       catch {next.textContent = '온실은 완성됐어요. 이 기기에서는 결과를 저장할 수 없어요.';}
     }
@@ -109,6 +141,7 @@ try {
   if (new URLSearchParams(location.search).has('inspect')) {
     window.greenhouseVillageInspect = ()=>({
       player:{x:player.g.position.x,z:player.g.position.z},
+      welcomeScreen:welcome.visible?world.screen(welcome.position.clone().add(new THREE.Vector3(0,.5,0))):null,
       reward:reward??null,
       panels:installed?.group.children.filter(child=>child.isMesh).length??0,
       copies:world.scene.children.filter(child=>child.name==='bandi-r4-greenhouse').length,

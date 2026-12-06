@@ -11,6 +11,9 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family
 #app{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(340px,1fr);gap:12px;height:100%;padding:12px}
 #stage{position:relative;background:#0a1327;border-radius:18px;overflow:hidden;min-height:240px}
 #cv{position:absolute;inset:0;width:100%;height:100%}
+.request-art:not([hidden]){position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;background:linear-gradient(#152847,#263650)}
+.request-lead{display:grid;gap:12px}
+@media (orientation:landscape){.request-lead{margin-block:auto}}
 #side{background:var(--panel);border-radius:18px;padding:14px 16px;overflow:auto;display:flex;flex-direction:column;gap:12px}
 @media (orientation:portrait){html,body{height:auto;min-height:100%}#app{grid-template-columns:1fr;grid-template-rows:40vh auto;height:auto;min-height:100vh}#side{overflow:visible}}
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
@@ -18,18 +21,32 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family
 .chip{display:inline-block;padding:4px 10px;border-radius:999px;background:#2a3f6c;color:var(--sub);font-size:14px;margin-left:4px}
 .chip.done{background:#2f6b4a;color:#eafff1}
 .guide{background:#fff4cf;color:#3b2c00;border-radius:12px;padding:10px 12px;font-size:17px;font-weight:700}
-.talk{background:var(--card);border-radius:14px;padding:12px 14px;font-size:17px;line-height:1.55}
+.talk{background:var(--card);border-radius:14px;padding:12px 14px;font-size:17px;line-height:1.55}.talk.review-order{outline:2px solid #b88436;outline-offset:-2px;background:#fff1ca}
 .who{display:inline-block;background:var(--gold);color:#3b2c00;border-radius:8px;padding:1px 8px;margin-right:8px;font-weight:700;font-size:15px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 button{font:inherit;cursor:pointer}
 .btn{min-height:46px;padding:0 16px;border-radius:12px;border:2px solid var(--line);background:#22396a;color:var(--ink);font-size:17px}
 .btn.primary{background:var(--gold);border-color:#e8b93f;color:#3b2c00;font-weight:700}
 .tray{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;min-height:70px;background:#13223f;border-radius:12px;padding:10px}
-.cloth{border-radius:6px;display:flex;align-items:center;justify-content:center;color:#262033;font-weight:700;font-size:14px;touch-action:none;cursor:grab;box-shadow:inset 0 0 0 2px rgba(0,0,0,.18);background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.18) 0 4px,transparent 4px 9px)}
-.cloth.sel{outline:4px solid #fff;outline-offset:2px}
+.cloth{position:relative;border:0;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#262033;font-weight:700;font-size:14px;touch-action:none;cursor:grab;box-shadow:inset 0 0 0 2px #56432b56,0 2px 3px #0004;background-image:repeating-linear-gradient(0deg,#fff2d82b 0 1px,transparent 1px 4px),repeating-linear-gradient(90deg,#62432020 0 1px,transparent 1px 5px),linear-gradient(#fff2d82f,transparent)}
+.cloth::before{content:"";position:absolute;inset:4px;border:1px dashed #563d3760;border-radius:3px;pointer-events:none}
+.cloth.sel{outline:4px solid #fff;outline-offset:2px;transform:translateY(-3px);box-shadow:0 5px 10px #0007}
+.tray:has(.cloth.sel) .cloth:not(.sel),.tray:has(.drag-source) .cloth:not(.drag-source){opacity:.66}
+.tray .cloth.drag-source{opacity:.3;outline:2px dashed #fff;outline-offset:2px}
+.tray:has(.sel,.drag-source)~.slots .slot:not(.full){border-color:#f5d880;box-shadow:inset 0 0 0 1px #f5d880;background:#263e66}
 .slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .slot{min-height:84px;border-radius:12px;border:2px dashed #6f8cc7;background:#1b2f58;color:var(--ink);font-size:16px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px}
-.slot.full{border-style:solid;color:#262033}
+.slot.full{border:2px solid #5f523a;color:#262033;box-shadow:inset 0 0 0 1px #fdf5dd95;background-image:repeating-linear-gradient(90deg,#fdf5dd29 0 1px,transparent 1px 5px)}
+.cloth:focus-visible,.slot:focus-visible,.slot.drop-over{outline:3px solid #ffd36b;outline-offset:2px}
+.slot.just-fitted{animation:cloth-fitted .38s ease-out}
+@keyframes cloth-fitted{30%{box-shadow:inset 0 0 0 3px #fff5c5,0 0 14px #f5d88080}100%{box-shadow:none}}
+.cover-progress{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:14px}
+.tray .cloth:not(.sel):not(.drag-source):not(:focus-visible){outline:1px solid #b7cc9c;outline-offset:1px}
+.slot:not(.full):not(.drop-over){border-color:#9db5aa}
+.cover-progress-meter{width:84px;accent-color:#dcae53}
+.completion{padding:14px;border:1px solid #e3bb73;border-radius:15px;background:#fff1d0;color:#483829}
+.completion strong{display:block;font-size:22px;margin-bottom:4px}
+@media(prefers-reduced-motion:reduce){.slot.just-fitted{animation:none}}
 .slot small{font-weight:400;font-size:14px}
 .tog{min-height:52px;border-radius:12px;border:2px solid var(--line);background:#1b2f58;color:var(--ink);font-size:16px;font-weight:700}
 .tog.on{background:#86e3a8;color:#0d3320;border-color:#5cc488}
@@ -40,15 +57,23 @@ button{font:inherit;cursor:pointer}
 .ask input{width:90px;min-height:46px;border-radius:10px;border:2px solid var(--line);background:#0f1f3d;color:var(--ink);font-size:22px;text-align:center;-webkit-user-select:text;user-select:text}
 .msg{min-height:26px;font-size:17px;line-height:1.5}
 .msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}.msg.info{color:var(--sub)}
-.ghost{position:fixed;pointer-events:none;z-index:99;opacity:.85;border-radius:6px;transform:translate(-50%,-50%)}
+.ghost{position:fixed;pointer-events:none;z-index:99;opacity:.92;border-radius:6px;transform:translate(-50%,-50%) rotate(-7deg) scale(1.12);box-shadow:0 9px 16px #15203466}
+@media(prefers-reduced-motion:reduce){.ghost{transform:translate(-50%,-50%)}}
 .cap{font-size:14px;color:var(--sub)}
 .note{font-size:15px;color:var(--sub);background:#13223f;border-radius:10px;padding:8px 10px;line-height:1.6}
 .foot{margin-top:auto;display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--sub);font-size:13px}
 .link{background:none;border:0;color:var(--sub);text-decoration:underline;font-size:14px;min-height:36px}
 </style>
+<link rel="stylesheet" href="../harbor-workbench.css">
 </head>
 <body>
-<div id="app"><div id="stage"><canvas id="cv" aria-label="바람막이 온실 장면"></canvas></div><div id="side"></div></div>
+<div id="app">
+  <div id="stage">
+    <canvas id="cv" aria-label="바람막이 온실 장면"></canvas>
+    <img id="requestArt" class="request-art" src="./dandan-request-harbor.webp" width="1050" height="700" alt="단단이 천을 두 손으로 들고 있어요. 옆에는 덮개가 없는 온실 틀과 새싹이 있어요." hidden>
+  </div>
+  <div id="side"></div>
+</div>
 <script>
 (()=>{
 'use strict';
@@ -86,42 +111,57 @@ const say=(text,kind)=>{msg={text,kind}};
 const side=document.getElementById('side');
 const U=20;
 
-const GUIDE={intro:'단단의 부탁을 들어 봐요.',cloth:'천 여섯 장을 상자의 알맞은 면에 붙여요.',area:'붙인 천 여섯 장의 넓이를 모두 더해요.',order:'바닥은 가리지 않는 온실에 필요한 천을 골라 넓이를 구해요.',village:'단단이 내가 붙인 천 그대로 온실을 세웠어요!'};
-function bIntro(){return `<div class="talk"><span class="who">단단</span>첫눈이 오니까 새싹들이 추워해. 가로 4m 세로 3m 높이 2m 상자 모양 온실을 천으로 감싸서 바람을 막아 줄래?</div>
-<div class="row"><button class="btn primary" data-act="accept">좋아, 내가 할게!</button></div>`}
+const GUIDE={intro:'단단의 부탁을 들어 봐요.',cloth:'천을 온실 모형의 같은 크기 면으로 끌어 붙여요.',area:'붙인 천 여섯 장의 넓이를 모두 더해요.',order:'바닥은 가리지 않는 온실에 필요한 천을 골라 넓이를 구해요.',village:'단단이 내가 붙인 천 그대로 온실을 세웠어요!'};
+function bIntro(){return `<div class="request-lead">
+  <div class="talk"><span class="who">단단</span>새싹이 추워해. 천을 끌어서 온실을 감싸 줄래?</div>
+  <div class="row"><button class="btn primary" data-act="accept">천 작업대 열기</button></div>
+</div>`}
+let firstFittedFace=null;
+let modelHover=null;
+let completionStarted=0;
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
 function bCloth(){
   const used=new Set(Object.values(S.placed));
-  const tray=CLOTHS.filter(c=>!used.has(c.id)).map(c=>`<div class="cloth ${sel===c.id?'sel':''}" data-cloth="${c.id}" style="width:${c.w*U}px;height:${c.h*U}px;background-color:${c.color}" role="button" aria-label="${c.w}m 곱하기 ${c.h}m 천">${c.w}m×${c.h}m</div>`).join('')||'<span class="cap">천을 모두 붙였어요.</span>';
-  const slots=FACES.map(f=>{const c=S.placed[f.id]&&C(S.placed[f.id]);return `<button class="slot ${c?'full':''}" data-act="slot" data-arg="${f.id}" data-drop="slot" style="${c?'background:'+c.color:''}">${f.name}<small>${c?c.w+'m×'+c.h+'m':'여기에 놓기'}</small></button>`}).join('');
+  const tray=CLOTHS.filter(c=>!used.has(c.id)).map(c=>`<button type="button" class="cloth ${sel===c.id?'sel':''}" data-cloth="${c.id}" style="width:${c.w*U}px;height:${c.h*U}px;background-color:${c.color}" aria-pressed="${sel===c.id}" aria-label="${c.w}m 곱하기 ${c.h}m 천">${c.w}m×${c.h}m</button>`).join('')||'<span class="cap">천을 모두 붙였어요.</span>';
+  const slots=FACES.map(f=>{const c=S.placed[f.id]&&C(S.placed[f.id]);return `<button class="slot ${c?'full':''} ${f.id===firstFittedFace?'just-fitted':''}" data-act="slot" data-arg="${f.id}" data-drop="slot" style="${c?'background-color:'+c.color:''}">${f.name}<small>${c?'✓ '+c.w+'m×'+c.h+'m':'여기에 놓기'}</small></button>`}).join('');
   return `<div class="tray">${tray}</div>
-<div class="cap">천을 끌어다 면에 놓거나, 천을 누른 뒤 면을 눌러요. 붙인 천을 누르면 떼어져요.</div>
+<div class="cap">${sel?'같은 크기의 면을 눌러도 돼요.':'뒤쪽 면은 모형을 뒤집어 붙여요.'}</div>
 <div class="slots">${slots}</div>
+<div class="cover-progress"><span>붙인 천 <b>${used.size} / 6</b></span><progress class="cover-progress-meter" value="${used.size}" max="6" aria-label="붙인 천"></progress></div>
 ${S.tries.cloth>=3?'<div class="note">앞·뒤는 가로×높이, 옆은 세로×높이, 지붕·바닥은 가로×세로예요.</div>':''}
 <div class="row"><button class="btn" data-act="flip">${S.view==='front'?'상자 뒤집어 보기':'원래대로 보기'}</button>${allPlaced()?'<button class="btn primary" data-act="go" data-arg="area">다 붙였어요</button>':''}</div>`}
 function bArea(){const list=FACES.map(f=>{const c=C(S.placed[f.id]);return `${f.name} ${c.w}m×${c.h}m`}).join(' · ');
   return `<div class="slots" aria-label="붙인 천 여섯 장">${FACES.map(f=>`<span class="cloth-face">${f.name}</span>`).join('')}</div><div class="note">붙인 천: ${list}</div>
 <div class="ask">천 여섯 장 넓이의 합은 <input inputmode="numeric" maxlength="4" data-in="areaAns" value="${esc(S.areaAns)}" aria-label="넓이의 합"> m²</div>
 <div class="row"><button class="btn" data-act="go" data-arg="cloth">천 다시 보기</button><button class="btn primary" data-act="checkArea">확인</button></div>`}
-function bOrder(){const togs=FACES.map(f=>`<button class="tog ${S.order[f.id]?'on':''} ${f.id==='floor'&&!S.order.floor?'bare':''} ${badOrder&&f.id==='floor'&&S.order.floor?'badsel':''}" data-act="tog" data-arg="${f.id}" aria-pressed="${Boolean(S.order[f.id])}">${f.name}${S.order[f.id]?' ✓':''}</button>`).join('');
-  return `<div class="talk"><span class="who">단단</span>고마워! 땅에 바로 세울 온실이 하나 더 필요해. 바닥은 흙이라 천을 붙이지 말아 줘. 크기는 똑같이 4m×3m×2m야.</div>
+function bOrder(){const togs=FACES.map(f=>`<button class="tog ${S.order[f.id]?'on':''} ${f.id==='floor'&&!S.order.floor?'bare':''} ${badOrder==='floor'&&f.id==='floor'&&S.order.floor?'badsel':''}" data-act="tog" data-arg="${f.id}" aria-pressed="${Boolean(S.order[f.id])}">${f.name}${S.order[f.id]?' ✓':''}</button>`).join('');
+  return `<div class="talk${badOrder==='request'?" review-order":""}"><span class="who">단단</span>고마워! 땅에 바로 세울 온실이 하나 더 필요해. 바닥은 흙이라 천을 붙이지 말아 줘. 크기는 똑같이 4m×3m×2m야.</div>
 <div class="cap">주문할 면을 눌러 골라요.</div><div class="slots">${togs}</div><div class="cap">천 무늬</div><div class="slots">${DESIGNS.map(d=>`<button class="tog ${S.design===d.id?'on':''}" data-act="design" data-arg="${d.id}" aria-pressed="${S.design===d.id}">${d.name}${S.design===d.id?' ✓':''}</button>`).join('')}</div>
 <div class="ask">주문할 천 넓이의 합은 <input inputmode="numeric" maxlength="4" data-in="orderAns" value="${esc(S.orderAns)}" aria-label="주문할 천 넓이"> m²</div>
 <div class="row"><button class="btn primary" data-act="checkOrder">주문하기</button></div>`}
-function bVillage(){return `<div class="talk"><span class="who">단단</span>반디야 최고야! 네가 붙인 천 그대로 온실을 감쌌어. 천 ${TOTAL}m²로 닫힌 온실 하나 ${NOFLOOR}m²로 바닥 없는 온실 하나. 새싹들이 이제 따뜻해!</div>
-<div class="row"><button class="btn" data-act="go" data-arg="order">주문 다시 보기</button><button class="btn primary" data-act="return">반디와 마을로 돌아가기</button></div>
+function bVillage(){return `<div class="talk"><span class="who">단단</span>따뜻해진 새싹들을 마을에 보러 가자!</div>
+<div class="completion"><strong>내 무늬로 온실을 완성했어요</strong>바닥은 흙 · 천을 덮은 다섯 면 ${NOFLOOR} m² · ${DESIGNS.find(d=>d.id===S.design).name}</div>
+<div class="row"><button class="btn" data-act="go" data-arg="order">주문 다시 보기</button><button class="btn primary" data-act="return">${hasVillageHost?'마을에서 내 온실 보기':'반디와 마을로 돌아가기'}</button></div>
 ${S.returned?'<div class="note">저장했어요. 실제 도토리마을 맵으로 이동하는 연결은 아직 확인 전이에요(미검증).</div>':''}`}
 
 function render(){
+ document.getElementById('requestArt').hidden=S.stage!=='intro';
   const B={intro:bIntro,cloth:bCloth,area:bArea,order:bOrder,village:bVillage}[S.stage];
-  side.innerHTML=`<div class="top"><b>단단의 바람막이 온실</b><span><span class="chip ${S.areaDone?'done':''}">닫힌 온실 ${S.areaDone?TOTAL+'m²':''}</span><span class="chip ${S.orderDone?'done':''}">후속 주문 ${S.orderDone?NOFLOOR+'m²':''}</span></span></div>
-<div class="guide">${GUIDE[S.stage]}</div>${B()}<div class="msg ${msg.kind}" aria-live="polite">${esc(msg.text)}</div>
+  let guide=GUIDE[S.stage];
+  if(S.stage==='cloth' && Object.keys(S.placed).length){
+    guide=allPlaced()?'다 붙였어요. 이제 넓이를 구해요.':'남은 천을 집어 같은 크기의 빈 면에 붙여요.';
+  }
+  side.innerHTML=`<div class="top"><b>단단의 바람막이 온실</b><span>${S.areaDone?`<span class="chip done">닫힌 온실 ${TOTAL}m²</span>`:''}${S.orderDone?`<span class="chip done">후속 주문 ${NOFLOOR}m²</span>`:''}</span></div>
+${S.stage==='intro'?'':`<div class="guide">${guide}</div>`}${B()}<div class="msg ${msg.kind}" aria-live="polite">${esc(msg.text)}</div>
 <div class="foot"><span>자동 저장 · 이 기기</span><button class="link" data-act="reset">${resetArmed?'한 번 더 누르면 지워져요':'처음부터'}</button></div>`;
   side.querySelectorAll('[data-cloth]').forEach(bindCloth);
+  firstFittedFace=null;
   save();ensureLoop();draw(performance.now());
 }
 
 function tryPlace(cid,fid){const c=C(cid),f=F(fid);
   if(!fits(c,f)){wrong('cloth',cid.replace('d','a').replace('f','b').replace('e','c')+fid);say(`${f.name} 면에는 ${c.w}m×${c.h}m 천이 맞지 않아요. 그 면의 두 모서리 길이를 그림에서 찾아봐요.`,'bad');return}
+  if(Object.keys(S.placed).length===0)firstFittedFace=fid;
   delete S.placed[fid];S.placed[fid]=cid;sel=null;
   say(allPlaced()?'여섯 면을 모두 덮었어요! 이제 넓이를 구해 봐요.':`${f.name} 면에 딱 맞아요!`,'ok');
 }
@@ -132,11 +172,19 @@ function checkArea(){const n=parseInt(S.areaAns,10);
   say(n===26?'같은 크기 천이 2장씩 있어요!':n===24?'그건 상자의 부피예요. 천 넓이를 더해야 해요.':n===40?'그건 바닥을 뺀 넓이예요. 이번엔 여섯 장 모두예요.':S.tries.area>=2?'(4×3)×2 + (4×2)×2 + (3×2)×2 를 계산해 봐요.':'천 한 장씩 넓이를 구해서 모두 더해 봐요.','bad');
 }
 function checkOrder(){const chosen=FACES.filter(f=>S.order[f.id]),n=parseInt(S.orderAns,10);badOrder=false;
-  if(S.order.floor){badOrder=true;wrong('order','floor');say('바닥은 흙이라 천을 붙이지 않아요.','bad');return}
+  if(S.order.floor){
+    wrong('order','floor');
+    if(n===NOFLOOR&&chosen.reduce((sum,f)=>sum+f.w*f.h,0)===n){
+      badOrder='request';say('넓이 계산은 맞아요. 단단의 부탁을 보고 고른 면을 다시 살펴봐요.','bad');return
+    }
+    badOrder='floor';say('바닥은 흙이라 천을 붙이지 않아요.','bad');return
+  }
   if(chosen.length<5){wrong('order','miss'+chosen.length);say('빠진 면이 있어요. 그쪽으로 바람이 들어와요!','bad');return}
   if(Number.isNaN(n)){say('넓이의 합을 써 주세요.','info');return}
   if(n!==NOFLOOR){wrong('order',String(n));say(n===TOTAL?'바닥 천까지 넣었어요. 바닥 넓이를 빼 봐요.':S.tries.order>=2?`전체 ${TOTAL}m²에서 바닥 4×3=12m²를 빼 봐요.`:'고른 다섯 면의 넓이를 더하거나 전체에서 바닥을 빼 봐요.','bad');return}
-  S.orderDone=true;S.stage='village';say(`주문 완료! ${TOTAL} − 12 = ${NOFLOOR}m²`,'ok');
+  S.orderDone=true;S.stage='village';
+  completionStarted=reduceMotion.matches?0:performance.now();
+  say(`주문 완료! ${TOTAL} − 12 = ${NOFLOOR}m²`,'ok');
 }
 function act(a,arg){
   if(a!=='reset')resetArmed=false;
@@ -149,27 +197,83 @@ function act(a,arg){
     case'design':
       if(S.design!==arg&&DESIGNS.some(d=>d.id===arg)){S.design=arg;S.orderDone=false}
       break;
-    case'tog':if(S.order[arg])delete S.order[arg];else S.order[arg]=1;S.orderDone=false;badOrder=false;break;
+    case'tog':if(S.order[arg])delete S.order[arg];else S.order[arg]=1;S.orderDone=false;if(badOrder==='request')say('','');badOrder=false;break;
     case'checkOrder':checkOrder();break;
     case'return':S.returned=true;say('','');
       publishVillageResult();
       break;
     case'reset':if(!resetArmed){resetArmed=true;setTimeout(()=>{if(resetArmed){resetArmed=false;render()}},3000);break}
-      resetArmed=false;S=defState();sel=null;try{localStorage.removeItem(KEY)}catch(e){}say('처음부터 시작해요.','info');break;
+      resetArmed=false;S=defState();sel=null;badOrder=false;try{localStorage.removeItem(KEY)}catch(e){}say('처음부터 시작해요.','info');break;
   }
   render();
 }
-side.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&!b.disabled)act(b.dataset.act,b.dataset.arg)});
+const clothControls='[data-act="flip"],[data-act="go"][data-arg="area"]';
+let controlTouch=null;
+side.addEventListener('pointerdown',event=>{
+  const button=event.target.closest(clothControls);
+  if(button && event.pointerType==='touch' && event.isPrimary){
+    controlTouch={button,id:event.pointerId,x:event.clientX,y:event.clientY};
+  }
+});
+side.addEventListener('pointercancel',()=>{controlTouch=null;});
+side.addEventListener('pointerup',event=>{
+  const start=controlTouch;
+  controlTouch=null;
+  if(start?.id!==event.pointerId || !start.button.contains(event.target) ||
+     Math.hypot(event.clientX-start.x,event.clientY-start.y)>=12)return;
+  // The first tap after dragging from a swatch may lack a synthetic click.
+  act(start.button.dataset.act,start.button.dataset.arg);
+});
+side.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');
+  const swatch=e.target.closest('[data-cloth]');
+  if (swatch && e.detail===0) {
+    selectCloth(swatch.dataset.cloth);
+    side.querySelector(`[data-cloth="${swatch.dataset.cloth}"]`)?.focus({preventScroll:true});
+  }
+  if (!b || b.disabled) return;
+  act(b.dataset.act,b.dataset.arg);
+  if (e.detail===0 && b.dataset.act==='accept') side.querySelector('[data-cloth]')?.focus();
+  if (e.detail===0 && b.dataset.act==='slot') side.querySelector(`[data-drop][data-arg="${b.dataset.arg}"]`)?.focus({preventScroll:true});
+});
 side.addEventListener('input',e=>{const k=e.target.dataset.in;if(!k)return;const v=e.target.value.replace(/\D/g,'').slice(0,4);if(v!==e.target.value)e.target.value=v;S[k]=v;save()});
 side.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const k=e.target.dataset&&e.target.dataset.in;if(k==='areaAns')act('checkArea');if(k==='orderAns')act('checkOrder')});
 // 짧게 누르면 고르기, 끌면 놓기
+function selectCloth(cid){
+  sel=sel===cid?null:cid;
+  say('','');
+  render();
+}
+function clothTarget(x,y){
+  const target=document.elementFromPoint(x,y);
+  if(target===cv)return modelFaceAt(x,y);
+  return target?.closest('[data-drop]')?.dataset.arg||null;
+}
 function bindCloth(el){
-  el.addEventListener('pointerdown',e=>{e.preventDefault();const cid=el.dataset.cloth,x0=e.clientX,y0=e.clientY;let g=null;
-    const mv=ev=>{if(!g&&Math.hypot(ev.clientX-x0,ev.clientY-y0)>8){g=el.cloneNode(true);g.className='cloth ghost';g.style.width=el.style.width;g.style.height=el.style.height;document.body.appendChild(g)}if(g){g.style.left=ev.clientX+'px';g.style.top=ev.clientY+'px'}};
-    const up=ev=>{window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);resetArmed=false;
-      if(!g){if(ev.type==='pointerup'){sel=sel===cid?null:cid;say(sel?'이제 붙일 면을 눌러요.':'','info');render()}return}
-      g.remove();if(ev.type!=='pointerup')return;const t=document.elementFromPoint(ev.clientX,ev.clientY),s=t&&t.closest('[data-drop]');
-      if(s){tryPlace(cid,s.dataset.arg);render()}};
+  el.addEventListener('pointerdown',e=>{if(!e.isPrimary||e.button!==0)return;e.preventDefault();const cid=el.dataset.cloth,x0=e.clientX,y0=e.clientY;let g=null,over=null;
+    const mv=ev=>{
+      if(ev.pointerId!==e.pointerId)return;
+      if(!g&&Math.hypot(ev.clientX-x0,ev.clientY-y0)>8){
+        el.classList.add('drag-source');
+        g=el.cloneNode(true);g.className='cloth ghost';g.tabIndex=-1;g.setAttribute('aria-hidden','true');document.body.appendChild(g);
+      }
+      if(!g)return;
+      g.style.left=ev.clientX+'px';g.style.top=ev.clientY+'px';
+      const face=clothTarget(ev.clientX,ev.clientY);
+      const target=face?side.querySelector(`[data-drop="slot"][data-arg="${face}"]`):null;
+      if(modelHover!==face){modelHover=face;draw(performance.now())}
+      if(target===over)return;
+      over?.classList.remove('drop-over');over=target;over?.classList.add('drop-over');
+    };
+    const up=ev=>{if(ev.pointerId!==e.pointerId)return;window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);resetArmed=false;
+      over?.classList.remove('drop-over');
+      if(!g){if(ev.type==='pointerup')selectCloth(cid);return}
+      g.remove();el.classList.remove('drag-source');
+      modelHover=null;
+      const face=ev.type==='pointerup'?clothTarget(ev.clientX,ev.clientY):null;
+      if(face){tryPlace(cid,face);render()}
+      else draw(performance.now());
+    };
     window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up)});
 }
 
@@ -221,23 +325,69 @@ function drawPattern(quad, width, height, pattern) {
   ctx.restore();
 }
 const cen=p=>[p.reduce((s,q)=>s+q[0],0)/p.length,p.reduce((s,q)=>s+q[1],0)/p.length];
+function boxFaces({P}){
+  const W=4,D=3,H=2;
+  return {
+    top:[P(0,0,H),P(W,0,H),P(W,D,H),P(0,D,H)],
+    front:[P(0,D,H),P(W,D,H),P(W,D,0),P(0,D,0)],
+    right:[P(W,0,H),P(W,D,H),P(W,D,0),P(W,0,0)]
+  };
+}
+const workIso=()=>isoFit(4,3,2,{x:0,y:0,w:CW,h:CH},.66);
+const visibleFaces=()=>S.view==='back'
+  ? {top:'floor',front:'back',right:'left'}
+  : {top:'roof',front:'front',right:'right'};
+function modelFaceAt(clientX,clientY){
+  if(S.stage!=='cloth')return null;
+  const rect=cv.getBoundingClientRect();
+  const x=(clientX-rect.left)*CW/rect.width;
+  const y=(clientY-rect.top)*CH/rect.height;
+  const mapping=visibleFaces();
+  for(const [key,polygon] of Object.entries(boxFaces(workIso()))){
+    const turns=polygon.map(([ax,ay],i)=>{
+      const [bx,by]=polygon[(i+1)%polygon.length];
+      return (bx-ax)*(y-ay)-(by-ay)*(x-ax);
+    });
+    if(turns.every(turn=>turn>=0)||turns.every(turn=>turn<=0))return mapping[key];
+  }
+  return null;
+}
+cv.addEventListener('click',event=>{
+  const face=sel&&modelFaceAt(event.clientX,event.clientY);
+  if(face){tryPlace(sel,face);render()}
+});
 // 보이는 세 면(위·앞·오른쪽)에 cols를 칠함. 뒤집어 보기에서는 같은 자리에 바닥·뒤·왼쪽을 칠함 (크기 4×3·4×2·3×2가 같아서)
 function drawBox(iso,cols,names,o){const{P}=iso,W=4,D=3,H=2;o=o||{};
   const hid='rgba(200,215,245,.5)';line(P(0,0,0),P(W,0,0),hid,1.5,[5,5]);line(P(0,0,0),P(0,D,0),hid,1.5,[5,5]);line(P(0,0,0),P(0,0,H),hid,1.5,[5,5]);
   if(o.soil){poly([P(0,0,0),P(W,0,0),P(W,D,0),P(0,D,0)],'#6b4a2e','rgba(0,0,0,.3)');for(let i=0;i<9;i++){const p=P(0.6+(i%3)*1.4,0.5+Math.floor(i/3)*1,0);ctx.fillStyle='#5fcf6e';ctx.beginPath();ctx.ellipse(p[0]-4,p[1]-6,5,3,-.6,0,7);ctx.ellipse(p[0]+4,p[1]-6,5,3,.6,0,7);ctx.fill()}}
-  const pl={top:[P(0,0,H),P(W,0,H),P(W,D,H),P(0,D,H)],front:[P(0,D,H),P(W,D,H),P(W,D,0),P(0,D,0)],right:[P(W,0,H),P(W,D,H),P(W,D,0),P(W,0,0)]},sh={top:1.06,front:.9,right:.76};
-  for(const k of['right','front','top']){const c=cols[k];ctx.globalAlpha=c?(o.alpha||.94):1;poly(pl[k],c?shade(c,sh[k]):'rgba(255,255,255,.06)',null);if(c)drawPattern(pl[k],...FACE_M[k],o.pattern);poly(pl[k],null,c?'rgba(30,30,50,.6)':'rgba(220,230,255,.85)',c?1.2:1.8);ctx.globalAlpha=1;
+  const pl=boxFaces(iso),sh={top:1.06,front:.9,right:.76};
+  for(const k of['right','front','top']){const c=cols[k];ctx.globalAlpha=c?(o.alpha||.94):1;poly(pl[k],c?shade(c,sh[k]):'rgba(255,255,255,.06)',null);if(c)drawPattern(pl[k],...FACE_M[k],o.pattern);poly(pl[k],null,o.workbench?'#e3b57e':c?'rgba(30,30,50,.6)':'rgba(220,230,255,.85)',o.workbench?3:c?1.2:1.8);ctx.globalAlpha=1;
+    if(o.workbench&&c){
+      const [x,y]=cen(pl[k]);
+      const hem=pl[k].map(([px,py])=>[x+(px-x)*.92,y+(py-y)*.91]);
+      hem.forEach((p,i)=>line(p,hem[(i+1)%hem.length],'rgba(53,40,42,.46)',1.3,[2,3,3,4]));
+    }
+    if(o.highlight===k)poly(pl[k],'rgba(255,211,107,.24)','#ffd36b',3);
     if(names){const m=cen(pl[k]);label(names[k],m[0],m[1],c?'#ffffff':'#c9d6f2',Math.max(12,iso.s*0.32))}}
   if(o.dims){const a=P(2,D+0.75,0),b=P(W+0.85,1.5,0),c=P(W,0,1),f=Math.max(12,iso.s*0.3);label('가로 4m',a[0],a[1],'#ffd36b',f);label('세로 3m',b[0],b[1],'#ffd36b',f);label('높이 2m',c[0]+iso.s*0.7,c[1],'#ffd36b',f)}
 }
 const col=fid=>S.placed[fid]?C(S.placed[fid]).color:null;
 function bgDark(){const g=ctx.createLinearGradient(0,0,0,CH);g.addColorStop(0,'#0c1730');g.addColorStop(1,'#1b2c52');ctx.fillStyle=g;ctx.fillRect(0,0,CW,CH)}
-function drawWork(){bgDark();const iso=isoFit(4,3,2,{x:0,y:0,w:CW,h:CH},0.66);
+function drawWork(){
+  bgDark();const iso=workIso();
+  if(S.stage==='cloth'){
+    const [x,y]=iso.P(2,1.5,.5),radius=Math.min(CW,CH)*.43;
+    const glow=ctx.createRadialGradient(x,y,0,x,y,radius);
+    glow.addColorStop(0,'#d6aa705e');glow.addColorStop(1,'#d6aa7000');
+    ctx.fillStyle=glow;ctx.fillRect(x-radius,y-radius,radius*2,radius*2);
+  }
   if(S.stage==='order'){const oc=fid=>S.order[fid]?(col(fid)||'#cccccc'):null;
     drawBox(iso,{top:oc('roof'),front:oc('front'),right:oc('right')},{top:'지붕',front:'앞',right:'오른쪽 옆'},{dims:true,soil:true,alpha:.8,pattern:S.design});
     const sel=['back','left'].filter(f=>S.order[f]).map(f=>F(f).name);label(`보이지 않는 쪽: 뒤 ${S.order.back?'✓':'·'}  왼쪽 옆 ${S.order.left?'✓':'·'}  바닥 ${S.order.floor?'✓':'열림'}`,16,CH-22,'#c9d6f2',15,'left');label('후속 주문 온실 · 바닥은 흙',16,22,'#f5f1e4',16,'left');return}
   const back=S.view==='back';
-  drawBox(iso,back?{top:col('floor'),front:col('back'),right:col('left')}:{top:col('roof'),front:col('front'),right:col('right')},back?{top:'바닥',front:'뒤',right:'왼쪽 옆'}:{top:'지붕',front:'앞',right:'오른쪽 옆'},{dims:true});
+  const faces=visibleFaces();
+  const highlight=Object.keys(faces).find(key=>faces[key]===modelHover);
+  drawBox(iso,back?{top:col('floor'),front:col('back'),right:col('left')}:{top:col('roof'),front:col('front'),right:col('right')},back?{top:'바닥',front:'뒤',right:'왼쪽 옆'}:{top:'지붕',front:'앞',right:'오른쪽 옆'},{dims:true,soil:!back,highlight,workbench:S.stage==='cloth'});
   label(back?'뒤집어 본 모습 · 바닥·뒤·왼쪽 옆':'닫힌 온실 모형 · 4m × 3m × 2m',16,22,'#f5f1e4',16,'left');
   const n=Object.keys(S.placed).length;label(`붙인 천 ${n} / 6`,CW-16,22,'#ffd36b',16,'right')}
 const STARS=Array.from({length:70},(_,i)=>({x:(i*97.3%100)/100,y:(i*53.7%100)/100,r:(i%3)*0.5+0.6,p:i}));
@@ -254,17 +404,34 @@ function drawVillage(t){const dt=Math.min(0.05,Math.max(0,(t-lastT)/1000));lastT
   for(let i=0;i<3;i++){const yy=sy+10+i*12;ctx.strokeStyle='rgba(255,240,200,.22)';ctx.lineWidth=2;ctx.beginPath();for(let x=0;x<=CW;x+=12){const yv=yy+Math.sin(x/30+t/600+i)*2;x?ctx.lineTo(x,yv):ctx.moveTo(x,yv)}ctx.stroke()}
   ctx.fillStyle='#e8eef9';ctx.beginPath();ctx.moveTo(0,CH*.6);ctx.quadraticCurveTo(CW*.5,CH*.5,CW,CH*.6);ctx.lineTo(CW,sy+4);ctx.lineTo(0,sy+4);ctx.closePath();ctx.fill();
   if(S.stage==='village'){
-    const i1=isoFit(4,3,2,{x:CW*.06,y:CH*.3,w:CW*.42,h:CH*.42},0.86),i2=isoFit(4,3,2,{x:CW*.5,y:CH*.32,w:CW*.42,h:CH*.42},0.86);
+    const i1=isoFit(4,3,2,{x:CW*.035,y:CH*.38,w:CW*.29,h:CH*.34},.83);
+    const i2=isoFit(4,3,2,{x:CW*.31,y:CH*.23,w:CW*.64,h:CH*.53},.85);
     drawBox(i1,{top:col('roof'),front:col('front'),right:col('right')},null);
-    const oc=fid=>S.order[fid]?col(fid):null;drawBox(i2,{top:oc('roof'),front:oc('front'),right:oc('right')},null,{soil:true,alpha:.6,pattern:S.design});
+    const oc=fid=>S.order[fid]?col(fid):null;
+    const cover={top:oc('roof'),front:oc('front'),right:oc('right')};
+    const progress=completionStarted?Math.min(1,Math.max(0,(t-completionStarted)/580)):1;
+    if(progress<1){
+      drawBox(i2,{},null,{soil:true});
+      const offset=i2.s*.85*(1-progress)**2;
+      drawBox({...i2,P:(...coords)=>{const [x,y]=i2.P(...coords);return[x,y-offset];}},cover,null,{alpha:.7,pattern:S.design});
+    }else drawBox(i2,cover,null,{soil:true,alpha:.7,pattern:S.design});
     let p=i1.P(2,1.5,2.9);label(`닫힌 온실 ${TOTAL}m²`,p[0],p[1],'#fff4b0',15);p=i2.P(2,1.5,2.9);label(`바닥 없는 온실 ${NOFLOOR}m²`,p[0],p[1],'#fff4b0',15);
-  }else{const iso=isoFit(4,3,1,{x:CW*.25,y:CH*.3,w:CW*.5,h:CH*.4},0.7),{P}=iso;ctx.setLineDash([6,6]);poly([P(0,0,0),P(4,0,0),P(4,3,0),P(0,3,0)],null,'rgba(70,90,140,.8)',2);ctx.setLineDash([]);const c=P(2,1.5,0);label('온실 자리',c[0],c[1],'#5a6f9c',15)}
+  }else{
+    const iso=isoFit(4,3,2,{x:CW*.10,y:CH*.19,w:CW*.76,h:CH*.64},.90);
+    const [x,y]=iso.P(2,1.5,.55), radius=m*.27;
+    const lamp=ctx.createRadialGradient(x,y,0,x,y,radius);
+    lamp.addColorStop(0,'rgba(255,210,120,.8)');
+    lamp.addColorStop(1,'rgba(255,210,120,0)');
+    ctx.fillStyle=lamp;
+    ctx.fillRect(x-radius,y-radius,radius*2,radius*2);
+    drawBox(iso,{},null,{soil:true});
+  }
   character(CW*.9,CH*.66,m*.05,'#e0b07a','단단');
   SNOW.forEach(s=>{s.y+=s.v*dt;if(s.y>1)s.y-=1;ctx.fillStyle='rgba(255,255,255,.85)';ctx.beginPath();ctx.arc(s.x*CW+Math.sin(t/900+s.y*9)*6,s.y*CH,s.r,0,7);ctx.fill()});
   const bx=CW*.5+Math.sin(t/1100)*CW*.2,by=CH*.22+Math.sin(t/700)*CH*.05,rg=ctx.createRadialGradient(bx,by,0,bx,by,18);rg.addColorStop(0,'rgba(255,250,170,1)');rg.addColorStop(1,'rgba(255,250,170,0)');ctx.fillStyle=rg;ctx.beginPath();ctx.arc(bx,by,18,0,7);ctx.fill();label('반디',bx,by-22,'#fff4b0',13)}
 function draw(t){ctx.clearRect(0,0,CW,CH);if(S.stage==='intro'||S.stage==='village')drawVillage(t||0);else drawWork()}
 let raf=0;function loop(t){draw(t);raf=requestAnimationFrame(loop)}
-function ensureLoop(){const anim=S.stage==='intro'||S.stage==='village';if(anim&&!raf)raf=requestAnimationFrame(loop);if(!anim&&raf){cancelAnimationFrame(raf);raf=0}}
+function ensureLoop(){const anim=S.stage==='village';if(anim&&!raf)raf=requestAnimationFrame(loop);if(!anim&&raf){cancelAnimationFrame(raf);raf=0}}
 
 console.assert(TOTAL===52&&NOFLOOR===40&&fits(C('c'),F('left'))&&!fits(C('b'),F('left')),'greenhouse self-check');
 function greenhouseResult(){
@@ -286,10 +453,14 @@ function publishVillageResult(){
   postVillage('workbench:return',result);
 }
 window.addEventListener('keydown', event => {
-  if (!hasVillageHost || event.key !== 'Escape' || event.isComposing || event.keyCode === 229) return;
+  if (event.key !== 'Escape' || event.isComposing || event.keyCode === 229 || (!sel && !hasVillageHost)) return;
   event.preventDefault();
   if (event.repeat) return;
-  if (event.target instanceof HTMLInputElement) event.target.blur();
+  if (sel) {
+    const selected=sel;
+    selectCloth(selected);
+    side.querySelector(`[data-cloth="${selected}"]`)?.focus({preventScroll:true});
+  } else if (event.target instanceof HTMLInputElement) event.target.blur();
   else postVillage('workbench:close-request');
 });
 window.BandiStarlightGreenhouse={getResult:greenhouseResult};

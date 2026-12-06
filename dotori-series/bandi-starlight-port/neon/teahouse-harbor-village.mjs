@@ -1,7 +1,8 @@
 import {createScene} from '../../dokdo-post-game/scene.mjs';
+import {BANDI_SCALE} from '../../dotori-tripo-cast/bandi/bandi-scale.mjs';
 import {GLTFLoader} from '../../dokdo-post-game/village/vendor/three-r162/GLTFLoader.js';
 import * as THREE from '../../dokdo-post-game/lib/three.module.min.js';
-import {createTeaReward} from './teahouse-harbor-reward.mjs';
+import {createTeaReward,createTeaWelcome} from './teahouse-harbor-reward.mjs';
 
 const {AnimationMixer,Group} = THREE;
 
@@ -10,6 +11,8 @@ try {
   const gltf=await new GLTFLoader().loadAsync(new URL('../../dotori-tripo-cast/bandi/bandi-walk.glb',import.meta.url).href);
   const scene=createScene(document.querySelector('canvas'),updateResident);
   const {world}=scene;
+  world.season(0,true);
+  world.scene.background.set('#cadbe8');
   const player=world.player;
   const hiddenRabbit=new Group();
   hiddenRabbit.visible=false;
@@ -17,7 +20,7 @@ try {
     if(child.name!=='actor-ground-shadow')hiddenRabbit.add(child);
   }
   player.g.add(hiddenRabbit,gltf.scene);
-  gltf.scene.scale.setScalar(3.1);
+  gltf.scene.scale.setScalar(BANDI_SCALE);
   const mesh=gltf.scene.getObjectByProperty('isMesh',true);
   mesh.castShadow=true;
   const mixer=new AnimationMixer(gltf.scene);
@@ -56,6 +59,26 @@ try {
   const rewardKey=mission+':served-v1';
   let reward=null;
   let servedTable=null;
+  let servingStarted=0;
+  const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
+  const teaSpot=scene.point(resident);
+  const startSpot=scene.point('start');
+  const welcome=createTeaWelcome(THREE);
+  welcome.position.set(startSpot.x+1.32,startSpot.y,startSpot.z+.75);
+  welcome.rotation.y=-.25;
+  world.scene.add(welcome);
+  const waitingTable=createTeaWelcome(THREE);
+  waitingTable.position.set(teaSpot.x+1.5,teaSpot.y,teaSpot.z-.38);
+  waitingTable.rotation.y=-.22;
+  world.scene.add(waitingTable);
+  const teaMarker=new THREE.Mesh(
+    new THREE.RingGeometry(.66,.76,36),
+    new THREE.MeshBasicMaterial({color:0xffdb8b,transparent:true,opacity:.84,depthWrite:false})
+  );
+  teaMarker.name='dongdong-teahouse-marker';
+  teaMarker.rotation.x=-Math.PI/2;
+  teaMarker.position.set(teaSpot.x,teaSpot.y+.035,teaSpot.z);
+  world.scene.add(teaMarker);
 
   function recognized(orders) {
     if(!Array.isArray(orders)||orders.length!==2)return false;
@@ -73,8 +96,10 @@ try {
     const spot=scene.point(resident);
     servedTable.position.set(spot.x+1.5,spot.y,spot.z-.38);
     servedTable.rotation.y=-.22;
+    servedTable.scale.setScalar(1.18);
     world.scene.add(servedTable);
-    next.textContent='첫 주문 6잔 · 둘째 주문 5잔 · 남은 차 0.09 L';
+    waitingTable.visible=false;
+    next.textContent='내가 차린 찻자리 · '+orders[0].cups+'잔과 '+orders[1].cups+'잔 · 남은 차 '+(orders[1].remainCl/100).toFixed(2)+' L';
     return true;
   }
 
@@ -84,6 +109,7 @@ try {
   function updateResident(){
     open.hidden=dialog.open||!scene.near(resident);
     guide.hidden=dialog.open||!open.hidden;
+    teaMarker.visible=!dialog.open&&!reward;
   }
   function closeWorkbench(){
     if(!dialog.open)return;
@@ -95,7 +121,7 @@ try {
   open.addEventListener('click',()=>{
     if(!scene.near(resident)||dialog.open)return;
     scene.stop();
-    frame.src='./dongdong-teahouse-village-resume.html';
+    frame.src='./dongdong-teahouse-village-resume.html?first-request';
     dialog.showModal();
     updateResident();
   });
@@ -106,12 +132,25 @@ try {
        data?.channel!=='bandi-starlight-r4-workbench-v1'||
        data.missionId!==mission||data.rewardKey!==rewardKey)return;
     if(data.type==='workbench:complete' && !reward && showReward(data.orders)) {
+      servedTable.userData.fresh=true;
       try {localStorage.setItem(key,JSON.stringify(reward));}
       catch {next.textContent='차는 다 준비했어요. 이 기기에서는 결과를 저장할 수 없어요.';}
     }
     if(data.type==='workbench:return') {
       closeWorkbench();
       if(!reward)next.textContent='동동이에게 말을 걸면 따르던 차를 이어서 준비할 수 있어요.';
+      else if(servedTable.userData.fresh) {
+        servedTable.userData.fresh=false;
+        if(!reduceMotion.matches) {
+          servingStarted=performance.now();
+          const rise=now=>{
+            const t=Math.min(1,(now-servingStarted)/560);
+            servedTable.scale.setScalar(.87+.31*(1-(1-t)**3));
+            if(t<1)requestAnimationFrame(rise);
+          };
+          requestAnimationFrame(rise);
+        }
+      }
     }
   });
   scene.walk(resident);
@@ -120,6 +159,9 @@ try {
     window.teaVillageInspect=()=>({
       player:{x:player.g.position.x,z:player.g.position.z},
       nearResident:scene.near(resident),
+      teaMarkerVisible:teaMarker.visible,
+      waitingTableVisible:waitingTable.visible,
+      welcomeScreen:world.screen(welcome.position.clone().add(new THREE.Vector3(0,1.03,0))),
       reward:reward?.map(order=>[order.cups,order.remainCl])??null,
       display:servedTable?{
         cups:servedTable.children.filter(child=>child.name.startsWith('order-'))

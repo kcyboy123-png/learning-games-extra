@@ -32,6 +32,20 @@ export function validObservatoryReward({ tower, base } = {}) {
   );
 }
 
+function createStarShape(THREE, outerR, innerR) {
+  const shape = new THREE.Shape();
+  for (let i = 0; i < 10; i++) {
+    const angle = Math.PI / 2 + (i * Math.PI) / 5;
+    const r = i % 2 === 0 ? outerR : innerR;
+    const x = Math.cos(angle) * r;
+    const y = Math.sin(angle) * r;
+    if (i === 0) shape.moveTo(x, y);
+    else shape.lineTo(x, y);
+  }
+  shape.closePath();
+  return shape;
+}
+
 function createSurfaceTexture(THREE, kind, resources) {
   if (typeof document === 'undefined') return null;
   const canvas = document.createElement('canvas');
@@ -109,6 +123,8 @@ function createSurfaceTexture(THREE, kind, resources) {
   return texture;
 }
 
+export { createObservatoryStaging, createObservatoryStaging as createObservatorySiteMarker } from './observatory-staging.mjs';
+
 export function createObservatoryDisplay(THREE, result, options = {}) {
   if (!result || !validObservatoryReward(result)) return null;
 
@@ -152,13 +168,8 @@ export function createObservatoryDisplay(THREE, result, options = {}) {
   const stoneBlockMat = mat(0xffffff, 'stone');
   const timberFrameMat = mat(0x8e6b4a, 'wood');
   const timberTrimMat = mat(0xa9805a, 'wood');
-  const woodLevels = [
-    mat(0xd7b384, 'wood'),
-    mat(0xbe8e61, 'wood'),
-    mat(0x9e6d45, 'wood'),
-  ];
+  const baseWoodColors = [0xd7b384, 0xbe8e61, 0x9e6d45];
   const slateHoodMat = mat(0x547064, null, { roughness: 0.66, metalness: 0.08 });
-  const brassMat = mat(0xcfa968, null, { roughness: 0.48, metalness: 0.25 });
   const snowMat = mat(0xf4f6ef, null, { roughness: 0.95 });
   const shadowMat = new THREE.MeshBasicMaterial({
     color: 0x36422d,
@@ -173,6 +184,21 @@ export function createObservatoryDisplay(THREE, result, options = {}) {
   shadowGeo.rotateX(-Math.PI / 2);
   const groundShadow = addMesh('observatory-shadow', shadowGeo, shadowMat, 0, 0.012, 0.08, group, false);
   groundShadow.scale.set(1.02, 1, 0.86);
+
+  // 점등 시 잔디와 앞 계단에 퍼지는 따뜻한 등불 바닥 온기
+  const groundGlowMat = new THREE.MeshBasicMaterial({
+    color: 0xffc759,
+    transparent: true,
+    opacity: initialLit ? 0.24 : 0,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  resources.add(groundGlowMat);
+  const groundGlowGeo = new THREE.CircleGeometry(1.38, 28);
+  groundGlowGeo.rotateX(-Math.PI / 2);
+  const groundGlow = addMesh('warm-ground-glow', groundGlowGeo, groundGlowMat, -0.08, 0.018, 0.16, group, false);
+  groundGlow.scale.set(1.06, 1, 0.92);
+  groundGlow.visible = initialLit;
 
   addMesh('stone-curb', new THREE.BoxGeometry(1.72, 0.06, 1.32), stonePlinthMat, 0, 0.03, 0);
 
@@ -227,7 +253,25 @@ export function createObservatoryDisplay(THREE, result, options = {}) {
 
   // 받침 상판 나무 마루 테두리와 모서리 기둥
   const deckTop = 0.06 + baseH + 0.05; // 0.89
-  addMesh('timber-deck', new THREE.BoxGeometry(baseW + 0.08, 0.055, baseD + 0.08), timberFrameMat, 0, deckTop - 0.027, 0);
+  const timberDeckMat = mat(0x8e6b4a, 'wood', {
+    emissive: new THREE.Color(0xc87419),
+    emissiveIntensity: initialLit ? 0.12 : 0,
+  });
+  addMesh('timber-deck', new THREE.BoxGeometry(baseW + 0.08, 0.055, baseD + 0.08), timberDeckMat, 0, deckTop - 0.027, 0);
+
+  // 마루 상판에 맺히는 따뜻한 등불 반사광
+  const deckGlowMat = new THREE.MeshBasicMaterial({
+    color: 0xffcc66,
+    transparent: true,
+    opacity: initialLit ? 0.22 : 0,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  resources.add(deckGlowMat);
+  const deckGlowGeo = new THREE.CircleGeometry(0.68, 24);
+  deckGlowGeo.rotateX(-Math.PI / 2);
+  const deckGlow = addMesh('warm-deck-glow', deckGlowGeo, deckGlowMat, -0.1, deckTop + 0.004, 0, group, false);
+  deckGlow.visible = initialLit;
 
   const cornerGeo = new THREE.BoxGeometry(0.075, baseH + 0.05, 0.075);
   for (const sx of [-1, 1]) {
@@ -254,16 +298,24 @@ export function createObservatoryDisplay(THREE, result, options = {}) {
   addMesh('approach-stone-1', stepStoneGeo, stonePlinthMat, -0.26, 0.02, baseD / 2 + 0.62, group, false);
   addMesh('approach-stone-2', stepStoneGeo, stonePlinthMat, -0.14, 0.02, baseD / 2 + 0.92, group, false);
 
-  // 아이가 쌓은 3×3 열별 높이 나무 블록 보존
+  // 아이가 쌓은 3×3 열별 높이 나무 블록 보존 + 점등 시 실제 쌓은 모양 전체에 따뜻한 빛 반사 적용
   const heights = result.tower.heights.slice();
   const pitch = 0.37;
   const blockH = 0.36;
   const cubeGeo = new THREE.BoxGeometry(0.346, blockH - 0.008, 0.346);
-  const capGeo = new THREE.BoxGeometry(0.358, 0.024, 0.358);
-  const snowCapGeo = new THREE.BoxGeometry(0.28, 0.016, 0.28);
+  const capGeo = new THREE.BoxGeometry(0.358, 0.026, 0.358);
+  const snowCapGeo = new THREE.BoxGeometry(0.275, 0.016, 0.275);
+  const warmStudGeo = new THREE.SphereGeometry(0.03, 8, 6);
 
   const maxH = Math.max(...heights);
   const peak = heights.indexOf(maxH);
+  const peakX = (peak % 3 - 1) * pitch;
+  const peakZ = (Math.floor(peak / 3) - 1) * pitch;
+  const peakY = deckTop + heights[peak] * blockH;
+
+  const animatedBlocks = [];
+  const warmBlockEntries = [];
+  const columnStudMaterials = [];
 
   heights.forEach((height, i) => {
     const col = i % 3;
@@ -271,186 +323,402 @@ export function createObservatoryDisplay(THREE, result, options = {}) {
     const x = (col - 1) * pitch;
     const z = (row - 1) * pitch;
     for (let level = 0; level < height; level++) {
-      const block = addMesh(
-        'tower-block',
-        cubeGeo,
-        woodLevels[level],
-        x,
-        deckTop + blockH / 2 + level * blockH,
-        z
-      );
-      block.userData = { index: i, col, row, level, columnHeight: height };
+      const baseY = deckTop + blockH / 2 + level * blockH;
+      const distToBeacon = Math.hypot(x - peakX, baseY - (peakY + 0.22), z - peakZ);
+      const warmWeight = Math.max(0.12, 0.34 - distToBeacon * 0.16);
+      const blockMat = mat(baseWoodColors[level], 'wood', {
+        emissive: new THREE.Color(0xd97917),
+        emissiveIntensity: initialLit ? warmWeight : 0,
+      });
+      const block = addMesh('tower-block', cubeGeo, blockMat, x, baseY, z);
+      block.userData = { index: i, col, row, level, columnHeight: height, baseY };
+      animatedBlocks.push({ mesh: block, baseY, level, col, row });
+      warmBlockEntries.push({ mat: blockMat, warmWeight });
     }
     if (height > 0 && i !== peak) {
       const topY = deckTop + height * blockH;
-      addMesh('column-cap', capGeo, timberFrameMat, x, topY + 0.012, z);
-      addMesh('column-snow', snowCapGeo, snowMat, x, topY + 0.028, z, group, false);
+      const capMat = mat(0x8e6b4a, 'wood', {
+        emissive: new THREE.Color(0xe0841f),
+        emissiveIntensity: initialLit ? 0.22 : 0,
+      });
+      const capMesh = addMesh('column-cap', capGeo, capMat, x, topY + 0.013, z);
+      const snowMesh = addMesh('column-snow', snowCapGeo, snowMat, x, topY + 0.029, z, group, false);
+      // 각 기둥 꼭대기 앞모서리에 작은 황동 온기 등불알을 두어 학생이 쌓은 각 열 높이가 따뜻하게 드러나게 함
+      const studMat = new THREE.MeshStandardMaterial({
+        color: initialLit ? 0xffd778 : 0xb89c6f,
+        emissive: new THREE.Color(initialLit ? 0xff9421 : 0x000000),
+        emissiveIntensity: initialLit ? 1.55 : 0,
+        roughness: 0.35,
+      });
+      resources.add(studMat);
+      const studMesh = addMesh('column-warm-stud', warmStudGeo, studMat, x + 0.12, topY + 0.042, z + 0.12, group, false);
+      columnStudMaterials.push({ capMat, studMat });
+      animatedBlocks.push({ mesh: capMesh, baseY: topY + 0.013, level: height - 0.5, col, row });
+      animatedBlocks.push({ mesh: snowMesh, baseY: topY + 0.029, level: height - 0.5, col, row });
+      animatedBlocks.push({ mesh: studMesh, baseY: topY + 0.042, level: height - 0.5, col, row });
     }
   });
 
-  // 가장 높은 기둥 위의 별빛 등불대
-  const peakX = (peak % 3 - 1) * pitch;
-  const peakZ = (Math.floor(peak / 3) - 1) * pitch;
-  const peakY = deckTop + heights[peak] * blockH;
+  // 가장 높은 기둥 위의 별빛 등불대 (그룹으로 묶어 탑 안착 시 함께 부드럽게 안착)
+  const beaconAssembly = new THREE.Group();
+  beaconAssembly.name = 'beacon-assembly';
+  beaconAssembly.position.set(peakX, peakY, peakZ);
+  group.add(beaconAssembly);
 
-  addMesh('beacon-cap-plate', capGeo, timberFrameMat, peakX, peakY + 0.012, peakZ);
-  addMesh('beacon-seat', new THREE.CylinderGeometry(0.145, 0.175, 0.08, 12), slateHoodMat, peakX, peakY + 0.06, peakZ);
+  addMesh('beacon-cap-plate', capGeo, timberFrameMat, 0, 0.013, 0, beaconAssembly);
+  addMesh('beacon-seat', new THREE.CylinderGeometry(0.15, 0.18, 0.082, 12), slateHoodMat, 0, 0.062, 0, beaconAssembly);
 
   const beaconMat = new THREE.MeshStandardMaterial({
-    color: initialLit ? 0xffc857 : 0xd0dce0,
-    emissive: new THREE.Color(initialLit ? 0xff8c1a : 0x000000),
-    emissiveIntensity: initialLit ? 2.2 : 0,
-    roughness: 0.28,
+    color: initialLit ? 0xffc64f : 0xd0dce0,
+    emissive: new THREE.Color(initialLit ? 0xff8514 : 0x000000),
+    emissiveIntensity: initialLit ? 2.45 : 0,
+    roughness: 0.25,
   });
   resources.add(beaconMat);
 
   const beaconCore = addMesh(
     initialLit ? 'lit-beacon' : 'unlit-beacon',
-    new THREE.CylinderGeometry(0.102, 0.118, 0.245, 12),
+    new THREE.CylinderGeometry(0.106, 0.122, 0.25, 12),
     beaconMat,
-    peakX,
-    peakY + 0.215,
-    peakZ,
-    group,
+    0,
+    0.218,
+    0,
+    beaconAssembly,
     false
   );
 
-  const mullionGeo = new THREE.BoxGeometry(0.018, 0.25, 0.018);
-  for (const [mx, mz] of [[-0.095, -0.095], [0.095, -0.095], [-0.095, 0.095], [0.095, 0.095]]) {
-    addMesh('beacon-mullion', mullionGeo, slateHoodMat, peakX + mx, peakY + 0.215, peakZ + mz, group, false);
+  // 등불 안쪽 따뜻한 심지 불꽃
+  const wickMat = new THREE.MeshBasicMaterial({
+    color: 0xfff8dc,
+    transparent: true,
+    opacity: initialLit ? 0.92 : 0,
+  });
+  resources.add(wickMat);
+  const wickFlame = addMesh(
+    'beacon-wick',
+    new THREE.SphereGeometry(0.056, 10, 8),
+    wickMat,
+    0,
+    0.21,
+    0,
+    beaconAssembly,
+    false
+  );
+  wickFlame.scale.set(1, 1.35, 1);
+  wickFlame.visible = initialLit;
+
+  const mullionGeo = new THREE.BoxGeometry(0.018, 0.255, 0.018);
+  for (const [mx, mz] of [[-0.098, -0.098], [0.098, -0.098], [-0.098, 0.098], [0.098, 0.098]]) {
+    addMesh('beacon-mullion', mullionGeo, slateHoodMat, mx, 0.218, mz, beaconAssembly, false);
   }
 
-  addMesh('beacon-roof', new THREE.ConeGeometry(0.19, 0.155, 8), slateHoodMat, peakX, peakY + 0.41, peakZ);
-  addMesh('beacon-snow-rim', new THREE.TorusGeometry(0.148, 0.018, 6, 12), snowMat, peakX, peakY + 0.358, peakZ, group, false).rotation.x = Math.PI / 2;
-  addMesh('beacon-finial', new THREE.SphereGeometry(0.034, 8, 6), brassMat, peakX, peakY + 0.5, peakZ, group, false);
+  addMesh('beacon-roof', new THREE.ConeGeometry(0.195, 0.158, 8), slateHoodMat, 0, 0.415, 0, beaconAssembly);
+  addMesh('beacon-snow-rim', new THREE.TorusGeometry(0.15, 0.018, 6, 12), snowMat, 0, 0.362, 0, beaconAssembly, false).rotation.x = Math.PI / 2;
+
+  // 완성 전망대 꼭대기에도 별 표식(3D 황금 별 장식) 연결
+  const finialStarMat = new THREE.MeshStandardMaterial({
+    color: initialLit ? 0xffe074 : 0xcfa968,
+    emissive: new THREE.Color(initialLit ? 0xff9b1f : 0x5c4116),
+    emissiveIntensity: initialLit ? 1.45 : 0.2,
+    roughness: 0.32,
+  });
+  resources.add(finialStarMat);
+  const finialStarGeo = new THREE.ExtrudeGeometry(createStarShape(THREE, 0.105, 0.048), {
+    depth: 0.032,
+    bevelEnabled: false,
+  });
+  finialStarGeo.translate(0, 0, -0.016);
+  const finialStar = addMesh('star-marker', finialStarGeo, finialStarMat, 0, 0.565, 0, beaconAssembly, false);
+  finialStar.rotation.y = 0.58;
+  const finialRimMat = new THREE.MeshBasicMaterial({ color: 0x7a4708, side: THREE.BackSide });
+  resources.add(finialRimMat);
+  const finialRim = addMesh('star-marker-rim', finialStarGeo, finialRimMat, 0, 0, 0, finialStar, false);
+  finialRim.scale.set(1.18, 1.18, 1.1);
 
   const haloMat = new THREE.MeshBasicMaterial({
-    color: 0xffc44d,
+    color: 0xffc652,
     transparent: true,
-    opacity: initialLit ? 0.48 : 0,
+    opacity: initialLit ? 0.52 : 0,
     depthWrite: false,
     side: THREE.DoubleSide,
   });
   resources.add(haloMat);
   const haloGlow = addMesh(
     'beacon-halo',
-    new THREE.SphereGeometry(0.25, 14, 10),
+    new THREE.SphereGeometry(0.28, 14, 10),
     haloMat,
-    peakX,
-    peakY + 0.215,
-    peakZ,
-    group,
+    0,
+    0.22,
+    0,
+    beaconAssembly,
     false
   );
   haloGlow.visible = initialLit;
 
-  const haloLight = new THREE.PointLight(0xffb347, initialLit ? 9.2 : 0, 3.4, 1.7);
-  haloLight.name = 'beacon-point-light';
-  haloLight.position.set(peakX, peakY + 0.25, peakZ);
-  group.add(haloLight);
-
-  // 포리가 등불을 켤 때 올라가는 작은 불씨와 점등 파동 (짧은 완성 연출용)
-  const kindlingMat = new THREE.MeshStandardMaterial({
-    color: 0xfff0b5,
-    emissive: 0xffa73d,
-    emissiveIntensity: 1.35,
-    roughness: 0.3,
+  const outerHaloMat = new THREE.MeshBasicMaterial({
+    color: 0xffdf85,
+    transparent: true,
+    opacity: initialLit ? 0.22 : 0,
+    depthWrite: false,
+    side: THREE.DoubleSide,
   });
-  resources.add(kindlingMat);
-  const kindlingOrb = addMesh(
-    'pori-kindling',
-    new THREE.SphereGeometry(0.068, 10, 8),
-    kindlingMat,
-    -0.26,
-    0.72,
-    baseD / 2 + 0.55,
-    group,
+  resources.add(outerHaloMat);
+  const outerHalo = addMesh(
+    'beacon-outer-halo',
+    new THREE.SphereGeometry(0.46, 14, 10),
+    outerHaloMat,
+    0,
+    0.22,
+    0,
+    beaconAssembly,
     false
   );
-  kindlingOrb.visible = false;
+  outerHalo.visible = initialLit;
+
+  const haloLight = new THREE.PointLight(0xffb13d, initialLit ? 10.5 : 0, 4.0, 1.6);
+  haloLight.name = 'beacon-point-light';
+  haloLight.position.set(0, 0.25, 0);
+  beaconAssembly.add(haloLight);
+
+  // 포리가 등불을 켤 때 올라가는 따뜻한 등불 불씨 + 꼬리 별빛 입자 + 점등 파동
+  const kindlingGroup = new THREE.Group();
+  kindlingGroup.name = 'pori-kindling';
+  kindlingGroup.visible = false;
+  group.add(kindlingGroup);
+
+  const kindlingMat = new THREE.MeshStandardMaterial({
+    color: 0xfff5c4,
+    emissive: 0xff961c,
+    emissiveIntensity: 2.2,
+    roughness: 0.25,
+  });
+  resources.add(kindlingMat);
+  addMesh('pori-kindling-core', new THREE.SphereGeometry(0.082, 10, 8), kindlingMat, 0, 0, 0, kindlingGroup, false);
+
+  const kindlingHaloMat = new THREE.MeshBasicMaterial({
+    color: 0xffcf5c,
+    transparent: true,
+    opacity: 0.58,
+    depthWrite: false,
+  });
+  resources.add(kindlingHaloMat);
+  addMesh('pori-kindling-halo', new THREE.SphereGeometry(0.16, 10, 8), kindlingHaloMat, 0, 0, 0, kindlingGroup, false);
+
+  const trailMotes = Array.from({ length: 3 }, (_, idx) => {
+    const moteMat = new THREE.MeshBasicMaterial({
+      color: 0xffe48f,
+      transparent: true,
+      opacity: 0.65 - idx * 0.16,
+      depthWrite: false,
+    });
+    resources.add(moteMat);
+    const mote = addMesh(
+      'pori-kindling-mote',
+      new THREE.SphereGeometry(0.042 - idx * 0.008, 8, 6),
+      moteMat,
+      0,
+      0,
+      0,
+      group,
+      false
+    );
+    mote.visible = false;
+    return mote;
+  });
 
   const pulseMat = new THREE.MeshBasicMaterial({
-    color: 0xffe9a6,
+    color: 0xffe596,
     transparent: true,
     opacity: 0,
     side: THREE.DoubleSide,
     depthWrite: false,
   });
   resources.add(pulseMat);
-  const pulseGeo = new THREE.RingGeometry(0.16, 0.24, 24);
+  const pulseGeo = new THREE.RingGeometry(0.18, 0.29, 28);
   const pulseRing = addMesh('ignition-ring', pulseGeo, pulseMat, peakX, peakY + 0.22, peakZ, group, false);
   pulseRing.rotation.x = -Math.PI / 2;
   pulseRing.visible = false;
 
   let lit = initialLit;
+  let warmth = initialLit ? 1 : 0;
+
+  function applyWarmth(level) {
+    warmth = Math.max(0, Math.min(1, level));
+    const active = warmth > 0.02;
+    lit = active;
+    beaconCore.name = active ? 'lit-beacon' : 'unlit-beacon';
+    beaconMat.color.setHex(active ? 0xffc64f : 0xd0dce0);
+    beaconMat.emissive.setHex(active ? 0xff8514 : 0x000000);
+    beaconMat.emissiveIntensity = 2.45 * warmth;
+
+    wickFlame.visible = active;
+    wickMat.opacity = 0.92 * warmth;
+
+    finialStarMat.color.setHex(active ? 0xffe074 : 0xcfa968);
+    finialStarMat.emissive.setHex(active ? 0xff9b1f : 0x5c4116);
+    finialStarMat.emissiveIntensity = 0.2 + 1.25 * warmth;
+
+    haloGlow.visible = active;
+    outerHalo.visible = active;
+    haloMat.opacity = 0.52 * warmth;
+    outerHaloMat.opacity = 0.22 * warmth;
+    haloLight.intensity = 10.5 * warmth;
+
+    groundGlow.visible = active;
+    groundGlowMat.opacity = 0.24 * warmth;
+    deckGlow.visible = active;
+    deckGlowMat.opacity = 0.22 * warmth;
+    timberDeckMat.emissiveIntensity = 0.12 * warmth;
+
+    for (const entry of warmBlockEntries) {
+      entry.mat.emissiveIntensity = entry.warmWeight * warmth;
+    }
+    for (const colEntry of columnStudMaterials) {
+      colEntry.capMat.emissiveIntensity = 0.22 * warmth;
+      colEntry.studMat.color.setHex(active ? 0xffd778 : 0xb89c6f);
+      colEntry.studMat.emissive.setHex(active ? 0xff9421 : 0x000000);
+      colEntry.studMat.emissiveIntensity = 1.55 * warmth;
+    }
+  }
+
+  function resetSettlePositions() {
+    for (const item of animatedBlocks) {
+      item.mesh.position.y = item.baseY;
+    }
+    beaconAssembly.position.y = peakY;
+  }
 
   function setLit(on) {
     if (disposed) return false;
-    lit = Boolean(on);
-    beaconCore.name = lit ? 'lit-beacon' : 'unlit-beacon';
-    beaconMat.color.setHex(lit ? 0xffc857 : 0xd0dce0);
-    beaconMat.emissive.setHex(lit ? 0xff8c1a : 0x000000);
-    beaconMat.emissiveIntensity = lit ? 2.2 : 0;
-    haloGlow.visible = lit;
-    haloMat.opacity = lit ? 0.48 : 0;
-    haloLight.intensity = lit ? 9.2 : 0;
+    applyWarmth(on ? 1 : 0);
     return lit;
   }
 
   const localScratch = new THREE.Vector3();
+  function arcPoint(startX, startY, startZ, u, out) {
+    const s = u * u * (3 - 2 * u);
+    out.set(
+      startX + (peakX - startX) * s,
+      startY + (peakY + 0.22 - startY) * s + Math.sin(s * Math.PI) * 0.42,
+      startZ + (peakZ - startZ) * s
+    );
+    return out;
+  }
+
+  const moteScratch = new THREE.Vector3();
   function updateCeremony(progress, poriWorldPos, reduced = false) {
     if (disposed) return;
     if (reduced || progress >= 1) {
-      kindlingOrb.visible = false;
+      kindlingGroup.visible = false;
+      for (const m of trailMotes) m.visible = false;
       pulseRing.visible = false;
-      if (!lit) setLit(true);
+      resetSettlePositions();
+      applyWarmth(1);
       return;
     }
-    if (progress < 0.72) {
-      // 포리 손 위치에서 등불 자리로 불씨가 호를 그리며 올라감
+
+    // 1단계(0.00~0.34): 학생이 쌓은 3×3 탑 블록이 1층→2층→3층 순서로 부드럽게 안착
+    if (progress < 0.36) {
+      for (const item of animatedBlocks) {
+        const delay = item.level * 0.065 + (item.row + item.col) * 0.015;
+        const localT = Math.max(0, Math.min(1, (progress - delay) / 0.2));
+        const ease = 1 - Math.pow(1 - localT, 3);
+        item.mesh.position.y = item.baseY + (1 - ease) * 0.16;
+      }
+      const beaconT = Math.max(0, Math.min(1, (progress - 0.16) / 0.2));
+      beaconAssembly.position.y = peakY + (1 - Math.pow(1 - beaconT, 3)) * 0.18;
+    } else {
+      resetSettlePositions();
+    }
+
+    // 2단계(0.24~0.64): 포리의 따뜻한 불씨가 탑 모양 위로 호를 그리며 등불 자리로 상승
+    if (progress >= 0.22 && progress < 0.64) {
       group.updateMatrixWorld(true);
       localScratch.copy(poriWorldPos);
       group.worldToLocal(localScratch);
-      const startX = localScratch.x + 0.08;
-      const startY = Math.max(0.58, localScratch.y + 0.62);
-      const startZ = localScratch.z - 0.12;
-      const raise = Math.max(0, (progress - 0.36) / 0.36);
-      const smooth = raise * raise * (3 - 2 * raise);
-      kindlingOrb.visible = true;
-      kindlingOrb.position.set(
-        startX + (peakX - startX) * smooth,
-        startY + (peakY + 0.215 - startY) * smooth + Math.sin(smooth * Math.PI) * 0.34,
-        startZ + (peakZ - startZ) * smooth
-      );
-      kindlingOrb.scale.setScalar(0.85 + 0.25 * Math.sin(progress * Math.PI * 6));
+      const startX = localScratch.x + 0.06;
+      const startY = Math.max(0.62, localScratch.y + 0.66);
+      const startZ = localScratch.z - 0.1;
+      const u = Math.max(0, Math.min(1, (progress - 0.26) / 0.38));
+
+      arcPoint(startX, startY, startZ, u, moteScratch);
+      kindlingGroup.visible = true;
+      kindlingGroup.position.copy(moteScratch);
+      kindlingGroup.scale.setScalar(0.92 + 0.18 * Math.sin(progress * Math.PI * 8));
+
+      trailMotes.forEach((mote, idx) => {
+        const lag = Math.max(0, u - (idx + 1) * 0.09);
+        if (u > 0.05) {
+          arcPoint(startX, startY, startZ, lag, moteScratch);
+          mote.visible = true;
+          mote.position.copy(moteScratch);
+        } else {
+          mote.visible = false;
+        }
+      });
       pulseRing.visible = false;
     } else {
-      kindlingOrb.visible = false;
-      if (!lit) setLit(true);
-      const wave = Math.min(1, (progress - 0.72) / 0.28);
-      pulseRing.visible = wave < 1;
-      pulseRing.scale.setScalar(1 + wave * 2.4);
-      pulseMat.opacity = (1 - wave) * 0.72;
+      kindlingGroup.visible = false;
+      for (const m of trailMotes) m.visible = false;
+    }
+
+    // 3단계(0.60~1.00): 등불 심지부터 탑 블록 전체·마루·잔디로 금빛 온기가 부드럽게 확산
+    if (progress >= 0.6) {
+      const warmCurve = Math.min(1, (progress - 0.6) / 0.28);
+      const smoothWarm = warmCurve * warmCurve * (3 - 2 * warmCurve);
+      applyWarmth(Math.max(0.15, smoothWarm));
+
+      const wave = Math.min(1, (progress - 0.62) / 0.36);
+      pulseRing.visible = wave > 0 && wave < 1;
+      pulseRing.scale.setScalar(1 + wave * 2.8);
+      pulseMat.opacity = (1 - wave) * 0.78;
+    }
+  }
+
+  // 다른 유효 3×3 해법으로 고쳐 쌓았을 때 중복 점등 없이 블록 안착만 짧게 표현
+  function updateReshapeSettle(progress, reduced = false) {
+    if (disposed || reduced || progress >= 1) {
+      resetSettlePositions();
+      applyWarmth(1);
+      return;
+    }
+    for (const item of animatedBlocks) {
+      const delay = item.level * 0.08;
+      const localT = Math.max(0, Math.min(1, (progress - delay) / 0.45));
+      const ease = 1 - Math.pow(1 - localT, 3);
+      item.mesh.position.y = item.baseY + (1 - ease) * 0.12;
     }
   }
 
   function tick(time, reduced = false) {
     if (disposed || !lit) return;
     if (reduced) {
-      haloLight.intensity = 9.2;
-      haloMat.opacity = 0.48;
+      haloLight.intensity = 10.5 * warmth;
+      haloMat.opacity = 0.52 * warmth;
+      outerHaloMat.opacity = 0.22 * warmth;
       haloGlow.scale.setScalar(1);
+      outerHalo.scale.setScalar(1);
+      finialStar.rotation.y = 0.58;
       return;
     }
-    const breath = Math.sin(time * 2.6);
-    haloLight.intensity = 9.2 + breath * 0.6;
-    haloMat.opacity = 0.46 + breath * 0.05;
+    const breath = Math.sin(time * 2.5);
+    haloLight.intensity = (10.5 + breath * 0.75) * warmth;
+    haloMat.opacity = (0.5 + breath * 0.05) * warmth;
+    outerHaloMat.opacity = (0.21 + breath * 0.035) * warmth;
     haloGlow.scale.setScalar(1 + breath * 0.045);
+    outerHalo.scale.setScalar(1 + breath * 0.06);
+    groundGlowMat.opacity = (0.23 + breath * 0.025) * warmth;
+    finialStar.rotation.y = 0.58 + Math.sin(time * 1.4) * 0.14;
   }
 
   function beaconWorldPosition(target = new THREE.Vector3()) {
     group.updateMatrixWorld(true);
     return beaconCore.getWorldPosition(target);
+  }
+
+  function starWorldPosition(target = new THREE.Vector3()) {
+    group.updateMatrixWorld(true);
+    return finialStar.getWorldPosition(target);
   }
 
   function stepWorldPosition(target = new THREE.Vector3()) {
@@ -488,7 +756,6 @@ export function createObservatoryDisplay(THREE, result, options = {}) {
         const b = lane[i];
         const vx = b.x - a.x;
         const vz = b.z - a.z;
-        const lenSq = vx * vx + vz * vz || 1;
         for (let s = 0; s <= 16; s++) {
           const t = s / 16;
           const px = a.x + vx * t;
@@ -497,7 +764,6 @@ export function createObservatoryDisplay(THREE, result, options = {}) {
           const oz = Math.max(0, Math.abs(pz - cz) - halfD);
           min = Math.min(min, Math.hypot(ox, oz));
         }
-        void lenSq;
       }
     }
     return min;
@@ -518,10 +784,13 @@ export function createObservatoryDisplay(THREE, result, options = {}) {
     columnHeights: [heights.slice(0, 3), heights.slice(3, 6), heights.slice(6, 9)],
     baseStoneCount: 24,
     isLit: () => lit,
+    getWarmth: () => warmth,
     setLit,
     updateCeremony,
+    updateReshapeSettle,
     tick,
     beaconWorldPosition,
+    starWorldPosition,
     stepWorldPosition,
     pointLightCount,
     containsPoint,

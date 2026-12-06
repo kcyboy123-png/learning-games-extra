@@ -16,7 +16,7 @@ function size(){
  gl.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();draw();
 }
 // Starts a fresh stage inside `host`. pick(part,localPoint,object) fires on a tap; drag(dx,dy) replaces turning.
-export function view(host,{pick,drag,camera=[0,1.3,6.4],turn=true,fov=30}={}){
+export function view(host,{pick,drag,onTurn,camera=[0,1.3,6.4],turn=true,fov=30}={}){
  if(!gl){
   canvas=document.createElement('canvas');canvas.className='solid-canvas';
   gl=new T.WebGLRenderer({canvas,antialias:true,alpha:true});gl.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
@@ -30,7 +30,7 @@ export function view(host,{pick,drag,camera=[0,1.3,6.4],turn=true,fov=30}={}){
    if(Math.hypot(e.clientX-press.x,e.clientY-press.y)>8)press.moved=true;
    if(!press.moved)return;
    if(current.drag)current.drag(dx,dy);
-   else if(current.turn){spin.rotation.y+=dx*.012;spin.rotation.x=Math.max(-1.5,Math.min(1.5,spin.rotation.x+dy*.012));}
+   else if(current.turn){spin.rotation.y+=dx*.012;spin.rotation.x=Math.max(-1.5,Math.min(1.5,spin.rotation.x+dy*.012));current.onTurn?.(spin.rotation.x);}
    draw();
   });
   const end=e=>{
@@ -44,7 +44,7 @@ export function view(host,{pick,drag,camera=[0,1.3,6.4],turn=true,fov=30}={}){
   observer=new ResizeObserver(size);
  }
  if(spin){stage.remove(spin);spin.traverse(o=>{o.geometry?.dispose();});}
- spin=new T.Group();stage.add(spin);current={pick,drag,turn};
+ spin=new T.Group();stage.add(spin);current={pick,drag,turn,onTurn};
  cam.fov=fov;cam.position.set(...camera);cam.lookAt(0,0,0);
  observer.disconnect();host.append(canvas);observer.observe(host);size();
  return spin;

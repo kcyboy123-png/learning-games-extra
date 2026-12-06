@@ -38,28 +38,87 @@ function bed(def){
 
 export function buildYard(world,at){
  const root=new T.Group();root.name='보리의 울타리 정원';root.position.set(at.x,.1,at.z);world.scene.add(root);
+ // One low sample panel (same rail brown and post tan as the workbench piece) until the first bed is built.
+ const sample=new T.Group();sample.position.set(-1.7,0,.5);sample.scale.setScalar(1.5);root.add(sample);
+ {const rail=mat('#a37444'),post=mat('#e8b875');
+  for(const x of [-.36,.36]){const p=new T.Mesh(new T.BoxGeometry(.09,.3,.09),post);p.position.set(x,.15,0);p.castShadow=true;sample.add(p);}
+  for(const y of [.12,.23]){const r=new T.Mesh(new T.BoxGeometry(.72,.055,.045),rail);r.position.set(0,y,0);r.castShadow=true;sample.add(r);}}
  const label=sign('보리의 울타리 정원');label.position.set(.3,0,.3);root.add(label);
+ const finishedSign=sign('내가 만든 울타리');finishedSign.name='spring-finished-plaque';finishedSign.position.set(.64,0,-.35);finishedSign.visible=false;root.add(finishedSign);
  // Garden boundary: a low line of flat stones; hydrangeas and a bench sit outside it so the beds stay the centre.
  const stone=new T.BoxGeometry(.16,.04,.11),grey=mat('#c9c2b0'),edge=[[-3.55,-2.45],[-.35,-2.45],[-.35,1.15],[-3.55,1.15]];
- edge.forEach((a,i)=>{const b=edge[(i+1)%4],n=Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])/.24);for(let k=0;k<n;k++){const st=new T.Mesh(stone,grey);st.position.set(a[0]+(b[0]-a[0])*(k+.5)/n,.05,a[1]+(b[1]-a[1])*(k+.5)/n);st.rotation.y=Math.atan2(b[1]-a[1],b[0]-a[0])+(k%3-1)*.12;st.receiveShadow=true;root.add(st);}});
+ const sides=edge.map((a,i)=>{
+  const b=edge[(i+1)%edge.length],dx=b[0]-a[0],dz=b[1]-a[1];
+  return {a,dx,dz,count:Math.round(Math.hypot(dx,dz)/.24)};
+ });
+ const border=new T.InstancedMesh(stone,grey,sides.reduce((sum,side)=>sum+side.count,0));
+ border.name='garden-stone-border';border.receiveShadow=true;
+ const stonePose=new T.Object3D();
+ let stoneIndex=0;
+ for(const {a,dx,dz,count} of sides){
+  for(let k=0;k<count;k++){
+   const t=(k+.5)/count;
+   stonePose.position.set(a[0]+dx*t,.05,a[1]+dz*t);
+   stonePose.rotation.y=Math.atan2(dz,dx)+(k%3-1)*.12;
+   stonePose.updateMatrix();
+   border.setMatrixAt(stoneIndex++,stonePose.matrix);
+  }
+ }
+ root.add(border);
  for(const [x,z,c,sz] of [[-3.25,-2.8,'#8fb3e8',1],[-2.45,-2.85,'#b9a2e0',.85],[-1.65,-2.8,'#8fb3e8',.95],[-3.1,1.55,'#c9a7e3',.9],[-2.2,1.6,'#8fb3e8',1]])root.add(hydrangea(x,z,c,sz));
  root.add(bench(-.95,-2.85,0));
  const groups=new Map(),m=new T.Matrix4(),q=new T.Quaternion(),v=new T.Vector3(),s=new T.Vector3();
  let grow=1,start=0,current=[];
+ const looseLeaves=new Map();
+ const leafShape=new T.Shape();
+ leafShape.moveTo(0,-.09);
+ leafShape.bezierCurveTo(-.10,-.04,-.07,.066,.015,.11);
+ leafShape.bezierCurveTo(.055,.085,.12,-.015,0,-.09);
+ const leafGeo=new T.ShapeGeometry(leafShape);
+ const leafMats=['#dc823d','#edb654','#ab502d'].map(color=>new T.MeshLambertMaterial({color,side:T.DoubleSide}));
+ function leafPile(id,x,z){
+  let pile=looseLeaves.get(id);
+  if(!pile){
+   pile=new T.Group();pile.name='돌보기 낙엽 '+id;
+   for(let i=0;i<3;i++){
+    const leaf=new T.Mesh(leafGeo,leafMats[i]);
+    leaf.rotation.set(-Math.PI/2,0,.7+i*1.7);
+    leaf.position.set((i-1)*.16,.012*i,Math.sin(i*2)*.077);
+    leaf.scale.setScalar(i===1?1.2:.9);
+    pile.add(leaf);
+   }
+   looseLeaves.set(id,pile);root.add(pile);
+  }
+  pile.position.set(x,.13,z);
+  pile.visible=true;
+  return pile;
+ }
  function bloom(){
   for(const [,g] of groups){const {spots,stem,head}=g.userData;spots.forEach(([x,y],i)=>{
    const k=Math.max(.001,grow*(.85+((i*37)%7)/20));v.set(x*K,.07,y*K);s.setScalar(k);m.compose(v,q,s);stem.setMatrixAt(i,m);v.y+=.12*k;m.compose(v,q,s);head.setMatrixAt(i,m);});
    stem.instanceMatrix.needsUpdate=head.instanceMatrix.needsUpdate=true;g.userData.light.userData.set(true,.35+.5*Math.sin(Math.min(1,grow)*Math.PI));}
  }
  function sync(work){
+  finishedSign.visible=!!work[5];label.visible=!finishedSign.visible;
   current=beds(work);const keep=new Set(current.map(d=>d.id+JSON.stringify(d.pts)));
   for(const [key,g] of groups)if(!keep.has(key)){root.remove(g);groups.delete(key);}
   for(const d of current){const key=d.id+JSON.stringify(d.pts);if(groups.has(key))continue;const g=bed(d);g.position.set(SPOT[d.id][0],0,SPOT[d.id][1]);root.add(g);groups.set(key,g);}
  }
  function tick(now){grow=Math.min(1,(now-start)/2000);grow=1-Math.pow(1-grow,3);bloom();if(grow<1)requestAnimationFrame(tick);}
  return {
-  update(work,animate){sync(work);if(animate){start=performance.now();grow=0;requestAnimationFrame(tick);}else{grow=1;bloom();}},
+  update(work,animate){sample.visible=!work[0];sync(work);if(animate){start=performance.now();grow=0;requestAnimationFrame(tick);}else{grow=1;bloom();}},
   reveal(){start=performance.now();grow=0;requestAnimationFrame(tick);},
+  careSites(){
+   return [['rect','울타리 화단'],['para','평행사변형 화단'],['trap','사다리꼴 화단']].map(([id,label])=>{
+    const [x,z]=SPOT[id];
+    const {pts}=current.find(bed=>bed.id===id);
+    const edgeX=pts.reduce((sum,[px])=>sum+px*K/pts.length,x);
+    const edgeZ=z+Math.max(...pts.map(([,pz])=>pz))*K+.14;
+    leafPile(id,edgeX,edgeZ);
+    return {id,label,point:root.localToWorld(new T.Vector3(edgeX,.48,edgeZ))};
+   });
+  },
+  showCare(checked){for(const [id,pile] of looseLeaves)pile.visible=!checked.has(id);},
   root,
   // Reward camera: centred on the beds inside the stone edge.
   focus:{x:root.position.x-1.75,z:root.position.z-.55,zoom:2.4,portraitZoom:2.7}

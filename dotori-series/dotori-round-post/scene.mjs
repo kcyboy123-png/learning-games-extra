@@ -7,6 +7,7 @@ import {groundVector,inputVector,stickVector,PLAYER_SPEED} from './village/move.
 import {World} from './village/world.mjs?v=tablet-performance-20261202';
 import {postGarden} from './post-garden.mjs?v=forest-momo-20261119';
 import {deliveryGarden} from './delivery-garden.mjs?v=optimization-20-20261118';
+import {pathLanterns} from './dock-lights.mjs?v=evening-path-20261207';
 import * as T from './lib/three.module.min.js';
 import {developedVillage} from './village/qa-developed.mjs';
 import {enableCozy,canBuild} from './village/core.mjs';
@@ -122,6 +123,18 @@ export function createScene(canvas,onArrive){
  const deliveryProps=deliveryGarden(DOCKS);world.scene.add(deliveryProps);
  const dock=new T.Group();world.scene.add(dock);const h=toWorld(...STOPS.H);
  const boards=new T.InstancedMesh(new T.BoxGeometry(2.1,.12,.3),new T.MeshStandardMaterial({color:'#a8875c'}),8),boardMatrix=new T.Matrix4();for(let i=0;i<8;i++)boards.setMatrixAt(i,boardMatrix.makeTranslation(h.x,.15,h.z+i*.32));dock.add(boards);
+ const villageLight=([gx,gy,dx,dz])=>{const q=toWorld(gx,gy);return [q.x+dx,.15,q.z+dz];};
+ const villageLanterns=pathLanterns([
+  ...[[7,12,-.95,.25],[9,11,-.64,.9],[10,11,.55,.64],[12,11,-.55,.63],[13,14,.66,-.52],[12,16,-.86,.78]].map(villageLight),
+  [cart.position.x-.38,.83,cart.position.z+.12,.64]
+ ]);
+ const islandLanterns=pathLanterns([
+  [9.88,.27,14.65],[9.71,.30,13.34,.82],[11.56,1.3,11.52,.82],
+  [DOCKS.B.x-.76,DOCKS.B.y,DOCKS.B.z-.34],
+  [DOCKS.C.x-.65,DOCKS.C.y,DOCKS.C.z-.56],
+  [3.1,2.98,7.81,.82],[-1.35,2.73,7.75,.82]
+ ]);
+ dock.add(villageLanterns);deliveryProps.add(islandLanterns);
 
  let greeting=null,clickAt=0,entrance=null;
  function finishEntrance(skipped=false){if(!entrance)return;const done=entrance.done;entrance=null;world.angle=.58;follow();world.zoom=world.targetZoom;document.body.classList.remove('postal-entering');document.getElementById('skipPostalEntrance')?.remove();world.frame(0,clock,reduced);done?.(skipped);}

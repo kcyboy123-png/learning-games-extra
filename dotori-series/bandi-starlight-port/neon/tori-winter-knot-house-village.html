@@ -903,6 +903,28 @@
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
     animation: popIn 0.3s ease-out;
   }
+  .intro-card.knot-welcome {
+    max-width: 490px;
+    padding: 14px clamp(12px, 3vw, 24px);
+    background: linear-gradient(145deg, #fff7df, #e9d3ac);
+    border-color: #ebc87e;
+    box-shadow: 0 6px 0 #221e2d, 0 16px 32px #0a122d80;
+  }
+  .knot-welcome .intro-title { color: #413221; }
+  .knot-welcome .intro-desc { color: #604a36; margin-bottom: 10px; }
+  .knot-welcome .btn-primary { min-height: 48px; }
+  .knot-request-art {
+    display: block;
+    width: min(100%, 420px, 57vh);
+    height: auto;
+    margin: 4px auto 10px;
+    border-radius: 12px;
+  }
+  .measure-sample .cut-target circle { transition: fill .12s, stroke .12s; }
+  .measure-sample .cut-target:hover circle { fill: #ffeed0; stroke: #633f24; }
+  @media (prefers-reduced-motion: reduce) {
+    .measure-sample .cut-target circle { transition: none; }
+  }
 
   .intro-title {
     margin: 0 0 6px;
@@ -918,24 +940,6 @@
     color: #eff4fc;
     font-weight: 700;
     line-height: 1.45;
-  }
-
-  .intro-steps {
-    display: flex;
-    justify-content: center;
-    gap: 8px;
-    flex-wrap: wrap;
-    margin-bottom: 16px;
-  }
-
-  .intro-chip {
-    padding: 6px 12px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.1);
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    font-size: 13px;
-    font-weight: 700;
-    color: #dbe7fa;
   }
 
   .summary-list {
@@ -1031,6 +1035,9 @@
     .app-shell { gap: 10px; padding: 12px 16px; }
     .stage-card.workbench { padding: 16px; }
     .mat-inner { padding: 18px; }
+    .stage-card.measure-sample, .measure-sample .mat-inner { padding-inline: 6px; }
+    #m1Svg .cut-target circle { stroke-width: 3; }
+    #m1Svg .cut-hit { x: var(--touch-x); width: 64px; }
     .control-dock { padding: 14px 16px; }
     .condition-chips { display: flex; }
   }
@@ -1040,7 +1047,19 @@
     .app-shell { height: auto; min-height: 100dvh; }
     .stage-card { min-height: 290px; }
   }
+  .stage-card.measure-sample {
+    flex: 0 0 auto;
+    min-height: 0;
+    padding-block: 7px;
+  }
+  .measure-sample .mat-inner {padding-block:8px}
+  .measure-sample #m1Svg {height:auto;max-height:345px;aspect-ratio:852/285}
+  @media (orientation:portrait) {
+    .measure-sample .mat-inner {padding-inline:6px}
+    .measure-sample #m1Svg {max-height:none}
+  }
 </style>
+<link rel="stylesheet" href="../harbor-workbench.css">
 </head>
 <body>
 
@@ -1653,15 +1672,12 @@
       <g id="scissorsHandle" tabindex="0" role="button" aria-label="가위. 좌우 키로 옮기고 Enter로 잘라요" transform="translate(${x}, ${y})" style="cursor: grab;">
         <style>.scissors-focus-ring{opacity:0;pointer-events:none}#scissorsHandle:focus-visible .scissors-focus-ring{opacity:1}</style>
         <circle class="scissors-focus-ring" aria-hidden="true" cx="0" cy="-16" r="31" fill="none" stroke="#241c17" stroke-width="3" stroke-dasharray="6 4"/>
-        <circle cx="0" cy="-16" r="26" fill="${active ? '#ffe394' : '#fff7e2'}" stroke="#c9443a" stroke-width="3"/>
-        <!-- Blades pointing down toward the cord -->
-        <path d="M-7,-6 L0,16 L7,-6" fill="none" stroke="#475569" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
-        <circle cx="0" cy="-5" r="2.5" fill="#1e293b"/>
-        <!-- Handles -->
-        <circle cx="-9" cy="-22" r="7" fill="none" stroke="#c9443a" stroke-width="3.2"/>
-        <circle cx="9" cy="-22" r="7" fill="none" stroke="#c9443a" stroke-width="3.2"/>
-        <line x1="-5" y1="-15" x2="0" y2="-5" stroke="#c9443a" stroke-width="3"/>
-        <line x1="5" y1="-15" x2="0" y2="-5" stroke="#c9443a" stroke-width="3"/>
+        <circle cx="0" cy="-16" r="26" fill="${active ? '#ffe394' : '#fff7e2'}" stroke="#346b60" stroke-width="3"/>
+        <path d="M-7,-11 Q1,-1 8,10 Q10,17 4,14 L-3,4 Z M7,-11 Q-1,-1 -8,10 Q-10,17 -4,14 L3,4 Z"
+          fill="#c6ced4" stroke="#4c555a" stroke-width="1.8" stroke-linejoin="round"/>
+        <circle cx="0" cy="-3" r="2.5" fill="#796344"/>
+        <circle cx="-9" cy="-22" r="7" fill="#e8eede" stroke="#326e63" stroke-width="4.5"/>
+        <circle cx="9" cy="-22" r="7" fill="#e8eede" stroke="#326e63" stroke-width="4.5"/>
       </g>
     `;
   }
@@ -1674,6 +1690,7 @@
     const unitPx = rulerW / 8; // 95px per 1/8 m, 190px per 1/4 m
     const cordY = 148;
     const rulerY = 202;
+    const cordHalf = interactive ? 18 : 14;
 
     const segs = getSegments(6, state.m1Cuts); // cord is 3/4 m = 6 eighths
 
@@ -1685,15 +1702,15 @@
       const x2 = padL + seg.end * unitPx - (idx === segs.length - 1 ? 0 : gap);
       const w = Math.max(12, x2 - x1);
       const isGood = seg.len === 2; // 2 eighths = 1/4 m
-      const strokeCol = (state.m1Cuts.length > 0 && !isGood) ? '#d97706' : '#c9443a';
-      const darkCol = (state.m1Cuts.length > 0 && !isGood) ? '#92400e' : '#8d241c';
+      const strokeCol = (state.m1Cuts.length > 0 && isGood) ? '#be702b' : '#dc8d36';
+      const darkCol = '#88491d';
       const midX = (x1 + x2) / 2;
       const f = formatEighthsForM1(seg.len);
 
       cordMarkup += `
         <g class="cord-piece" data-piece-start="${seg.start}" data-piece-end="${seg.end}">
-          <rect x="${x1}" y="${cordY - 14}" width="${w}" height="28" rx="14" fill="${strokeCol}" stroke="${darkCol}" stroke-width="3"/>
-          <line x1="${x1 + 10}" y1="${cordY}" x2="${x2 - 10}" y2="${cordY}" stroke="#ffd7cf" stroke-width="3" stroke-dasharray="10 8" stroke-linecap="round" opacity="0.72"/>
+          <rect x="${x1}" y="${cordY - cordHalf}" width="${w}" height="${cordHalf * 2}" rx="${cordHalf}" fill="${strokeCol}" stroke="${darkCol}" stroke-width="3"/>
+          <rect x="${x1 + 3}" y="${cordY - cordHalf + 3}" width="${w - 6}" height="${cordHalf * 2 - 6}" rx="${cordHalf - 3}" fill="url(#m1CordBraid)" pointer-events="none"/>
           ${(state.m1Cuts.length > 0 || showPiecesResult) ? `
             <g transform="translate(${midX}, ${cordY - 36})">
               <rect x="-34" y="-20" width="68" height="36" rx="10" fill="${isGood ? '#e7f6ee' : '#fff2e6'}" stroke="${isGood ? '#1f8a5b' : '#c45b18'}" stroke-width="2"/>
@@ -1730,14 +1747,14 @@
         const isCut = state.m1Cuts.includes(i);
         ticksMarkup += `
           <g class="cut-target" data-tick="${i}" style="cursor:pointer;">
-            <line x1="${tx}" y1="${cordY - 22}" x2="${tx}" y2="${rulerY}" stroke="${isCut ? '#1f8a5b' : (isQuarter ? 'rgba(201,68,58,0.45)' : 'rgba(130,110,90,0.25)')}" stroke-width="${isCut ? 3 : 2}" stroke-dasharray="${isCut ? '0' : '5 5'}"/>
+            <line x1="${tx}" y1="${cordY - 22}" x2="${tx}" y2="${rulerY}" stroke="${isCut ? '#1f8a5b' : '#9c795b'}" stroke-width="${isCut ? 3 : 2}" stroke-dasharray="${isCut ? '0' : '5 5'}"/>
             ${!isCut ? `
-              <circle cx="${tx}" cy="${cordY + 28}" r="${isQuarter ? 9 : 6}" fill="${isQuarter ? '#fff7e2' : '#f4ebdc'}" stroke="${isQuarter ? '#c9443a' : '#a8947b'}" stroke-width="2"/>
+              <circle cx="${tx}" cy="${cordY + 28}" r="10" fill="#fff7e2" stroke="#6e4937" stroke-width="2.5"/>
             ` : `
               <circle cx="${tx}" cy="${cordY}" r="7" fill="#1f8a5b" stroke="#ffffff" stroke-width="2"/>
               <path data-cut-mark="${i}" pointer-events="none" d="M${tx-6} ${cordY-13}l6 8 6-8z M${tx-6} ${cordY+13}l6-8 6 8z" fill="#fff8e7" stroke="#33271e" stroke-width="2" stroke-linejoin="round"/>
             `}
-            <rect x="${tx - 24}" y="${cordY - 34}" width="48" height="90" fill="transparent"/>
+            <rect class="cut-hit" style="--touch-x:${tx - 32}px" x="${tx - 24}" y="${cordY - 34}" width="48" height="90" fill="transparent"/>
           </g>
         `;
       }
@@ -1755,11 +1772,11 @@
       <text x="${(padL + endX)/2 + 34}" y="77" font-size="14" font-weight="800" fill="#c9443a">m</text>
     `;
 
-    // Sample 1/4 m reference knot strip on brief
-    const sampleStrip = !interactive && !showPiecesResult ? `
-      <g transform="translate(${padL}, 280)">
+    // Keep the sample available while cutting, without aligning it to a cut mark.
+    const sampleStrip = !showPiecesResult ? `
+      <g transform="translate(${padL}, ${interactive ? 289 : 280})">
         <rect x="0" y="-12" width="${2 * unitPx}" height="24" rx="12" fill="#e69f2c" stroke="#99610b" stroke-width="2.5"/>
-        <text x="${2 * unitPx + 14}" y="5" font-size="15" font-weight="800" fill="#5f4222">← 한 벌에 필요한 끈: 1/4 m</text>
+        <text x="${2 * unitPx + 14}" y="5" font-size="18" font-weight="800" fill="#5f4222">견본 · 한 벌 1/4 m</text>
       </g>
     ` : '';
 
@@ -1777,10 +1794,20 @@
     ` : '';
 
     return `
-      <svg class="cord-svg" id="m1Svg" viewBox="0 0 900 325" data-padl="${padL}" data-unit="${unitPx}" data-maxtick="5" data-mission="1" role="group" aria-label="4분의 3미터 끈 자르기 작업대">
+      <svg class="cord-svg" id="m1Svg" viewBox="${interactive ? '24 28 852 285' : '0 0 900 325'}" data-padl="${padL}" data-unit="${unitPx}" data-maxtick="5" data-mission="1" role="group" aria-label="4분의 3미터 끈 자르기 작업대">
+        <defs><pattern id="m1CordBraid" width="11.5" height="22" patternUnits="userSpaceOnUse">
+          <path d="M0 0l11.5 9L0 18m0 4 11.5-9" fill="none" stroke="#ffe2a6" stroke-width="1.5" opacity=".46"/>
+          <path d="M-6 0l11.5 9L-6 18m11.5 4 11.5-9" fill="none" stroke="#74411c" stroke-width="1.2" opacity=".3"/>
+        </pattern>
+        <linearGradient id="m1RulerWood" x2="0" y2="1">
+          <stop stop-color="#fff2d3"/><stop offset=".3" stop-color="#f4deae"/>
+          <stop offset=".85" stop-color="#e2bd85"/><stop offset="1" stop-color="#cc9f66"/>
+        </linearGradient></defs>
         ${!interactive ? totalBracket : ''}
         <!-- Wooden Ruler Body -->
-        <rect x="${padL - 12}" y="${rulerY}" width="${rulerW + 24}" height="68" rx="10" fill="#f3e1be" stroke="#bfa06f" stroke-width="2.5"/>
+        <rect x="${padL - 12}" y="${rulerY + 5}" width="${rulerW + 24}" height="${interactive ? 72 : 68}" rx="10" fill="#9c6943" opacity=".54" pointer-events="none"/>
+        <rect x="${padL - 12}" y="${rulerY}" width="${rulerW + 24}" height="${interactive ? 72 : 68}" rx="10" fill="url(#m1RulerWood)" stroke="#a98152" stroke-width="2.5"/>
+        <path d="M${padL} ${rulerY+62} h${rulerW}" stroke="#9e764b" opacity=".48" pointer-events="none"/>
         ${ticksMarkup}
         ${cordMarkup}
         ${sampleStrip}
@@ -2044,7 +2071,18 @@
       const baseY = mission === 1 ? 100 : 84;
       const scissorsLabel = handle.getAttribute('aria-label');
 
+      function resetPreview() {
+        currentTick = 0;
+        handle.setAttribute('aria-label',scissorsLabel);
+        handle.setAttribute('transform',`translate(${padL}, ${baseY})`);
+        guideGroup?.setAttribute('opacity','0');
+      }
+
       function clientToSvgX(clientX) {
+        if (mission === 1) {
+          const matrix = svgEl.getScreenCTM();
+          return (clientX - matrix.e) / matrix.a;
+        }
         const rect = svgEl.getBoundingClientRect();
         const vb = svgEl.viewBox.baseVal;
         return ((clientX - rect.left) / rect.width) * vb.width;
@@ -2077,10 +2115,7 @@
         if (dragging || !['ArrowLeft','ArrowRight','Enter','Escape'].includes(event.key)) return;
         event.preventDefault();
         if (event.key==='Escape') {
-          currentTick = 0;
-          handle.setAttribute('aria-label',scissorsLabel);
-          handle.setAttribute('transform',`translate(${padL}, ${baseY})`);
-          guideGroup?.setAttribute('opacity','0');
+          resetPreview();
         } else if (event.key==='Enter') {
           if (event.repeat || !currentTick) return;
           toggleOrAddCut(currentTick);
@@ -2125,7 +2160,8 @@
       handle.addEventListener('pointerup', endDrag);
       handle.addEventListener('pointercancel', () => {
         dragging = false;
-        if (guideGroup) guideGroup.setAttribute('opacity', '0');
+        handle.style.cursor = 'grab';
+        resetPreview();
       });
     }
 
@@ -2306,23 +2342,25 @@
       stageCard.className = 'stage-card harbor';
 
       const hasResume = Boolean(savedStepForResume);
+      const resumeMessage = savedStepForResume === 'm1_cut' || savedStepForResume === 'm2_cut'
+        ? '자른 자리가 저장됐어요.'
+        : savedStepForResume === 'm3_hang' ? '달아 둔 매듭이 저장됐어요.'
+        : savedStepForResume === 'complete' ? '완성한 매듭이 저장됐어요.'
+        : '하던 작업이 저장됐어요.';
       stageCard.innerHTML = `
         ${renderHarborSvg({ interactive: false, allLit: false })}
         <div class="intro-overlay">
-          <div class="intro-card">
+          <div class="intro-card knot-welcome">
             <h1 class="intro-title">토리의 겨울 매듭집</h1>
-            <p class="intro-desc">겨울 바닷바람에 반디 별빛포구 등불이 흔들려요. 끈을 알맞게 잘라 등불 매듭을 함께 만들어 주세요.</p>
-            <div class="intro-steps">
-              <span class="intro-chip">1. ${frac(3,4)} m를 ${frac(1,4)} m씩 자르기</span>
-              <span class="intro-chip">2. ${frac(3,2)} m를 ${frac(1,8)} m 눈금으로 비교</span>
-              <span class="intro-chip">3. 포구 등불에 내 매듭 달기</span>
-            </div>
+            <img class="knot-request-art" src="./tori-request-cut.webp" width="1200" height="800"
+              alt="토리가 벌린 가위 날 사이에 주황색 끈을 놓았어요. 옆에는 끈을 달 등불이 있어요.">
+            <p class="intro-desc">${hasResume ? resumeMessage : '등불을 달 수 있게 끈을 잘라 줄래?'}</p>
             <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
               ${hasResume ? `
                 <button type="button" class="btn btn-primary" id="btnResume">이어서 하기</button>
                 <button type="button" class="btn btn-secondary" id="btnFreshStart">처음부터 하기</button>
               ` : `
-                <button type="button" class="btn btn-primary" id="btnStart">매듭집 들어가기</button>
+                <button type="button" class="btn btn-primary" id="btnStart">작업대에서 끈 자르기 →</button>
               `}
             </div>
           </div>
@@ -2353,7 +2391,7 @@
 
     /* ---------- 2. MISSION 1 BRIEF ---------- */
     if (state.step === 'm1_brief') {
-      instText.innerHTML = `첫 번째 부탁이에요. 홍빛 끈 ${frac(3,4)} m를 ${frac(1,4)} m씩 자르면 매듭 몇 벌이 될까요?`;
+      instText.innerHTML = `홍빛 끈을 견본과 같은 길이로 잘라요.`;
       chipsEl.innerHTML = `<span class="chip">전체 ${frac(3,4)} m</span><span class="chip">한 벌 ${frac(1,4)} m</span>`;
       stageCard.className = 'stage-card workbench';
       stageCard.innerHTML = `<div class="mat-inner"><div class="mat-content"><div class="svg-stage-wrap">${renderMission1Svg({ interactive: false })}</div></div></div>`;
@@ -2361,7 +2399,6 @@
       dock.classList.remove('hidden');
       dock.innerHTML = `
         <div class="dock-row">
-          <span style="font-size:15px; color:#d7e3f7; font-weight:700;">전체 끈 길이와 한 벌 길이를 확인한 뒤 가위를 들어 보세요.</span>
           <button type="button" class="btn btn-primary" id="btnNextM1Cut">가위 들기 →</button>
         </div>
       `;
@@ -2374,13 +2411,14 @@
 
     /* ---------- 3. MISSION 1 CUT ---------- */
     if (state.step === 'm1_cut') {
-      instText.innerHTML = `가위를 끌거나 눈금을 눌러 ${frac(3,4)} m 끈을 ${frac(1,4)} m씩 잘라 보세요.`;
-      chipsEl.innerHTML = `<span class="chip">목표: ${frac(1,4)} m씩 세 벌</span>`;
-      stageCard.className = 'stage-card workbench';
+      instText.textContent = state.m1Cuts.length ? "잘린 조각을 견본과 비교해요." : "견본만큼 잘라요. 점을 톡 누르거나 가위를 끌어요.";
+      chipsEl.innerHTML = `<span class="chip">한 벌 ${frac(1,4)} m</span>`;
+      stageCard.className = 'stage-card workbench measure-sample';
       stageCard.innerHTML = `<div class="mat-inner"><div class="mat-content"><div class="svg-stage-wrap">${renderMission1Svg({ interactive: true })}</div></div></div>`;
 
       const segs = getSegments(6, state.m1Cuts);
       const exactThree = segs.length === 3 && segs.every(s => s.len === 2);
+      if (exactThree) instText.textContent = '다음으로 가서 자른 조각을 세어요.';
       if (exactThree && !state.m1CutPassed) {
         state.m1CutPassed = true;
         uiFeedback = { type: 'ok', html: `딱 맞았어요! ${frac(1,4)} m 조각이 모두 3벌이 되었어요.` };
@@ -3011,8 +3049,8 @@
         ` : `
           <div class="intro-overlay">
             <div class="intro-card">
-              <h2 class="intro-title">반디 별빛포구 등불이 환해졌어요!</h2>
-              <p class="intro-desc">토리가 겨울 바닷바람을 막아 준 매듭에 고마워하고 있어요.</p>
+              <h2 class="intro-title">내가 단 매듭, 포구를 밝혔어요!</h2>
+              <p class="intro-desc">내가 고른 매듭 네 개가 부두 등불에 남아요.</p>
               <div class="summary-list">
                 <div class="summary-box">
                   ${frac(3,4)} ÷ ${frac(1,4)} = 3
@@ -3024,10 +3062,11 @@
                 </div>
               </div>
               <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
+                ${hasVillage ? '<button type="button" class="btn btn-ok" id="btnReturnVillage">부두 등불 보러 가기</button>' : ''}
                 <button type="button" class="btn btn-secondary" id="btnHideSummary">등불 풍경 더 보기</button>
                 <button type="button" class="btn btn-secondary" id="btnEditKnots">매듭 다시 꾸미기</button>
                 <button type="button" class="btn btn-secondary" data-practice-page="knot">끈 자르기 더 연습하기</button><button type="button" class="btn btn-primary" id="btnReplay">처음부터 다시 하기</button>
-                ${hasVillage ? '<button type="button" class="btn btn-ok" id="btnReturnVillage">마을로 돌아가기</button>' : ''}
+
               </div>
             </div>
           </div>

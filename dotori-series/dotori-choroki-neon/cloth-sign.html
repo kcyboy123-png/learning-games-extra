@@ -276,6 +276,16 @@
       position: relative;
     }
 
+    .unfold-quick{display:none}
+    @media (orientation:portrait){
+      .stage-canvas-wrap:has(.unfold-quick){flex-direction:column}
+      .unfold-quick{display:flex;width:100%;scroll-margin-top:126px;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 0 5px}
+      .stage-canvas-wrap:has(.unfold-quick) .stage-svg{max-height:440px}
+      .unfold-quick output{color:#285145;font-weight:800}
+      .unfold-quick button{min-height:44px;margin-left:auto;padding:6px 12px}
+      .unfold-quick p{flex-basis:100%;margin:0;color:#80331e;font-weight:700}
+      .unfold-quick p:empty{display:none}
+    }
     .stage-svg {
       width: 100%;
       height: auto;
@@ -527,6 +537,11 @@
       border: 1.5px solid var(--card-border);
       overflow: hidden;
       background: #fff;
+    }
+
+    .unit-group[aria-invalid="true"] {
+      outline: 2px dashed #9d3c27;
+      outline-offset: 3px;
     }
 
     .unit-btn {
@@ -1002,7 +1017,7 @@
   </main>
 
   <footer class="footer-note">
-    로컬 독립 실행용 핵심 실행본(cloth-sign.html) · 공개 배포 금지 · 독립 저장키 적용
+    작업은 자동 저장돼요.
   </footer>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -1082,6 +1097,7 @@
             unitAreaUnit: '',
             totalAreaInput: '',
             totalAreaUnit: '',
+            areaInputTarget: 'inputUnitArea',
             eqSolved: false,
             reasonChoice: '',
             reasonSolved: false,
@@ -1150,6 +1166,7 @@
             s.calc.unitAreaUnit = (parsed.calc.unitAreaUnit === 'm' || parsed.calc.unitAreaUnit === 'm2') ? parsed.calc.unitAreaUnit : '';
             s.calc.totalAreaInput = sanitizeNumString(parsed.calc.totalAreaInput);
             s.calc.totalAreaUnit = (parsed.calc.totalAreaUnit === 'm' || parsed.calc.totalAreaUnit === 'm2') ? parsed.calc.totalAreaUnit : '';
+            if (parsed.calc.areaInputTarget === 'inputTotalArea') s.calc.areaInputTarget = 'inputTotalArea';
             s.calc.eqSolved = Boolean(parsed.calc.eqSolved) &&
               s.calc.cellsSolved &&
               Math.abs(Number(s.calc.unitAreaInput) - 0.01) < 1e-9 &&
@@ -1261,7 +1278,7 @@
          ========================================================= */
       const loaded = loadState();
       let state = loaded.state;
-      let activeInputId = 'inputCells';
+      let activeInputId = state.calc.cellsSolved ? state.calc.areaInputTarget : 'inputCells';
       let transientFeedback = null;
       let isDragging = false;
       let dragMode = 'corner';
@@ -1485,6 +1502,11 @@
         const heightBadgeX = Math.min(GRID_GEOM.vbW - 82, ox + clothW + 8);
         const heightBadgeY = Math.max(oy, Math.min(oy + MAX_ROWS * cell - 24, oy + clothH / 2 - 12));
 
+        const cornerX = ox + clothW, cornerY = oy + clothH;
+        const direction = interactive && cols === 4 && rows === 4 ? `
+          <path aria-hidden="true" pointer-events="none" d="M${cornerX + 16},${cornerY + 16} l26,26 m-9,0 h9 v-9"
+            fill="none" stroke="#9d3824" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 4"/>
+        ` : '';
         const handles = interactive ? `
           <g class="drag-handle-x" data-drag="x">
             <rect x="${ox + clothW - 18}" y="${oy + clothH / 2 - 22}" width="36" height="44" rx="14" fill="transparent"/>
@@ -1496,8 +1518,9 @@
           </g>
           <g class="drag-handle" data-drag="corner">
             <circle cx="${ox + clothW}" cy="${oy + clothH}" r="26" fill="transparent"/>
-            <circle cx="${ox + clothW}" cy="${oy + clothH}" r="14" fill="${clothBorderColor}" stroke="#fff" stroke-width="3"/>
-            <path d="M${ox + clothW - 4},${oy + clothH - 4} L${ox + clothW + 4},${oy + clothH + 4} M${ox + clothW + 4},${oy + clothH - 1} L${ox + clothW + 4},${oy + clothH + 4} L${ox + clothW - 1},${oy + clothH + 4}" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="${cornerX - 17}" y="${cornerY - 12}" width="34" height="24" rx="7" fill="#a74c25" stroke="#fff1d3" stroke-width="2.5"/>
+            <circle cx="${cornerX - 5}" cy="${cornerY}" r="2" fill="#fff1d3"/>
+            <circle cx="${cornerX + 5}" cy="${cornerY}" r="2" fill="#fff1d3"/>
           </g>
         ` : '';
 
@@ -1516,6 +1539,7 @@
             <rect x="${heightBadgeX}" y="${heightBadgeY}" width="78" height="24" rx="12" fill="${clothBorderColor}"/>
             <text x="${heightBadgeX + 39}" y="${heightBadgeY + 16}" text-anchor="middle" font-size="12.5" font-weight="800" fill="#fff">세로 ${fmtMeters(rows)} m</text>
           </g>
+          ${direction}
           ${handles}
         `;
       }
@@ -1567,8 +1591,8 @@
         <svg id="gridSvg" class="stage-svg ${interactive ? 'grid-interactive' : ''}" viewBox="0 0 ${vbW} ${vbH}" role="img" aria-label="0.1미터 모눈판 위 천 펼치기">
           <defs>
             <pattern id="linenPat" width="10" height="10" patternUnits="userSpaceOnUse">
-              <rect width="10" height="10" fill="#f3cbb8"/>
-              <path d="M0 5 H10 M5 0 V10" stroke="#e4b098" stroke-width="0.9"/>
+              <rect width="10" height="10" fill="#ebd4ae"/>
+              <path d="M0 2 H10 M0 7 H10 M2 0 V10 M7 0 V10" stroke="#b88a54" stroke-opacity=".44" stroke-width=".8"/>
             </pattern>
             <filter id="clothShadow" x="-5%" y="-5%" width="114%" height="114%">
               <feDropShadow dx="2" dy="3" stdDeviation="3" flood-color="#222b25" flood-opacity="0.16"/>
@@ -1782,6 +1806,15 @@
           saveState();
           render();
         });
+        const quick = document.getElementById('unfoldQuick');
+        if (quick) {
+          const ready = isExact && state.unfold.matched;
+          quick.querySelector('output').textContent = '현재 ' + fmtMeters(state.unfold.cols) + ' × ' + fmtMeters(state.unfold.rows) + ' m';
+          quick.querySelector('p').textContent = transientFeedback && !ready ? transientFeedback.msg : '';
+          const shortcut = quick.querySelector('button');
+          shortcut.textContent = ready ? '넓이 식으로 →' : '천 크기 확인';
+          shortcut.onclick = () => document.getElementById(ready ? 'btnGoCalc' : 'btnCheckUnfold')?.click();
+        }
         const btnCheck = document.getElementById('btnCheckUnfold');
         if (btnCheck) btnCheck.addEventListener('click', verifyUnfold);
         const btnGoCalc = document.getElementById('btnGoCalc');
@@ -1791,7 +1824,7 @@
             state.maxUnlockedStep = Math.max(state.maxUnlockedStep, 2);
             state.step = 'calc';
             transientFeedback = null;
-            activeInputId = state.calc.cellsSolved ? 'inputUnitArea' : 'inputCells';
+            activeInputId = state.calc.cellsSolved ? state.calc.areaInputTarget : 'inputCells';
             saveState();
             render();
           });
@@ -1815,9 +1848,9 @@
           `;
 
           els.controlBody.innerHTML = `
-            <h1 class="step-title">꽃비의 새 천 간판 넓이를 구해 주세요</h1>
+            <h1 class="step-title">간판틀에 맞춰 천을 펼쳐요</h1>
             <div class="speech-card">
-              “가게 앞에 걸 새 천 간판을 만들려고 해요. 가로 1.2 m, 세로 0.8 m로 천을 펼치면 넓이가 몇 m²일까요?”
+              모눈에서 가로와 세로를 맞춘 뒤 넓이를 구해요.
             </div>
             <div class="cond-list">
               <div class="cond-box">
@@ -1847,7 +1880,7 @@
           `;
 
           els.actionBar.innerHTML = `
-            <button type="button" class="btn-primary" id="btnStartUnfold">0.1 m 모눈에 천 펼치기</button>
+            <button type="button" class="btn-primary" id="btnStartUnfold">천 펼치기 <span aria-hidden="true">↘</span></button>
           `;
           document.getElementById('btnStartUnfold').addEventListener('click', () => {
             playTone('tick');
@@ -1856,6 +1889,7 @@
             transientFeedback = null;
             saveState();
             render();
+            window.scrollTo(0, 0);
           });
           return;
         }
@@ -1864,7 +1898,7 @@
           els.stageBadge.textContent = '2단계 · 천 펼치기';
           els.stageBadge.className = 'badge';
           els.stageMeta.textContent = '목표: 가로 1.2 m × 세로 0.8 m';
-          els.stageContainer.innerHTML = renderGridSvg(true);
+          els.stageContainer.innerHTML = '<div class="unfold-quick" id="unfoldQuick"><output aria-live="off"></output><button type="button" class="btn-primary"></button><p role="status"></p></div>' + renderGridSvg(true);
           els.stageFooter.innerHTML = `
             <span>천의 모서리나 변 손잡이를 손가락으로 끌어 보세요.</span>
             <span>굵은 선 안쪽이 1 m × 1 m입니다.</span>
@@ -1873,7 +1907,7 @@
 
           els.controlBody.innerHTML = `
             <h2 class="step-title">가로 1.2 m, 세로 0.8 m까지 천을 펼치세요</h2>
-            <p class="step-lead">모눈판에서 손잡이를 끌거나 아래 버튼으로 0.1 m씩 조절할 수 있어요.</p>
+            <p class="step-lead">주황 탭을 잡아 끌어요. +와 −로 한 칸씩 바꿔도 돼요.</p>
 
             <div class="dim-controls">
               <div class="dim-row">
@@ -2008,11 +2042,10 @@
       }
 
       function pointToGridCells(svg, clientX, clientY) {
-        const rect = svg.getBoundingClientRect();
-        const scaleX = GRID_GEOM.vbW / rect.width;
-        const scaleY = GRID_GEOM.vbH / rect.height;
-        const svgX = (clientX - rect.left) * scaleX;
-        const svgY = (clientY - rect.top) * scaleY;
+        const point = svg.createSVGPoint();
+        point.x = clientX;
+        point.y = clientY;
+        const { x: svgX, y: svgY } = point.matrixTransform(svg.getScreenCTM().inverse());
         const col = Math.round((svgX - GRID_GEOM.ox) / GRID_GEOM.cell);
         const row = Math.round((svgY - GRID_GEOM.oy) / GRID_GEOM.cell);
         return {
@@ -2142,7 +2175,7 @@
                   <div class="input-line">
                     <input type="text" id="inputUnitArea" class="num-input ${activeInputId === 'inputUnitArea' ? 'is-keypad-target' : ''}" inputmode="decimal" autocomplete="off"
                       value="${escapeSvgText(c.unitAreaInput)}" placeholder="0.00" aria-label="작은 모눈 1칸 넓이 수">
-                    <div class="unit-group" role="group" aria-label="1칸 넓이 단위 선택">
+                    <div class="unit-group" role="group" aria-label="1칸 넓이 단위 선택"${transientFeedback?.unitOnly && c.unitAreaUnit !== 'm2' ? ' aria-invalid="true"' : ''}>
                       <button type="button" class="unit-btn ${c.unitAreaUnit === 'm' ? 'is-selected' : ''}" data-unit-target="unitAreaUnit" data-unit-val="m">m</button>
                       <button type="button" class="unit-btn ${c.unitAreaUnit === 'm2' ? 'is-selected' : ''}" data-unit-target="unitAreaUnit" data-unit-val="m2">m²</button>
                     </div>
@@ -2154,7 +2187,7 @@
                   <div class="input-line">
                     <input type="text" id="inputTotalArea" class="num-input ${activeInputId === 'inputTotalArea' ? 'is-keypad-target' : ''}" inputmode="decimal" autocomplete="off"
                       value="${escapeSvgText(c.totalAreaInput)}" placeholder="0.00" aria-label="천 간판 전체 넓이 수">
-                    <div class="unit-group" role="group" aria-label="전체 넓이 단위 선택">
+                    <div class="unit-group" role="group" aria-label="전체 넓이 단위 선택"${transientFeedback?.unitOnly && c.totalAreaUnit !== 'm2' ? ' aria-invalid="true"' : ''}>
                       <button type="button" class="unit-btn ${c.totalAreaUnit === 'm' ? 'is-selected' : ''}" data-unit-target="totalAreaUnit" data-unit-val="m">m</button>
                       <button type="button" class="unit-btn ${c.totalAreaUnit === 'm2' ? 'is-selected' : ''}" data-unit-target="totalAreaUnit" data-unit-val="m2">m²</button>
                     </div>
@@ -2191,6 +2224,10 @@
 
           const setTargetInput = (id) => {
             activeInputId = id;
+            if (state.calc.areaInputTarget !== id) {
+              state.calc.areaInputTarget = id;
+              saveState();
+            }
             inpU.classList.toggle('is-keypad-target', id === 'inputUnitArea');
             inpT.classList.toggle('is-keypad-target', id === 'inputTotalArea');
             updateKeypadLabel();
@@ -2421,7 +2458,7 @@
         if (Math.abs(val - 96) < 1e-9) {
           state.calc.cellsSolved = true;
           state.calc.lastWrongSignature = '';
-          activeInputId = 'inputUnitArea';
+          activeInputId = state.calc.areaInputTarget = 'inputUnitArea';
           transientFeedback = { kind: 'ok', msg: '정확해요! 가로 12칸 × 세로 8줄 = 96칸이에요. 이제 넓이 식과 단위를 채워 봅시다.' };
           playTone('ok');
           saveState();
@@ -2490,7 +2527,7 @@
         let msg = '';
 
         if (uNumOk && tNumOk && (!uUnitOk || !tUnitOk)) {
-          msg = '숫자 0.01과 0.96은 모두 정확해요! 하지만 m는 가로·세로처럼 "길이"를 나타내는 단위예요. 천이 차지하는 "넓이"는 둘 다 제곱미터(m²)를 골라야 해요.';
+          msg = '숫자는 맞았어요. m는 길이 단위예요. 점선으로 표시한 곳의 단위를 다시 골라요.';
         } else if (!uNumOk) {
           if (Math.abs(uVal - 0.1) < 1e-9) {
             msg = '0.1 m는 작은 모눈 한 변의 "길이"예요. 가로 0.1 m, 세로 0.1 m인 정사각형 1칸의 넓이는 1 m²를 100등분한 0.01 m²예요.';
@@ -2524,7 +2561,7 @@
         if (dup) {
           msg = '조금 전과 같은 답이에요(중복 감점 없음). 수나 단위를 바꿔 보세요. ' + msg;
         }
-        transientFeedback = { kind: 'err', msg };
+        transientFeedback = { kind: 'err', msg, unitOnly: uNumOk && tNumOk };
         playTone('err');
         render();
       }

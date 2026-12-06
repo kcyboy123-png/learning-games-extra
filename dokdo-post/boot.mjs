@@ -10,21 +10,31 @@ const village=import('./post.mjs?v=postcard-20261206').then(module=>{
 }).catch(error=>{console.error('Village loading failed',error);return null;});
 entryOpening(async()=>{
   let waiting;
-  if(!ready){
-    waiting=document.createElement('dialog');waiting.className='entry-opening';
+  function showWaiting(){
+    if(waiting)return waiting;
+    waiting=document.createElement('dialog');
+    waiting.className='entry-opening';
+    waiting.setAttribute('aria-label','마을 연결');
     const label=document.createElement('strong');
     label.className='entry-title';label.textContent='마을로 가는 중…';
     waiting.append(label);document.body.append(waiting);waiting.showModal();
     waiting.addEventListener('cancel',e=>e.preventDefault());
+    return waiting;
   }
+  if(!ready)showWaiting();
   const module=await village;
-  if(module){await module.startVillage();waiting?.remove();return;}
-  waiting.querySelector('strong').textContent='마을을 불러오지 못했어요';
+  if(module){
+    try {
+      await module.startVillage();
+      waiting?.remove();
+      return;
+    } catch(error) {
+      console.error('Village startup failed',error);
+    }
+  }
+  showWaiting().querySelector('strong').textContent='마을을 불러오지 못했어요';
   const retry=document.createElement('button');
   retry.className='entry-skip';retry.textContent='다시 연결';
-  retry.onclick=()=>location.reload();waiting.append(retry);retry.focus();
+  retry.onclick=()=>{retry.disabled=true;location.reload();};
+  waiting.append(retry);retry.focus();
 },openingSound);
-
-
-
-

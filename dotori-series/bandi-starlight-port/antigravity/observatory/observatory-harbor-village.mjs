@@ -1,18 +1,27 @@
 import { createScene } from '../../../dokdo-post-game/scene.mjs';
+import {BANDI_SCALE} from '../../../dotori-tripo-cast/bandi/bandi-scale.mjs';
 import { GLTFLoader } from '../../../dokdo-post-game/village/vendor/three-r162/GLTFLoader.js';
 import * as THREE from '../../../dokdo-post-game/lib/three.module.min.js';
 import { createObservatoryDisplay, validObservatoryReward } from './observatory-display.mjs';
+import { createObservatoryStaging } from './observatory-staging.mjs';
+import {lightHarborEvening} from '../../harbor-evening.mjs';
+import {createHarborExhibit} from '../../harbor-exhibit.mjs';
 
 const { AnimationMixer, Group, Vector3 } = THREE;
 
 const status = document.querySelector('output');
-const LIT_MESSAGE = '포리의 전망대에 첫 등불이 켜졌어요 · 받침 24 cm³';
+const START_MESSAGE = '포리에게 걸어가 첫 부탁을 들어요.';
+const NEAR_MESSAGE = '포리가 전망대 탑과 24 cm³ 받침을 부탁해요.';
+const RESUME_MESSAGE = '포리에게 말을 걸어 만들던 전망대를 이어서 완성해요.';
+const LIGHTING_MESSAGE = '내가 쌓은 탑에 포리가 따뜻한 첫 등불을 켜요…';
+const LIT_MESSAGE = '내가 쌓은 전망대에 등불이 켜졌어요 · 받침 24 cm³';
 
 try {
+  const canvas = document.querySelector('canvas');
   const gltf = await new GLTFLoader().loadAsync(
     new URL('../../../dotori-tripo-cast/bandi/bandi-walk.glb', import.meta.url).href
   );
-  const scene = createScene(document.querySelector('canvas'), updateResident);
+  const scene = createScene(canvas, updateResident);
   const { world } = scene;
   const player = world.player;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -23,7 +32,7 @@ try {
     if (child.name !== 'actor-ground-shadow') hiddenRabbit.add(child);
   }
   player.g.add(hiddenRabbit, gltf.scene);
-  gltf.scene.scale.setScalar(3.1);
+  gltf.scene.scale.setScalar(BANDI_SCALE);
   const bandiMesh = gltf.scene.getObjectByProperty('isMesh', true);
   bandiMesh.castShadow = true;
   const mixer = new AnimationMixer(gltf.scene);
@@ -31,9 +40,37 @@ try {
   mixer.clipAction(clip).play();
 
   const resident = 'r3';
+  lightHarborEvening(scene,resident);
   const pori = world.people.find((p) => p.id === 'd') ?? null;
   const residentSpot = scene.point(resident);
   const poriHome = { x: residentSpot.x, z: residentSpot.z };
+  const observatoryPos = new Vector3(
+    residentSpot.x + 0.04,
+    residentSpot.y,
+    residentSpot.z - 2.32
+  );
+  const exhibit = createHarborExhibit(scene,{
+    label:'완성한 전망대 보기',lift:1.14,spread:[4.2,4],zoom:3.02,portraitZoom:3.3,
+    onFocus:()=>{inOpeningCut=false;},
+  });
+
+  // 시선을 가리는 기존 우편 게임용 '솔이' 우체통·소포 상자만 런타임 비표시 처리(원본 파일 무수정)
+  const oldPostalYard = world.scene.getObjectByName('주민 우편 정원 3');
+  if (oldPostalYard) oldPostalYard.visible = false;
+
+  // 입장 첫 컷에서 다리 동쪽 진입로에 반디를 배치해 포리·빈 받침·꺼진 별등이 중앙에 모이고 바로 걸어 도착하게 함
+  const entryPos = { x: 6.72, y: 0.133, z: 6.0 };
+  player.g.position.set(entryPos.x, entryPos.y, entryPos.z);
+  player.g.rotation.y = Math.atan2(residentSpot.x - entryPos.x, residentSpot.z - entryPos.z);
+  if (pori) {
+    // 첫 컷에서 포리의 따뜻한 정면 얼굴이 반디와 화면을 함께 바라보도록 각도 고정
+    pori.g.rotation.y = -0.35;
+  }
+
+  // 빈 전망대 받침(4×3×2 빈 틀)·꺼진 별등·디딤돌과 배경 관목 조경 배치
+  const staging = createObservatoryStaging(THREE);
+  staging.group.position.copy(observatoryPos);
+  world.scene.add(staging.group);
 
   const dialog = document.getElementById('dialog');
   const closeBtn = document.getElementById('closeBench');
@@ -46,25 +83,51 @@ try {
   const rewardKey = missionId + ':installation-v1';
   // 안티그래비티 전용 마을 저장 키 (기존 도토리마을 및 클로드 저장 키와 완전 분리)
   const saveKey = 'bandi:starlight:r4:pori-observatory:antigravity-village:v1';
+  const benchSaveKey = 'bandiStarlight.claude.observatory.v1';
 
   let installed = null;
   let reward = null;
   let litOnce = false;
+  let benchOpenedOnce = false;
   let pendingCeremony = false;
   let ceremonyActive = false;
   let ceremonyDone = false;
   let ceremonyAnnounced = false;
   let ceremonyTime = 0;
   let ceremonyCount = 0;
+  let reshapeActive = false;
+  let reshapeTime = 0;
   let framedNearObservatory = false;
+  let inOpeningCut = true;
   let sceneClock = 0;
 
-  const CEREMONY_DURATION = 1.9;
+  const CEREMONY_DURATION = 2.15;
+  const RESHAPE_DURATION = 0.65;
   const stepTarget = new Vector3();
 
-  function placeObservatoryGroup(display) {
-    // r3(13,10) 뒤쪽 열린 풀밭(13,9 부근): 길·포리·반디·우체통·소품 가림 없음
-    display.group.position.set(residentSpot.x - 0.1, residentSpot.y, residentSpot.z - 2.38);
+  function hasAcceptedBench() {
+    if (benchOpenedOnce || litOnce) return true;
+    try {
+      return Boolean(JSON.parse(localStorage.getItem(benchSaveKey))?.accepted);
+    } catch {
+      return false;
+    }
+  }
+
+  function syncOpenButtonLabel() {
+    open.textContent = hasAcceptedBench() ? '전망대 작업대 열기' : '포리의 첫 부탁 듣기';
+  }
+
+  // 입장 첫 컷 구도: 반디(좌측 다리 앞)·포리(중앙)·꺼진 별등(중앙 상단)·빈 전망대 받침(중앙 우측 67%)이 한눈에 읽힘
+  // 강제 대기 없이 첫 입력 즉시 추적 카메라(followPlayer = true)로 전환됨
+  function applyOpeningCut() {
+    if (!inOpeningCut) return;
+    world.followPlayer = false;
+    world.center.set(9.65, 0, 3.65);
+    const openingZoom = world.aspect < 0.9 ? 1.94 : 2.06;
+    world.targetZoom = openingZoom;
+    world.zoom = openingZoom;
+    world.cameraPose = null;
   }
 
   function keepPlayerOutsideBase(prevX, prevZ) {
@@ -101,9 +164,12 @@ try {
         volumeCm3: 24,
       },
     };
-    placeObservatoryGroup(display);
+    staging.setCompleted(true);
+    display.group.position.copy(observatoryPos);
     world.scene.add(display.group);
+    exhibit.install(observatoryPos);
     if (lit) next.textContent = LIT_MESSAGE;
+    syncOpenButtonLabel();
     return true;
   }
 
@@ -118,14 +184,15 @@ try {
 
   function frameObservatoryView() {
     scene.follow();
-    world.targetZoom = world.aspect < 0.9 ? 2.62 : 2.38;
+    world.targetZoom = world.aspect < 0.9 ? 2.52 : 2.34;
   }
 
   function startLightingCeremony() {
     if (!installed || ceremonyDone || ceremonyActive) return;
+    inOpeningCut = false;
     ceremonyCount += 1;
     framedNearObservatory = true;
-    frameObservatoryView();
+    exhibit.focus();
     if (reduced || !pori) {
       installed.setLit(true);
       ceremonyDone = true;
@@ -137,7 +204,7 @@ try {
     ceremonyTime = 0;
     installed.stepWorldPosition(stepTarget);
     pori.route = [{ x: stepTarget.x, z: stepTarget.z }];
-    next.textContent = '포리가 완성된 전망대에 첫 등불을 걸어요…';
+    next.textContent = LIGHTING_MESSAGE;
   }
 
   function finishCeremonyImmediate() {
@@ -163,8 +230,75 @@ try {
     if (saved && install(saved, { lit: true })) {
       litOnce = true;
       ceremonyDone = true;
+    } else {
+      next.textContent = START_MESSAGE;
     }
-  } catch {}
+  } catch {
+    next.textContent = START_MESSAGE;
+  }
+
+  syncOpenButtonLabel();
+  applyOpeningCut();
+
+  addEventListener('resize', () => {
+    if (inOpeningCut && !world.followPlayer) {
+      world.resize();
+      applyOpeningCut();
+    } else if (scene.near(resident) && world.followPlayer) {
+      world.targetZoom = installed
+        ? world.aspect < 0.9
+          ? 2.52
+          : 2.34
+        : world.aspect < 0.9
+          ? 2.56
+          : 2.38;
+    }
+  });
+
+  // 첫 컷에서 사용자가 직접 휠 줌이나 회전, 혹은 포리·빈 받침·꺼진 별등 쪽 탭 이동을 하면 즉시 반응
+  canvas.addEventListener(
+    'wheel',
+    () => {
+      inOpeningCut = false;
+    },
+    { passive: true }
+  );
+
+  let tapDown = null;
+  canvas.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (e.button === 2 || e.shiftKey) {
+        inOpeningCut = false;
+        tapDown = null;
+        return;
+      }
+      if (e.button === 0) tapDown = { x: e.clientX, y: e.clientY, id: e.pointerId };
+    },
+    { passive: true }
+  );
+  canvas.addEventListener(
+    'pointerup',
+    (e) => {
+      if (!tapDown || tapDown.id !== e.pointerId || dialog.open || scene.near(resident)) {
+        tapDown = null;
+        return;
+      }
+      const moved = Math.hypot(e.clientX - tapDown.x, e.clientY - tapDown.y) > 8;
+      tapDown = null;
+      if (moved) return;
+      const ground = world.point(e.clientX, e.clientY, false);
+      if (!ground) return;
+      const nearPoriOrSite =
+        Math.hypot(ground.x - residentSpot.x, ground.z - residentSpot.z) < 1.9 ||
+        Math.hypot(ground.x - observatoryPos.x, ground.z - observatoryPos.z) < 1.9;
+      if (nearPoriOrSite) {
+        inOpeningCut = false;
+        scene.travel(resident);
+      }
+    },
+    { passive: true }
+  );
 
   let lastDistance = player.distance;
   let prevX = player.g.position.x;
@@ -177,6 +311,10 @@ try {
 
   world.frame = (dt, ...rest) => {
     sceneClock += dt;
+    if (inOpeningCut && (player.distance > 0.01 || scene.moving || world.followPlayer)) {
+      inOpeningCut = false;
+    }
+
     keepPlayerOutsideBase(prevX, prevZ);
     prevX = player.g.position.x;
     prevZ = player.g.position.z;
@@ -202,7 +340,7 @@ try {
       const progress = Math.min(1, ceremonyTime / CEREMONY_DURATION);
       installed.updateCeremony(progress, pori.g.position, reduced);
 
-      if (progress >= 0.34 && progress < 0.72 && !pori.route.length) {
+      if (progress >= 0.24 && progress < 0.66 && !pori.route.length) {
         const aim = Math.atan2(
           installed.group.position.x - pori.g.position.x,
           installed.group.position.z - pori.g.position.z
@@ -211,7 +349,7 @@ try {
         pori.g.rotation.y += diff * Math.min(1, dt * 10);
       }
 
-      if (progress >= 0.72 && !ceremonyAnnounced) {
+      if (progress >= 0.64 && !ceremonyAnnounced) {
         ceremonyAnnounced = true;
         next.textContent = LIT_MESSAGE;
         pori.route = [{ x: poriHome.x, z: poriHome.z }];
@@ -224,7 +362,7 @@ try {
           pori.g.position.x = poriHome.x;
           pori.g.position.z = poriHome.z;
         }
-        pori.social = 2.2;
+        pori.social = 2.4;
         pori.socialSampleTime = sceneClock;
         pori.g.rotation.y = Math.atan2(
           player.g.position.x - pori.g.position.x,
@@ -238,6 +376,14 @@ try {
       }
     }
 
+    if (reshapeActive && installed) {
+      reshapeTime += dt;
+      const p = Math.min(1, reshapeTime / RESHAPE_DURATION);
+      installed.updateReshapeSettle(p, reduced);
+      if (p >= 1) reshapeActive = false;
+    }
+
+    staging.tick(sceneClock, reduced);
     if (installed) installed.tick(sceneClock, reduced);
     originalFrame(dt, ...rest);
   };
@@ -253,11 +399,20 @@ try {
 
   function updateResident() {
     const near = scene.near(resident);
+    syncOpenButtonLabel();
     open.hidden = dialog.open || !near;
     guide.hidden = dialog.open || !open.hidden;
-    if (installed && near && !framedNearObservatory) {
+    if (near && !litOnce && next.textContent === START_MESSAGE) {
+      next.textContent = NEAR_MESSAGE;
+    }
+    if (near && !framedNearObservatory) {
       framedNearObservatory = true;
-      frameObservatoryView();
+      inOpeningCut = false;
+      if (installed) frameObservatoryView();
+      else {
+        scene.follow();
+        world.targetZoom = world.aspect < 0.9 ? 2.56 : 2.38;
+      }
     } else if (!near) {
       framedNearObservatory = false;
     }
@@ -272,11 +427,16 @@ try {
     (open.hidden ? guide : open).focus({ preventScroll: true });
   }
 
-  guide.addEventListener('click', () => scene.travel(resident));
+  guide.addEventListener('click', () => {
+    inOpeningCut = false;
+    scene.travel(resident);
+  });
 
   open.addEventListener('click', () => {
     if (!scene.near(resident) || dialog.open) return;
     if (ceremonyActive) finishCeremonyImmediate();
+    benchOpenedOnce = true;
+    inOpeningCut = false;
     scene.stop();
     frame.src = '../../claude/pori_starlight_observatory-village.html';
     dialog.showModal();
@@ -285,9 +445,7 @@ try {
 
   closeBtn.addEventListener('click', () => {
     closeWorkbench();
-    if (!litOnce) {
-      next.textContent = '포리에게 다시 말을 걸면 만들던 전망대를 이어서 완성할 수 있어요.';
-    }
+    if (!litOnce) next.textContent = RESUME_MESSAGE;
   });
 
   dialog.addEventListener('cancel', (event) => {
@@ -316,7 +474,6 @@ try {
           persistReward();
         }
       } else {
-        // 이미 첫 등불을 켠 뒤에는 중복 점등 연출 없이 다른 유효 3×3 배치만 점등 상태로 갱신
         const nextHeights = data.result.tower?.heights;
         const changed =
           Array.isArray(nextHeights) &&
@@ -324,11 +481,16 @@ try {
           reward.tower.heights.some((h, idx) => h !== nextHeights[idx]);
         if (changed && install(data.result, { lit: true })) {
           persistReward();
+          reshapeActive = !reduced;
+          reshapeTime = 0;
         }
       }
     }
 
-    if (data.type === 'workbench:close-request') closeWorkbench();
+    if (data.type === 'workbench:close-request') {
+      closeWorkbench();
+      if (!litOnce) next.textContent = RESUME_MESSAGE;
+    }
 
     if (data.type === 'workbench:return') {
       closeWorkbench();
@@ -336,26 +498,36 @@ try {
         pendingCeremony = false;
         startLightingCeremony();
       } else if (!litOnce) {
-        next.textContent = '포리에게 다시 말을 걸면 만들던 전망대를 이어서 완성할 수 있어요.';
+        next.textContent = RESUME_MESSAGE;
       }
     }
   });
 
   scene.walk(resident);
   updateResident();
+  applyOpeningCut();
+  world.frame(0, 0, reduced);
 
   if (new URLSearchParams(location.search).has('inspect')) {
     window.observatoryVillageInspect = () => ({
       saveKey,
+      following: world.followPlayer,
+      inOpeningOverview: inOpeningCut,
+      inOpeningCut,
+      zoom: Number(world.zoom.toFixed(3)),
       player: { x: player.g.position.x, z: player.g.position.z },
       pori: pori ? { x: pori.g.position.x, z: pori.g.position.z } : null,
       resident: { x: residentSpot.x, z: residentSpot.z },
       nearResident: scene.near(resident),
+      siteVisible: staging.isEmptyBaseVisible(),
+      emptyBaseVisible: staging.isEmptyBaseVisible(),
+      unlitLanternVisible: staging.isUnlitVisible(),
       reward: reward ?? null,
       heights: installed ? installed.heights.slice() : null,
       blocks: installed?.group.children.filter((child) => child.name === 'tower-block').length ?? 0,
       baseStones: installed?.baseStoneCount ?? 0,
       lit: Boolean(installed?.group.getObjectByName('lit-beacon')),
+      warmth: installed ? Number(installed.getWarmth().toFixed(3)) : 0,
       litOnce,
       ceremonyActive,
       ceremonyDone,
@@ -363,6 +535,12 @@ try {
       pointLights: installed ? installed.pointLightCount() : 0,
       copies: world.scene.children.filter((child) => child.name === 'bandi-r4-observatory').length,
       roadClear: installed ? installed.roadClearance(scene.mapPaths) : null,
+      emptyBaseScreen: world.screen(staging.emptyBaseWorldPosition(new Vector3())),
+      unlitLanternScreen: world.screen(staging.unlitLanternWorldPosition(new Vector3())),
+      siteScreen: world.screen(staging.emptyBaseWorldPosition(new Vector3())),
+      starScreen: world.screen(
+        installed ? installed.starWorldPosition(new Vector3()) : staging.starWorldPosition(new Vector3())
+      ),
       screen: installed
         ? world.screen(installed.group.position.clone().add(new Vector3(0, 1.0, 0)))
         : null,

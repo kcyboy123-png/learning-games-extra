@@ -50,3 +50,27 @@ dialog.postal-opening:before{inset:0;filter:none;background:radial-gradient(elli
 .postal-opening .entry-skip:focus-visible{outline:3px solid #af602a;outline-offset:3px}
 @media(max-width:550px){.postcard-address{display:grid;grid-template-columns:44px 1fr}.postal-opening .entry-skip{grid-column:1/-1;width:100%}}
 .postal-opening .entry-play{left:auto;top:12px;right:12px;transform:none;min-height:44px;padding:8px 14px;font-size:16px;border-radius:12px}
+.parcel-stamp{position:absolute;right:4%;bottom:6%;--tile:clamp(16px,3.3vw,34px);display:grid;grid-template:repeat(3,var(--tile))/repeat(4,var(--tile));transform:rotate(-9deg);filter:drop-shadow(1px 4px 3px #36271966);pointer-events:none}
+.parcel-stamp .paper-face{background:linear-gradient(135deg,#fff0d2,#e9c897);outline:1px solid #fff0d2;border:1px dashed #946c45;display:grid;place-items:center}
+.parcel-stamp .paper-face:nth-child(3):after{content:'';width:82%;height:82%;background:url('./assets/gift-polish/cup.webp') center/contain no-repeat}
+.paper-face:nth-child(1){grid-area:1/2}.paper-face:nth-child(2){grid-area:2/1}.paper-face:nth-child(3){grid-area:2/2}.paper-face:nth-child(4){grid-area:2/3}.paper-face:nth-child(5){grid-area:2/4}.paper-face:nth-child(6){grid-area:3/2}
+
+.postcard-heading {
+  position: relative;
+}
+@media (min-width: 700px) {
+  .postcard-heading {
+    padding-right: 85px;
+  }
+  .postcard-heading::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    top: 50%;
+    width: 76px;
+    height: 47px;
+    transform: translateY(-50%) rotate(-9deg);
+    background: url("./assets/gift-polish/island-postmark.svg") center / contain no-repeat;
+    opacity: .74;
+  }
+}

@@ -74,7 +74,7 @@
     min-width: 0;
   }
 
-  .avatar-badge {
+  .avatar-badge { overflow:hidden;
     width: 48px;
     height: 48px;
     border-radius: 14px;
@@ -543,23 +543,53 @@
     .task-title { font-size: 20px; }
     .stamp-box { position: static; margin-left: auto; }
   }
+.first-product{display:inline-flex;align-items:center;gap:2px;align-self:center;border-radius:12px;padding:4px 8px;background:#f5edd9;border:1px solid #c8b78c;color:#425641;font-size:12px;font-weight:bold}.first-product svg{width:28px;height:26px}.first-product span{margin-right:3px;white-space:nowrap}</style>
+<style>
+
+.postcard-choice .shape-card {background:linear-gradient(150deg,#fffbeb,#f4e5c6);border-radius:5px 13px 5px 13px;border-color:#c5aa81;box-shadow:0 3px 0 #c3ae8b;position:relative}
+.postcard-choice .shape-card:after {content:"";inset:6px;position:absolute;border:1px dashed #b59b74;border-radius:3px 10px;pointer-events:none}
+.postcard-choice .shape-card.selected {background:#f0f4dd;border-color:#367252;box-shadow:0 4px 0 #74967b}
+.postcard-choice .shape-card.selected:after{border-color:#488463;border-width:2px}
+.postcard-choice .shape-card.wrong{border-color:#ab4c39}
+.postcard-choice .shape-card.selected .card-check{border:2px double #427966;border-radius:50%;background:#e8f1dc;color:#315e4f;transform:rotate(-12deg)}
+@media(prefers-reduced-motion:no-preference){.postcard-choice .just-changed.selected .card-check{animation:postmark-press .22s ease-out}@keyframes postmark-press{from{opacity:.15;transform:scale(1.5) rotate(-18deg)}70%{transform:scale(.88) rotate(-12deg)}to{opacity:1;transform:rotate(-12deg)}}}
+
+.mail-window{position:relative;isolation:isolate;overflow:hidden;height:clamp(155px,27dvh,265px);border-radius:18px;background:#8fa69a url('../dokdo-post-game/math/assets/post-packing.webp') center 43%/cover}
+.mail-window:before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#583d1e55,transparent 75%)}
+.mail-friend{position:absolute;height:90%;width:45%;object-fit:contain;bottom:-3%;left:5%;filter:drop-shadow(0 4px 2px #66442244)}
+.sample-postcard{position:absolute;right:12%;top:13%;width:34%;height:69%;padding:10px;box-sizing:border-box;display:grid;place-items:center;transform:rotate(7deg);border:5px solid #fff4d9;outline:1px solid #c9a378;background:repeating-linear-gradient(125deg,#d99078 0 10px,#fbefd5 10px 20px,#82a99e 20px 30px,#fbefd5 30px 40px);box-shadow:2px 6px 12px #61472d55}
+.sample-postcard svg{width:100%;height:100%;background:#fff2d2}
+.sample-postcard{cursor:pointer}.sample-postcard:focus-visible{outline:3px solid #285e56}
+.sample-postcard:after{content:"";position:absolute;right:5%;top:7%;width:15%;aspect-ratio:1;border:2px dashed #ae8065;background:radial-gradient(circle at 70% 26%,#f8da96 0 13%,transparent 14%),linear-gradient(155deg,#c5e2df 48%,#79a5a4 49% 63%,#466e79 64%);transform:rotate(-6deg)}
+.s1-workbench-strip{display:grid;grid-template-columns:minmax(78px, .31fr) minmax(0,1fr);gap:9px;align-items:stretch;margin:0 0 10px}
+.s1-blank-postcard{display:grid;place-items:center;min-height:52px;padding:5px;border:4px solid #fffcf2;border-radius:7px;background:repeating-linear-gradient(135deg,#b9755c 0 5px,#fff6dc 5px 10px,#71968d 10px 15px,#fff6dc 15px 20px);box-shadow:0 2px 5px #684b3026}
+.s1-blank-postcard i{width:100%;height:100%;min-height:37px;background:#fffae9;border-radius:2px;position:relative}
+.s1-blank-postcard i::after{content:"";position:absolute;inset:5px 5px auto auto;width:15px;height:19px;border:1px dashed #a7885e}
+.s1-piece-box{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:4px 8px;border:1px dashed #bfa382;border-radius:9px;background:#f4ead8;color:#52402d;font-weight:750;font-size:14px}
+.s1-piece-list{display:flex;align-items:center;gap:4px;flex-wrap:wrap;min-height:40px}
+.s1-piece-chip{position:relative;display:grid;place-items:center;width:39px;height:38px;background:#fffdf4;border:1px solid #c2ac86;border-radius:6px;box-shadow:0 2px 2px #97744b2b;pointer-events:none;z-index:1}
+.s1-piece-chip svg{width:33px;height:32px}
+.mail-note{text-align:center;color:#315346;font-size:clamp(18px,2vw,24px);font-weight:800;margin:14px 0 4px}
+
+</style>
+<style>
+  .mail-window.story-window {height:auto;max-width:940px;margin:auto;overflow:hidden;background:#f4e8d1;border:1px solid #b69b73;border-radius:16px;box-shadow:0 3px 0 #b79a7526}
+  .story-window:before,.story-postcard:before,.story-postcard:after{display:none}
+  .sample-postcard.story-postcard{position:relative;display:block;inset:auto;width:100%;height:auto;padding:0;border:0;outline:0;transform:none;border-radius:inherit;background:transparent;box-shadow:none}
+  .sample-postcard.story-postcard:focus-visible{outline:4px solid #426c59;outline-offset:-5px}
+  .story-postcard img {display:block;width:100%;height:clamp(240px,44dvh,420px);object-fit:contain;background:#f0e2c8}
+  @media(orientation:portrait){.story-postcard img{height:auto;max-height:48dvh}}
+  .story-paper-tray {border-radius:13px;background:linear-gradient(125deg,#f5e7c9,#ebd6b0);padding:7px;border:1px solid #cbaa7e;box-shadow:inset 0 2px 4px #7963412b}
+  .story-paper-tray .shape-card {border-radius:3px 8px 4px 5px;background-color:#fff8e8}
+  .story-paper-tray .shape-card.selected {background-color:#dfebd0}
+  .story-paper-tray .shape-card.wrong {background-color:#fff0eb}
 </style>
 </head>
 <body>
 <div class="app">
   <header class="topbar">
     <div class="waybill">
-      <div class="avatar-badge" aria-hidden="true">
-        <svg viewBox="0 0 64 64" width="40" height="40">
-          <circle cx="32" cy="36" r="19" fill="#f3cfa0" stroke="#7d5936" stroke-width="2.5"/>
-          <polygon points="16,24 12,8 26,18" fill="#f3cfa0" stroke="#7d5936" stroke-width="2.5"/>
-          <polygon points="48,24 52,8 38,18" fill="#f3cfa0" stroke="#7d5936" stroke-width="2.5"/>
-          <circle cx="25" cy="35" r="2.8" fill="#3a2a1c"/>
-          <circle cx="39" cy="35" r="2.8" fill="#3a2a1c"/>
-          <ellipse cx="20" cy="40" rx="3.2" ry="2" fill="#f2a29b"/>
-          <ellipse cx="44" cy="40" rx="3.2" ry="2" fill="#f2a29b"/>
-          <path d="M29 40 Q32 43 35 40" fill="none" stroke="#5a3c22" stroke-width="2.2" stroke-linecap="round"/>
-        </svg>
+      <div class="avatar-badge" aria-hidden="true"><img src="../dokdo-post-game/assets/resident-2.png" alt="" style="width:100%;height:100%;object-fit:contain;transform:scale(1.42);transform-origin:50% 46%">
       </div>
       <div class="waybill-meta">
         <p class="waybill-sub">도토리마을 독도우체국 · 4-2 6단원 다각형</p>
@@ -878,29 +908,16 @@
     root.innerHTML = `
       <div class="task-head">
         <div>
-          <h2 class="task-title">여울의 다각형 엽서 부탁</h2>
-          <p class="task-sub">독도 친구에게 보낼 다각형 엽서를 함께 만들어요.</p>
+          <h2 class="task-title">여울의 바닷빛 엽서</h2>
+          <p class="task-sub">독도에서 기다리는 친구에게</p>
         </div>
       </div>
-      <div class="story-box">
-        <div style="display:grid;place-items:center;">
-          <svg viewBox="0 0 120 120" width="124" height="124" aria-hidden="true">
-            <rect x="8" y="18" width="104" height="84" rx="14" fill="#fdf5e2" stroke="#cbb892" stroke-width="3"/>
-            <polygon points="60,28 84,42 84,70 60,84 36,70 36,42" fill="#9ad1a6" stroke="#35523d" stroke-width="2.5"/>
-            <line x1="60" y1="28" x2="60" y2="84" stroke="#35523d" stroke-width="1.5" stroke-dasharray="3 3"/>
-            <line x1="36" y1="42" x2="84" y2="70" stroke="#35523d" stroke-width="1.5" stroke-dasharray="3 3"/>
-            <line x1="84" y1="42" x2="36" y2="70" stroke="#35523d" stroke-width="1.5" stroke-dasharray="3 3"/>
-          </svg>
-        </div>
-        <div>
-          <p style="margin:0 0 8px;font-size:17px;font-weight:800;">여울: “독도 바다를 기록하는 친구에게 다각형 엽서를 보내고 싶어.”</p>
-          <p style="margin:0;font-size:15px;color:var(--ink-soft);line-height:1.6;">
-            다각형과 정다각형을 고르고, 대각선을 그어 본 뒤, 정육각형 엽서 틀을 정삼각형 조각 6개로 빈틈없이 채워 주세요.
-          </p>
-        </div>
+      <div class="mail-window story-window">
+        <button type="button" class="sample-postcard story-postcard" aria-label="여울의 바닷빛 엽서 펼치기"><img src="story-art/yeoul-postcard-request.webp" alt="여울이 바닷가에서 작은 종이 조각과 아직 완성되지 않은 엽서를 내밀어요."></button>
       </div>
+      <p class="mail-note">“바다 빛깔을 엽서에 담아 줄래?”</p>
       <div class="action-bar" style="justify-content:flex-end;">
-        <button class="primary-btn" id="acceptBtn" type="button">부탁 수락하고 작업대 열기</button>
+        <button class="primary-btn" id="acceptBtn" type="button">엽서 종이 고르기</button>
       </div>
     `;
     document.getElementById("acceptBtn").onclick = () => {
@@ -910,6 +927,7 @@
       emitEngineEvent("dokdo-post:quest-accepted", { questId: "yeoul-polygon" });
       setStep(1);
     };
+    root.querySelector('.sample-postcard').onclick=()=>document.getElementById('acceptBtn').click();
   }
 
   function renderStep1() {
@@ -917,7 +935,7 @@
       const sel = state.s1Selected.includes(item.id);
       const isWrong = wrongIds.has(item.id);
       return `
-        <button type="button" class="shape-card ${sel ? "selected" : ""} ${isWrong ? "wrong" : ""}" data-id="${item.id}">
+        <button type="button" class="shape-card ${sel ? "selected" : ""} ${isWrong ? "wrong" : ""}" data-id="${item.id}" aria-pressed="${sel}">
           <span class="card-tag">${item.label}</span>
           <span class="card-check">✓</span>
           <svg viewBox="0 0 120 96" width="120" height="96">${item.svg}</svg>
@@ -927,12 +945,21 @@
     root.innerHTML = `
       <div class="task-head">
         <div>
-          <h2 class="task-title">다각형을 모두 골라요</h2>
-          <p class="task-sub">선분으로만 둘러싸인 도형을 눌러 선택해요. 다시 누르면 취소돼요.</p>
+          <h2 class="task-title">엽서에 쓸 다각형을 골라요</h2>
+          <p class="task-sub">곧은 선으로 둘러싸인 조각을 골라요. 다시 누르면 빼요.</p>
         </div>
         <div class="status-chip">고른 도형 ${state.s1Selected.length}개</div>
       </div>
-      <div class="shape-grid">${cards}</div>
+      <div class="s1-workbench-strip">
+        <div class="s1-blank-postcard" aria-hidden="true"><i></i></div>
+        <div class="s1-piece-box">
+          <span>엽서 조각함</span>
+          <div class="s1-piece-list" aria-label="고른 종이 조각">
+            ${state.s1Selected.map(id => S1_SHAPES.find(item => item.id === id)).filter(Boolean).map(item => `<span class="s1-piece-chip" data-piece-id="${item.id}" role="img" aria-label="${item.label} 조각"><svg viewBox="0 0 120 96" aria-hidden="true">${item.svg}</svg></span>`).join("")}
+          </div>
+        </div>
+      </div>
+      <div class="postcard-choice shape-grid story-paper-tray">${cards}</div>
       <div class="feedback ${feedbackMsg.type}">${feedbackMsg.text || "선분으로만 둘러싸인 도형을 모두 눌러요."}</div>
       <div class="action-bar">
         <div class="left-tools">
@@ -946,15 +973,32 @@
       btn.onclick = () => {
         playTone(440, 0.05);
         const id = btn.dataset.id;
+        const alreadySelected = state.s1Selected.includes(id);
+        const start = !alreadySelected && !matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? btn.querySelector("svg").getBoundingClientRect() : null;
         wrongIds.delete(id);
-        if (state.s1Selected.includes(id)) {
+        if (alreadySelected) {
           state.s1Selected = state.s1Selected.filter((x) => x !== id);
         } else {
           state.s1Selected = [...state.s1Selected, id];
         }
-        setFeedback("info", `지금 ${state.s1Selected.length}개를 골랐어요. 다 골랐으면 확인을 눌러요.`);
+        const label = btn.querySelector(".card-tag").textContent;
+        setFeedback("info", label + (state.s1Selected.includes(id) ? " 조각을 담았어요." : " 조각을 뺐어요."));
         saveState();
         render();
+        const touched = root.querySelector('[data-id="' + id + '"]');
+        touched.classList.add("just-changed");
+        touched.focus({preventScroll:true});
+        if (start) {
+          const chip = root.querySelector('[data-piece-id="' + id + '"]');
+          const end = chip.getBoundingClientRect();
+          const dx = start.left + start.width / 2 - end.left - end.width / 2;
+          const dy = start.top + start.height / 2 - end.top - end.height / 2;
+          chip.animate([
+            {transform:`translate(${dx}px,${dy}px) scale(1.2)`,opacity:.55},
+            {transform:"translate(0,0) scale(1)",opacity:1}
+          ], {duration:230,easing:"cubic-bezier(.22,.8,.27,1)"});
+        }
       };
     });
 
@@ -1025,16 +1069,17 @@
           <h2 class="task-title">변의 수로 다각형 이름을 붙여요 (${state.s2Sub + 1} / ${S2_TASKS.length})</h2>
           <p class="task-sub">도형의 변을 톡 눌러 세어 보고, 알맞은 이름을 골라요.</p>
         </div>
-        <div class="status-chip">센 변 ${state.s2CountedEdges.length}개</div>
+        <div class="first-product"><span>내 조각함</span>${state.s1Selected.map(id => S1_SHAPES.find(shape => shape.id === id)).filter(Boolean).map(shape => `<svg viewBox="0 0 120 96" role="img" aria-label="${shape.label} 조각">${shape.svg}</svg>`).join('')}</div>
       </div>
       <div class="board-wrap">
         <div class="svg-stage">
           <svg viewBox="0 0 330 230" aria-label="변의 수 세기 도형">
             <polygon points="${polyStr}" fill="#edf4e4" stroke="none"/>
             ${edgesSvg}
+            ${state.s2CountedEdges.length === 0 ? `<g pointer-events="none" aria-hidden="true" transform="translate(${(pts[0][0]+pts[1][0])/2} ${(pts[0][1]+pts[1][1])/2})"><circle r="13" fill="none" stroke="#b97028" stroke-width="2.5"/><circle r="5" fill="#ffde93" stroke="#805721" stroke-width="2"/></g>` : ''}
           </svg>
         </div>
-        <div class="side-panel">
+        <div class="side-panel"><div class="status-chip">센 변 ${state.s2CountedEdges.length}개</div>
           <div class="choice-list">
             ${options.map((opt) => `
               <button type="button" class="choice-btn ${state.s2Answer === opt ? "selected" : ""}" data-opt="${opt}">${opt}</button>
@@ -1534,17 +1579,18 @@
       slots.every(id => PALETTE.some(color => color.id === id));
   }
 
-  function openDesk(delivering) {
+  function openDesk(delivering, village = false) {
     if (delivering && !validSlots(state.s5Slots)) return setStep(5);
     state.deskOpen = true;
     state.deskPending = delivering;
+    state.deskVillage = village;
     saveState();
-    if (document.getElementById('islandDesk')) return;
+    document.getElementById('islandDesk')?.remove();
     const frame = document.createElement('iframe');
     frame.id = 'islandDesk';
-    frame.title = '독도 엽서 배송';
+    frame.title = village ? '도토리마을 산책' : '독도 엽서 배송';
     frame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:1000;background:#e9f4e2';
-    frame.src = 'yeoul-desk.html';
+    frame.src = village ? 'yeoul-desk.html?place=village' : 'yeoul-desk.html';
     document.body.append(frame);
     frame.focus();
   }
@@ -1552,6 +1598,7 @@
   function closeDesk() {
     state.deskOpen = false;
     state.deskPending = false;
+    state.deskVillage = false;
     saveState();
     document.getElementById('islandDesk')?.remove();
     render();
@@ -1569,6 +1616,7 @@
   function renderStep7() {
     const stampObj = STAMPS.find((s) => s.id === state.stamp) || STAMPS[0];
     const ribbonObj = RIBBONS.find((r) => r.id === state.ribbon) || RIBBONS[0];
+    const deliveredSlots = validSlots(state.receivedSlots) ? state.receivedSlots : state.s5Slots;
 
     root.innerHTML = `
       <div class="task-head">
@@ -1579,7 +1627,7 @@
         <div class="status-chip" style="background:var(--accent-soft);color:var(--accent-dark);">여울 배달 완료</div>
       </div>
       <div class="postcard-preview" style="border-color:${ribbonObj.color}">
-        <div>${renderHexPostcardSVG(state.s5Slots, false, false)}</div>
+        <div>${renderHexPostcardSVG(deliveredSlots, false, false)}</div>
         <div>
           <p style="margin:0 0 8px;font-weight:800;font-size:18px;color:var(--accent-dark);">독도 친구의 답장</p>
           <p style="margin:0 0 10px;font-size:16px;line-height:1.6;">
@@ -1604,7 +1652,7 @@
     document.getElementById("exitDoneBtn").onclick = () => {
       playTone(587, 0.08);
       emitEngineEvent("dokdo-post:exit-workbench", { reason: "completed", delivered: true });
-      alert("마을로 돌아가기 이벤트를 보냈습니다. (독립 테스트 화면에서는 메뉴에서 새로 시작할 수 있습니다.)");
+      if (window.parent === window) openDesk(false, true);
     };
   }
 
@@ -1654,6 +1702,8 @@
     backupKey: BACKUP_KEY,
     closeDesk, receive,
     needsHandoff: () => state.deskPending === true,
+    revisitDesk: () => openDesk(false),
+    returnToVillage: () => openDesk(false, true),
     receivedColors: () => validSlots(state.receivedSlots) ? state.receivedSlots.map(id => PALETTE.find(c => c.id === id).fill) : null,
     getState: () => ({ ...state }),
     reset: () => {
@@ -1677,7 +1727,7 @@
   };
 
   render();
-  if (state.deskOpen) openDesk(state.deskPending === true);
+  if (state.deskOpen) openDesk(state.deskPending === true, state.deskVillage === true && state.delivered === true);
 })();
 </script>
 </body>

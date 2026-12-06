@@ -118,3 +118,16 @@ body.sailing #movement,body.postal-entering #movement,body.postal-entering #task
 .butterfly-episode .window-seal{float:right;width:clamp(40px,6.2vw,58px);height:auto;margin:0 -3px 3px 8px;pointer-events:none}
 .butterfly-episode #task h1{margin-right:0}
 .butterfly-episode #task #actions{clear:both}
+#task.first-scene::before{content:"";display:block;aspect-ratio:3 / 1;margin:0 0 9px;border-radius:9px;background:#dbc498 var(--first-quest-image) center 48% / cover no-repeat}
+#task.first-scene .window-seal{display:none}
+.risk:has(.first-quest-art){padding:0;overflow:hidden;background:#5c4c36}
+.first-quest-art{display:block;width:100%;height:min(36dvh,300px);object-fit:cover;object-position:center 45%}
+@media(max-width:540px),(max-height:610px){#task.first-scene::before{display:none}.first-quest-art{height:min(31dvh,218px)}}
+
+/* Keep both speakers and the pupil's actual work in one uninterrupted sightline. */
+.gift-scene{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.38fr) minmax(0,1fr);align-items:end;gap:2%;padding:clamp(10px,2vw,24px);border-radius:16px;background:linear-gradient(#eef4df 0%,#f8f1da 76%,#e8d6b2 77%,#e1cba5 100%)}
+.gift-scene img{display:block;width:100%;object-fit:contain}
+.gift-actor{height:clamp(95px,20vh,180px);object-position:bottom}
+.gift-work{align-self:center;max-height:min(23vh,190px);background:#fffaf1;border-radius:6px;box-shadow:0 3px 9px #4d39152e}
+.gift-speech p{display:flex;align-items:baseline;gap:.75em;margin:.65em 0;line-height:1.5}
+.gift-speech strong{flex:0 0 3.4em;color:#375846}

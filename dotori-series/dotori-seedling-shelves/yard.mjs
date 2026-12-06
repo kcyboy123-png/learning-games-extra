@@ -64,15 +64,27 @@ function scheduleBoard(days=6){
  // Bottom pill showing 2-day tomato + 3-day marigold -> 6, 12, 18
  p.fillStyle='#f3e5c3';p.beginPath();p.roundRect(32,232,496,94,20);p.fill();
  p.fillStyle='#d94b38';p.beginPath();p.arc(88,279,16,0,Math.PI*2);p.fill();
- p.fillStyle='#5c3a21';p.font='900 36px system-ui, sans-serif';p.textAlign='left';p.fillText('2일',114,292);
- p.fillStyle='#e39b19';p.font='900 40px system-ui, sans-serif';p.fillText('★',192,293);
- p.fillStyle='#5c3a21';p.font='900 36px system-ui, sans-serif';p.fillText(`3일 → ${days}·${days*2}·${days*3}일`,234,292);
+ p.fillStyle='#5c3a21';p.font='900 31px system-ui, sans-serif';p.textAlign='left';p.fillText('2일',103,292);
+ p.fillStyle='#e39b19';p.font='900 33px system-ui, sans-serif';p.fillText('★',161,293);
+ p.fillStyle='#5c3a21';p.font='900 31px system-ui, sans-serif';p.fillText(`3일 → ${days}·${days*2}·${days*3}일`,199,292);
 
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;
  const g=new T.Group();
  const backing=new T.Mesh(new T.BoxGeometry(1.42,.92,.06),mat('#8c663c'));backing.position.set(0,1.02,-.035);backing.rotation.x=-.22;backing.castShadow=true;g.add(backing);
  const roof=new T.Mesh(new T.BoxGeometry(1.52,.07,.16),mat('#6f4e2c'));roof.position.set(0,1.47,-.12);roof.rotation.x=-.22;g.add(roof);
  const face=new T.Mesh(new T.PlaneGeometry(1.36,.87),new T.MeshBasicMaterial({map:t}));face.position.set(0,1.02,0);face.rotation.x=-.22;g.add(face);
+ const ink=document.createElement('canvas');ink.width=ink.height=128;
+ const stampArt=ink.getContext('2d');
+ stampArt.strokeStyle='#a22b32';stampArt.fillStyle='#a22b32';
+ for(const [radius,width] of [[54,7],[43,2]]){
+  stampArt.lineWidth=width;stampArt.beginPath();stampArt.arc(64,64,radius,0,Math.PI*2);stampArt.stroke();
+ }
+ stampArt.font='900 36px system-ui,sans-serif';stampArt.textAlign='center';stampArt.textBaseline='middle';stampArt.fillText('확인',64,64);
+ const inkMap=new T.CanvasTexture(ink);inkMap.colorSpace=T.SRGBColorSpace;
+ const stamp=new T.Mesh(new T.PlaneGeometry(.22,.22),new T.MeshBasicMaterial({map:inkMap,transparent:true,depthWrite:false}));
+ stamp.name='관찰표 확인 도장';stamp.position.set(.48,-.24,.008);stamp.rotation.z=-.16;stamp.visible=false;
+ face.add(stamp);
+ g.userData.stamp=stamp;
  for(const px of [-.42,.42]){
   const post=new T.Mesh(new T.BoxGeometry(.08,.96,.08),mat('#7d5a36'));post.position.set(px,.48,-.06);post.castShadow=true;g.add(post);
  }
@@ -122,7 +134,73 @@ function potSet(parent,max,{potColor='#c76f46',leafColor='#58a340',budColor='#e8
  };
 }
 
-export function buildYard(world,at){
+// Builds a sunlit mini sample rack right beside Dandan's cottage (r1) so on fresh entry
+// the child immediately sees Dandan + both seedling kinds (tomato & marigold) + half-filled sample rows & empty spots!
+function buildDoorstepSample(world,r1){
+ if(!r1)return null;
+ const g=new T.Group();g.name='단단 집 앞 모종 견본';
+ g.position.set(r1.x-.62,.1,r1.z+1.32);g.rotation.y=CAM_YAW;
+ world.scene.add(g);
+
+ const sunGlow=glow(2.3,1.6);sunGlow.userData.set(true,.52);g.add(sunGlow);
+ const matWood=mat('#d6ae7b'),matDark=mat('#7f5832'),matSlot=new T.MeshBasicMaterial({color:'#fff4cf'});
+ const pad=new T.Mesh(new T.BoxGeometry(1.78,.04,.96),mat('#c9b082'));pad.position.set(0,.02,0);pad.receiveShadow=true;g.add(pad);
+
+ // Mini 2-step sunlit sample shelf: 3 filled pots on the left + 3 glowing empty coaster rings on the right!
+ for(const lx of [-.78,.78]){
+  const bLeg=new T.Mesh(new T.BoxGeometry(.06,.48,.06),matDark);bLeg.position.set(lx,.24,-.24);bLeg.castShadow=true;g.add(bLeg);
+  const fLeg=new T.Mesh(new T.BoxGeometry(.06,.24,.06),matDark);fLeg.position.set(lx,.12,.18);fLeg.castShadow=true;g.add(fLeg);
+ }
+ const uBoard=new T.Mesh(new T.BoxGeometry(1.64,.045,.28),matWood);uBoard.position.set(0,.44,-.22);uBoard.castShadow=uBoard.receiveShadow=true;g.add(uBoard);
+ const lBoard=new T.Mesh(new T.BoxGeometry(1.64,.045,.28),matWood);lBoard.position.set(0,.21,.16);lBoard.castShadow=lBoard.receiveShadow=true;g.add(lBoard);
+
+ const ringGeo=new T.RingGeometry(.062,.092,16);ringGeo.rotateX(-Math.PI/2);
+ const discGeo=new T.CircleGeometry(.062,16);discGeo.rotateX(-Math.PI/2);
+ const discMat=new T.MeshBasicMaterial({color:'#b58b57',transparent:true,opacity:.45});
+
+ const sampleTomato=potSet(g,6,{potColor:'#c46841',leafColor:'#56a13e',budColor:'#ea4330'});
+ const sampleMarigold=potSet(g,6,{potColor:'#cc7b50',leafColor:'#65a847',budColor:'#f8be28'});
+ const emptyRings=[];
+ const uFilled=[],lFilled=[],uAll=[],lAll=[];
+ for(let c=0;c<6;c++){
+  const x=-.62+c*.248;
+  uAll.push([x,.465,-.22,.88]);
+  lAll.push([x,.235,.16,.88]);
+  if(c<3){
+   uFilled.push([x,.465,-.22,.88]);
+   lFilled.push([x,.235,.16,.88]);
+  }else{
+   for(const [ry,rz] of [[.468,-.22],[.238,.16]]){
+    const slot=new T.Group();slot.position.set(x,ry,rz);
+    slot.add(new T.Mesh(discGeo,discMat),new T.Mesh(ringGeo,matSlot));
+    g.add(slot);emptyRings.push(slot);
+   }
+  }
+ }
+
+ // Small wooden seedling carrier crate beside the sample rack with mixed unarranged seedlings
+ const crate=new T.Group();crate.position.set(1.12,0,.08);g.add(crate);
+ const crateBox=new T.Mesh(new T.BoxGeometry(.52,.11,.44),mat('#b98c58'));crateBox.position.y=.055;crateBox.castShadow=true;crate.add(crateBox);
+ const crateT=potSet(crate,2,{potColor:'#c46841',leafColor:'#56a13e',budColor:'#ea4330'});
+ const crateM=potSet(crate,2,{potColor:'#cc7b50',leafColor:'#65a847',budColor:'#f8be28'});
+ crateT.set([[-.12,.09,-.09,.76],[.12,.09,-.09,.76]],1,true);
+ crateM.set([[-.12,.09,.10,.76],[.12,.09,.10,.76]],1,true);
+
+ const miniSign=tierBadge('햇살 모종 선반','빈자리를 채워요','#356849');
+ miniSign.scale.setScalar(.84);miniSign.position.set(1.12,.54,-.06);g.add(miniSign);
+
+ return {
+  sync(completed){
+   sampleTomato.set(completed?uAll:uFilled,1,true);
+   sampleMarigold.set(completed?lAll:lFilled,1,true);
+   emptyRings.forEach(r=>{r.visible=!completed;});
+   crate.visible=!completed;
+  }
+ };
+}
+
+export function buildYard(world,at,r1Point){
+ const doorstep=buildDoorstepSample(world,r1Point);
  const root=new T.Group();root.name='단단의 모종 선반';root.userData.grow=1;
  root.position.set(at.x,.1,at.z);world.scene.add(root);
 
@@ -134,6 +212,7 @@ export function buildYard(world,at){
 
  // Entrance sign on the front-left fence post, tucked comfortably inside portrait margins.
  const entrySign=titleSign('단단의 모종 선반');entrySign.position.set(-2.12,0,1.40);stage.add(entrySign);
+ const finishedSign=titleSign('내가 가꾼 모종');finishedSign.name='spring-finished-plaque';finishedSign.position.copy(entrySign.position);finishedSign.visible=false;stage.add(finishedSign);
 
  // Back-left hotbed (온상), clear of the upper tier badge
  const hotbed=new T.Group();hotbed.position.set(-1.95,0,-1.14);stage.add(hotbed);
@@ -187,6 +266,20 @@ export function buildYard(world,at){
  // Right side of shelf: Large, crisp, camera-facing 6-day observation signboard (zero overlap with any pot!).
  const scheduleSign=scheduleBoard(6);
  scheduleSign.position.set(1.70,0,.22);scheduleSign.visible=false;stage.add(scheduleSign);
+ const stamp=scheduleSign.userData.stamp;
+ let stampFrame=null;
+ const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+ function inkStamp(){
+  if(reducedMotion.matches)return;
+  const start=performance.now();
+  function settle(now){
+   const t=Math.max(0,Math.min(1,(now-start)/210));
+   stamp.scale.setScalar(1+.27*(1-t)*(1-t));
+   stampFrame=t<1?requestAnimationFrame(settle):null;
+  }
+  stamp.scale.setScalar(1.27);
+  stampFrame=requestAnimationFrame(settle);
+ }
  const scheduleGlow=glow(1.5,1.1);scheduleGlow.position.set(1.70,.045,.22);stage.add(scheduleGlow);
 
  // Outside the fence only: Tripo shared cream blossom trees & low clover sprites + low meadow flowers.
@@ -219,20 +312,16 @@ export function buildYard(world,at){
   return out;
  }
 
- let work=[],grow=1,start=0;
- function paint(){
-  root.userData.grow=grow;
-  const hasDiv=!!work[0],hasMult=!!work[1],hasGcd=!!work[2],hasLcm=!!work[3];
+ let work=[],grow=1,start=0,upperCoords=[],lowerCoords=[];
+ function syncShelf(){
+  const hasDiv=!!work[0],hasGcd=!!work[2],hasLcm=!!work[3];
+  finishedSign.visible=hasLcm;entrySign.visible=!finishedSign.visible;
   const cols=work[2]?.gcd||6,rows12=work[2]?.rows12||2,rows18=work[2]?.rows18||3,lcm=work[3]?.lcm||6;
-  const upperCoords=gridCoords(rows12,cols,.82,.07,-.66,.36);
-  const lowerCoords=gridCoords(rows18,cols,.38,.055,.10,.37);
-
-  tomatoSet.set(hasGcd||hasDiv?upperCoords:[],grow,hasGcd);
-  marigoldSet.set(hasGcd?lowerCoords:[],grow,true);
-  herbSet.set(hasMult?herbCoords:[],grow,false);
+  upperCoords=hasGcd||hasDiv?gridCoords(rows12,cols,.82,.07,-.66,.36):[];
+  lowerCoords=hasGcd?gridCoords(rows18,cols,.38,.055,.10,.37):[];
+  doorstep?.sync(hasGcd);
   upperTag.visible=hasGcd;
   lowerTag.visible=hasGcd;
-  scheduleSign.visible=hasLcm;
   scheduleSign.userData.setDays(lcm);
   root.userData.layout={
    upperRows:hasGcd?rows12:(hasDiv?2:0),
@@ -241,10 +330,17 @@ export function buildYard(world,at){
    lowerCols:hasGcd?cols:0,
    lcmDays:hasLcm?lcm:0
   };
+ }
+ function paint(){
+  root.userData.grow=grow;
+  tomatoSet.set(upperCoords,grow,!!work[2]);
+  marigoldSet.set(lowerCoords,Math.max(0,(grow-.3)/.7),true);
+  herbSet.set(work[1]?herbCoords:[],grow,false);
+  scheduleSign.visible=!!work[3]&&grow>=.89;
   const k=.35+.5*Math.sin(Math.min(1,grow)*Math.PI);
-  rackGlow.userData.set(hasGcd||hasDiv,k);
-  herbGlow.userData.set(hasMult,k);
-  scheduleGlow.userData.set(hasLcm,k);
+  rackGlow.userData.set(upperCoords.length>0,k);
+  herbGlow.userData.set(!!work[1],k);
+  scheduleGlow.userData.set(!!work[3],k);
  }
  function tick(now){
   const u=Math.min(1,(now-start)/1400);
@@ -252,12 +348,25 @@ export function buildYard(world,at){
   paint();
   if(u<1)requestAnimationFrame(tick);
  }
- paint();
+ syncShelf();paint();
 
  // Camera focus centered squarely on the rotated stage (2-tier shelf + tier badges + 6-day sign).
  return {
-  update(next,animate){work=next.slice();if(animate){start=performance.now();grow=.22;paint();requestAnimationFrame(tick);}else{grow=1;paint();}},
+  update(next,animate){work=next.slice();syncShelf();if(animate){start=performance.now();grow=.22;paint();requestAnimationFrame(tick);}else{grow=1;paint();}},
   reveal(){start=performance.now();grow=.22;paint();requestAnimationFrame(tick);},
+  careSites(){
+   return [[rack,'tomato','방울토마토',-.38,1.47,-.51],[rack,'marigold','금잔화',.23,.72,.55],[stage,'chart','관찰표',1.76,1.68,.22]]
+    .map(([group,id,label,x,y,z])=>({id,label,point:group.localToWorld(new T.Vector3(x,y,z))}));
+  },
+  showCare(checked,hit){
+   const needsInk=checked.has('tomato')&&checked.has('marigold');
+   const stampNow=needsInk&&!stamp.visible&&hit;
+   stamp.visible=needsInk;
+   if(!needsInk){
+    if(stampFrame!==null)cancelAnimationFrame(stampFrame);
+    stampFrame=null;stamp.scale.setScalar(1);
+   }else if(stampNow)inkStamp();
+  },
   root,
   focus:{x:root.position.x+.12,z:root.position.z-1.02,zoom:3.08,portraitZoom:3.06}
  };

@@ -70,25 +70,35 @@ function validTriple(v) {
 // Draws a graduated transparent paint tub SVG (maxHund = 120 or 100)
 function renderTubSvg({ currentHund, maxHund = 120, targetHund = null, color = '#2f7fe3', unit = 'kg', badTarget = false }) {
   const svg = svgEl('svg', { viewBox: '0 0 120 162', class: 'ps-tub-svg', 'aria-hidden': 'true' });
+  const clipId = 'tub-' + Math.random().toString(36).slice(2, 8);
+  const defs = svgEl('defs', {}, svg);
+  const material = (name, stops) => {
+    const gradient = svgEl('linearGradient', { id: clipId + name }, defs);
+    for (const [offset, shade, opacity] of stops) {
+      svgEl('stop', { offset, 'stop-color': shade, 'stop-opacity': opacity }, gradient);
+    }
+    return 'url(#' + clipId + name + ')';
+  };
+  const glass = material('-glass', [['0%', '#a3bac2', 1], ['19%', '#fffef7', 1], ['63%', '#e0edf1', 1], ['100%', '#a3bac2', 1]]);
+  const fluid = material('-pigment', [['0%', '#202c46', .9], ['13%', color, 1], ['75%', color, 1], ['100%', '#25314f', .88]]);
   const topY = 18, botY = 136, h = botY - topY;
   const yOf = val => botY - (Math.max(0, Math.min(maxHund, val)) / maxHund) * h;
 
   svgEl('rect', { x: 18, y: 140, width: 84, height: 14, rx: 5, fill: '#8a7a5c' }, svg);
   svgEl('rect', { x: 38, y: 135, width: 44, height: 7, fill: '#b3a382' }, svg);
-  svgEl('rect', { x: 26, y: topY, width: 62, height: h, rx: 7, fill: '#eef5fb', stroke: '#5d768c', 'stroke-width': 2.4 }, svg);
-
-  const clipId = 'tub-' + Math.random().toString(36).slice(2, 8);
-  const defs = svgEl('defs', {}, svg);
+  svgEl('rect', { x: 26, y: topY, width: 62, height: h, rx: 7, fill: glass, stroke: '#5d768c', 'stroke-width': 2.4 }, svg);
+  svgEl('path', { d: 'M31 19h52 M33 133h48', fill: 'none', stroke: '#fdfafa', 'stroke-width': 1.2, opacity: .85 }, svg);
   const clip = svgEl('clipPath', { id: clipId }, defs);
   svgEl('rect', { x: 27.5, y: topY + 1.5, width: 59, height: h - 3, rx: 5.5 }, clip);
 
   if (currentHund > 0) {
     const fy = yOf(currentHund);
     const fillG = svgEl('g', { 'clip-path': `url(#${clipId})` }, svg);
-    svgEl('rect', { x: 26, y: fy, width: 62, height: botY - fy + 2, fill: color, opacity: '0.86' }, fillG);
+    svgEl('rect', { x: 26, y: fy, width: 62, height: botY - fy + 2, fill: fluid }, fillG);
     svgEl('line', { x1: 26, y1: fy, x2: 88, y2: fy, stroke: '#163f73', 'stroke-width': 2.2 }, fillG);
   }
 
+  svgEl('path', { d: 'M47 26v102 M83 33v92', fill: 'none', stroke: '#fff', 'stroke-width': 2.5, opacity: .5 }, svg);
   const step = 10;
   for (let v = 0; v <= maxHund; v += 5) {
     const ty = yOf(v);
@@ -180,15 +190,18 @@ function unitStep(ui) {
 
   function render() {
     const sameUnit = orderUnit === 'kg';
+    gramRow.classList.toggle('needs-choice', grams === null);
+    pans.hidden = grams === null;
+    unitRow.classList.toggle('needs-unit', grams !== null && !sameUnit);
     statusBar.replaceChildren(
-      make('span', '', '주문표: 파란 물감 0.35 kg' + (grams ? ` = ${grams} g` : ' = ? g')),
+      make('span', '', '주문표 · 파란 물감'),
       make('span', 'ps-badge' + (sameUnit ? '' : ' warn'), sameUnit ? '저울 단위 같음 (kg · kg)' : '저울 단위 다름 (kg ≠ g)')
     );
 
     rulerBox.replaceChildren();
     const rSvg = svgEl('svg', { viewBox: '0 0 560 88', class: 'ps-ruler-svg', role: 'img', 'aria-label': '1 킬로그램은 1000 그램 눈금 막대' }, rulerBox);
     svgEl('rect', { x: 28, y: 30, width: 504, height: 22, rx: 6, fill: '#eef3f8', stroke: '#6c8299', 'stroke-width': 1.8 }, rSvg);
-    svgEl('rect', { x: 28, y: 30, width: 504 * 0.35, height: 22, rx: 5, fill: '#438be8' }, rSvg);
+    svgEl('rect', { x: 28, y: 30, width: 504 * 0.35, height: 22, rx: 5, class: 'ps-ruler-pigment' }, rSvg);
     for (let i = 0; i <= 10; i++) {
       const x = 28 + i * 50.4;
       svgEl('line', { x1: x, y1: 26, x2: x, y2: 56, stroke: '#364d63', 'stroke-width': i % 5 === 0 ? 2 : 1.2 }, rSvg);
@@ -222,8 +235,10 @@ function unitStep(ui) {
     pans.append(leftPan, rightPan);
   }
 
-  const gramRow = make('div', 'ps-subrow');
-  gramRow.append(make('b', '', '① 0.35 kg은 몇 g?'));
+  const gramRow = make('div', 'ps-subrow ps-first-choice');
+  gramRow.setAttribute('role', 'group');
+  gramRow.setAttribute('aria-label', '0.35 kg은 몇 g인가요?');
+  gramRow.append(make('b', '', '0.35 kg = ? g'));
   for (const val of [35, 350, 3500]) {
     const bt = button(`${val} g`, () => {
       grams = val;
@@ -259,12 +274,13 @@ function unitStep(ui) {
   checkBtn.className = 'check-btn';
   unitRow.append(checkBtn);
 
-  ui.controls.append(gramRow, unitRow);
+  wrap.insertBefore(gramRow, rulerBox);
+  ui.controls.append(unitRow);
   render();
   if (graded) {
     ui.done(rightText);
   } else {
-    ui.say('0.35 kg을 g으로 고르고 두 저울 단위를 맞춘 뒤 「단위 확인」을 눌러요.');
+    ui.say(grams === null ? '0.35 kg은 몇 g인가요?' : '저울 단위를 맞추고 확인해요.');
   }
 }
 
@@ -274,13 +290,15 @@ function weighStep(ui) {
   ui.stage.append(wrap);
 
   let left = [1, 2, 0], right = [0, 0, 0];
-  if (validTriple(ui.saved.left) && validTriple(ui.saved.right) && hund(ui.saved.left) + hund(ui.saved.right) === TOTAL_HUND) {
+  const validDraft = validTriple(ui.saved.left) && validTriple(ui.saved.right) && hund(ui.saved.left) + hund(ui.saved.right) === TOTAL_HUND;
+  if (validDraft) {
     left = [...ui.saved.left];
     right = [...ui.saved.right];
   }
   let remainPick = ['0.75 kg', '0.85 kg', '0.95 kg'].includes(ui.saved.remainPick) ? ui.saved.remainPick : null;
   let graded = !!ui.saved.done && hund(right) === ORDER_HUND && hund(left) === REMAIN_HUND && remainPick === '0.85 kg';
   let badOrder = false;
+  let firstPlaced = hund(right) > 0 || remainPick !== null || ui.saved.checked === true;
 
   const totalBar = make('div', 'ps-total-bar');
   const pans = make('div', 'ps-pans');
@@ -328,25 +346,26 @@ function weighStep(ui) {
     window.removeEventListener('blur', onWindowBlur);
   }, { once: true });
 
-  function persist(doneFlag = false) {
+  function persist(doneFlag = false, checked = false) {
     console.assert(hund(left) + hund(right) === TOTAL_HUND, '교환/이동 전후 총량 보존 위반');
-    ui.keep({ left: [...left], right: [...right], remainPick, done: doneFlag });
+    ui.keep({ left: [...left], right: [...right], remainPick, done: doneFlag, checked });
   }
 
   // Grading runs ONLY when pressing 「주문 눈금 확인」 (or restoring an already-verified save).
-  function evaluate() {
+  function evaluate(restoring = false) {
     const rH = hund(right), lH = hund(left);
     console.assert(rH + lH === TOTAL_HUND, '채점 시 총량 보존 위반');
     if (rH === ORDER_HUND && lH === REMAIN_HUND && remainPick === '0.85 kg') {
+      if (restoring) return false;
       graded = true;
       badOrder = false;
-      persist(true);
+      persist(true, true);
       render();
       ui.done(rightMessage);
       return true;
     }
     graded = false;
-    persist(false);
+    if (!restoring) persist(false, true);
     if (rH !== ORDER_HUND) {
       badOrder = true;
       render();
@@ -568,30 +587,38 @@ function weighStep(ui) {
       remainPick = null;
       graded = false;
       badOrder = false;
+      firstPlaced = false;
       persist(false);
       render();
       ui.say('창고 통 1.20 kg(1200 g)으로 되돌렸어요. 물감추를 끌어 놓거나 눌러 0.35 kg을 덜어 봐요.');
     });
     resetMini.style.cssText = 'min-height:30px;padding:3px 10px;font-size:12.5px';
-    totalBar.replaceChildren(
-      make('span', '', `두 저울 합계: ${fmtKg(sumH)} (${fmtGrams(sumH)})`),
-      make('span', 'ps-badge', graded ? '검산 완료!' : '목표: 주문 통 0.35 kg (350 g)'),
-      resetMini
-    );
+    if(rH>0)firstPlaced=true;
+    remainRow.hidden=!firstPlaced;
+    pans.dataset.stagePhase=firstPlaced?'active':'initial';
+    const readout=amount=>fmtKg(amount)+(firstPlaced?' ('+fmtGrams(amount)+')':'');
+    const totalMetric=make('span','','두 저울 합계: '+readout(sumH));
+    totalMetric.hidden=!firstPlaced;
+    totalBar.replaceChildren(totalMetric,make('span','ps-badge',graded?'검산 완료!':'목표: 주문 통 '+readout(ORDER_HUND)),resetMini);
 
     pans.replaceChildren();
     leftPanEl = make('div', 'ps-pan' + (graded ? ' matched' : ''));
     leftPanEl.dataset.dropZone = 'warehouse';
     const leftHead = make('div', 'ps-pan-head');
-    leftHead.append(make('span', '', '창고 통 저울 (남은 양)'), make('strong', '', `${fmtKg(lH)} (${fmtGrams(lH)})`));
+    leftHead.append(make('span', '', '창고 통 저울 (남은 양)'), make('strong', '', readout(lH)));
     const leftRow = make('div', 'ps-tub-row');
-    leftRow.append(renderTubSvg({ currentHund: lH, maxHund: 120, unit: 'kg' }), buildPieceTray(left, false));
+    const warehouseTray=buildPieceTray(left,false);
+    if(!firstPlaced){
+      const firstWeight=warehouseTray.querySelector('.ps-piece.tenth')||warehouseTray.querySelector('.ps-piece');
+      if(firstWeight)firstWeight.dataset.firstCue='true';
+    }
+    leftRow.append(renderTubSvg({ currentHund: lH, maxHund: 120, unit: 'kg' }), warehouseTray);
     leftPanEl.append(leftHead, leftRow);
 
     rightPanEl = make('div', 'ps-pan order' + (graded ? ' matched' : badOrder ? ' mismatch' : ''));
     rightPanEl.dataset.dropZone = 'order';
     const rightHead = make('div', 'ps-pan-head');
-    rightHead.append(make('span', '', '동동이 주문 통 저울'), make('strong', '', `${fmtKg(rH)} (${fmtGrams(rH)})`));
+    rightHead.append(make('span', '', '동동이 주문 통 저울'), make('strong', '', readout(rH)));
     const rightRow = make('div', 'ps-tub-row');
     rightRow.append(
       renderTubSvg({ currentHund: rH, maxHund: 120, targetHund: ORDER_HUND, unit: 'kg', badTarget: badOrder }),
@@ -634,8 +661,10 @@ function weighStep(ui) {
   render();
   if (graded) {
     ui.done(rightMessage);
+  } else if (validDraft && ui.saved.checked === true) {
+    evaluate(true);
   } else {
-    ui.say('물감추를 손가락으로 집어 다른 저울에 놓거나 톡 눌러 0.35 kg을 덜고, 남은 양을 골라 「주문 눈금 확인」을 눌러요.');
+    ui.say(firstPlaced?'남은 양을 고르고 주문 눈금을 확인해요.':'물감추를 집어 주문 저울에 올려요.');
   }
 }
 
@@ -969,11 +998,17 @@ function draw(r) {
   c.height = 460;
   const x = c.getContext('2d');
 
-  x.fillStyle = '#fdf4e1';
+  const paper = x.createLinearGradient(0, 0, 130, c.height);
+  paper.addColorStop(0, '#fff7e7');
+  paper.addColorStop(1, '#ead3ae');
+  x.fillStyle = paper;
   x.fillRect(0, 0, c.width, c.height);
-  x.strokeStyle = '#9c784c';
+  x.strokeStyle = '#835837';
   x.lineWidth = 10;
   x.strokeRect(8, 8, c.width - 16, c.height - 16);
+  x.strokeStyle = '#ddbb8b';
+  x.lineWidth = 2;
+  x.strokeRect(15, 15, c.width - 30, c.height - 30);
 
   x.fillStyle = '#2d5341';
   x.font = 'bold 28px "Malgun Gothic", sans-serif';
@@ -986,7 +1021,12 @@ function draw(r) {
     x.font = 'bold 20px "Malgun Gothic", sans-serif';
     x.fillText(title, cx, 82);
 
-    x.fillStyle = '#edf5fc';
+    const glass = x.createLinearGradient(left, 0, left + w, 0);
+    glass.addColorStop(0, '#a7bec8');
+    glass.addColorStop(.2, '#f8faf3');
+    glass.addColorStop(.78, '#e3edf1');
+    glass.addColorStop(1, '#a7bec8');
+    x.fillStyle = glass;
     x.strokeStyle = '#536e85';
     x.lineWidth = 4;
     x.beginPath();
@@ -996,8 +1036,21 @@ function draw(r) {
 
     const ratio = Math.max(0, Math.min(1, hd / maxHd));
     const fy = bot - ratio * (h - 8);
-    x.fillStyle = fillCol;
+    x.save();
+    x.beginPath();
+    x.roundRect(left + 3, top + 3, w - 6, h - 6, 9);
+    x.clip();
+    const pigment = x.createLinearGradient(left, 0, left + w, 0);
+    pigment.addColorStop(0, '#384665');
+    pigment.addColorStop(.2, fillCol);
+    pigment.addColorStop(.76, fillCol);
+    pigment.addColorStop(1, '#384665');
+    x.fillStyle = pigment;
     x.fillRect(left + 4, fy, w - 8, bot - fy - 3);
+    x.fillStyle = '#ffffff70';
+    x.fillRect(left + 34, top + 13, 4, h - 28);
+    x.fillRect(left + w - 15, top + 18, 3, h - 37);
+    x.restore();
 
     x.textAlign = 'right';
     x.font = 'bold 13px sans-serif';
@@ -1073,7 +1126,7 @@ export default {
   sealButton: '물감 통 눈금 완성',
   sealed: '주문 통 0.35 kg(350 g)과 남은 통 0.85 kg(850 g), 보라 배합 0.61 kg까지 정확히 맞췄어요.',
   steps: [
-    { title: '첫 주문 0.35 kg을 350 g으로 맞추고 저울 단위를 통일해요', run: unitStep },
+    { title: '0.35 kg은 몇 g일까요?', run: unitStep },
     { title: '물감추를 집어 저울에 놓아 0.35 kg을 덜고 남은 양을 확인해요', run: weighStep },
     { title: '별도 주문: 0.34 kg과 0.27 kg을 합쳐 0.61 kg을 만들어요', run: mixStep },
     { title: '보조 주문: 천분의 일 눈금을 확대해 읽어요', run: fineScaleStep }

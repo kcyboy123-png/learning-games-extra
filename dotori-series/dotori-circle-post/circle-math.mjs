@@ -134,6 +134,19 @@ export function assertCircleCurriculum() {
       partialSvg.querySelector('[data-drop-slot="tag-area"] rect')?.getAttribute('stroke') === '#c84b31',
       '부분 정답 시 올바른 송장 슬롯 보존 표시 불변식 오류'
     );
+    const wheel0 = buildWheelWrapSvg({quarters: 0, sub: 0});
+    const wheel1 = buildWheelWrapSvg({quarters: 1, sub: 0, highlightRim: true});
+    const wheel4 = buildWheelWrapSvg({quarters: 4, sub: 0, highlightRim: true});
+    console.assert(
+      wheel0.querySelector('[data-band-tail="unwrapped"]') !== null &&
+      wheel0.querySelector('[data-wrapped-arc="true"]') === null &&
+      wheel1.querySelector('[data-wrapped-arc="true"]') !== null &&
+      wheel1.querySelector('[data-circumference-guide="true"]') !== null &&
+      wheel1.textContent.includes('원주') &&
+      !wheel1.textContent.includes('31.4') &&
+      wheel4.querySelector('[data-band-tail="unwrapped"]') === null,
+      '수레바퀴 첫 터치 둘레 띠 감기·원주 도식 불변식 오류'
+    );
   }
   return true;
 }
@@ -203,7 +216,8 @@ export function buildWheelWrapSvg({quarters = 0, showHex = false, showSquare = f
 
   const cx = showRuler ? 124 : 220;
   const cy = 108;
-  const r = 74;
+  const r = showRuler ? 74 : 72;
+  const bandR = r + 3;
 
   // 외접 정사각형 (한 변 = 지름 10 cm, 둘레 40 cm)
   if (showSquare) {
@@ -271,18 +285,50 @@ export function buildWheelWrapSvg({quarters = 0, showHex = false, showSquare = f
   const dTxt = svgEl('text', {x: cx, y: cy + 22, fill: '#234863', 'font-size': 12.5, 'font-weight': '800', 'text-anchor': 'middle'}, '지름 10 cm');
   svg.append(dBox, dTxt);
 
-  // 감긴 천 띠 (원주)
+  // 감긴 천 띠 (원주) 및 첫 터치 이후 전체 둘레(원주) 안내선
   const turn = Math.max(0, Math.min(1, quarters / 4));
+  if (sub === 0) {
+    svg.append(svgEl('circle', {
+      cx, cy, r: bandR,
+      fill: 'none',
+      stroke: turn > 0 ? '#4d8660' : '#cfa866',
+      'stroke-width': turn > 0 ? 2.4 : 1.8,
+      'stroke-dasharray': '5 4',
+      opacity: turn > 0 ? 0.78 : 0.55,
+      ...(turn > 0 ? {'data-circumference-guide': 'true'} : {})
+    }));
+  }
+  if (sub === 0 && turn < 0.999) {
+    const rad = turn * Math.PI * 2;
+    const hp0 = polarTopCW(cx, cy, bandR, turn);
+    const remLen = (1 - turn) * 90;
+    const tx = +(hp0.x + Math.cos(rad) * remLen).toFixed(2);
+    const ty = +(hp0.y + Math.sin(rad) * remLen).toFixed(2);
+    const tailGroup = svgEl('g', {'data-band-tail': 'unwrapped'});
+    tailGroup.append(
+      svgEl('line', {
+        x1: hp0.x, y1: hp0.y, x2: tx, y2: ty,
+        stroke: '#e3b254', 'stroke-width': 8, 'stroke-linecap': 'round'
+      }),
+      svgEl('line', {
+        x1: hp0.x, y1: hp0.y, x2: tx, y2: ty,
+        stroke: '#fff8e5', 'stroke-width': 1.8, 'stroke-dasharray': '5 5', 'stroke-linecap': 'round'
+      })
+    );
+    svg.append(tailGroup);
+  }
   if (turn > 0) {
     svg.append(svgEl('path', {
-      d: rimArcPath(cx, cy, r + 3, turn),
+      d: rimArcPath(cx, cy, bandR, turn),
       fill: 'none',
       stroke: highlightRim ? '#d97b29' : '#d89b3c',
       'stroke-width': 9,
-      'stroke-linecap': 'round'
+      'stroke-linecap': 'round',
+      class: 'wrapped-band-arc',
+      'data-wrapped-arc': 'true'
     }));
     svg.append(svgEl('path', {
-      d: rimArcPath(cx, cy, r + 3, turn),
+      d: rimArcPath(cx, cy, bandR, turn),
       fill: 'none',
       stroke: '#fff7df',
       'stroke-width': 2,
@@ -291,10 +337,10 @@ export function buildWheelWrapSvg({quarters = 0, showHex = false, showSquare = f
     }));
   }
 
-  // Sub 0: 네 귀퉁이 가이드 점과 띠 손잡이 (첫 행동은 손잡이만 강조)
+  // Sub 0: 네 귀퉁이 가이드 점과 띠 손잡이 (바퀴·테두리·띠 직접 터치 지원)
   if (sub === 0) {
     for (let q = 1; q <= 4; q++) {
-      const gp = polarTopCW(cx, cy, r + 3, q === 4 ? 0 : q / 4);
+      const gp = polarTopCW(cx, cy, bandR, q === 4 ? 0 : q / 4);
       svg.append(svgEl('circle', {
         cx: gp.x, cy: gp.y, r: q <= quarters ? 5 : 6,
         fill: q <= quarters ? '#3f7a56' : '#fff7e2',
@@ -302,26 +348,38 @@ export function buildWheelWrapSvg({quarters = 0, showHex = false, showSquare = f
         class: 'rim-checkpoint', 'data-quarter': q
       }));
     }
-    const hp = polarTopCW(cx, cy, r + 3, turn >= 1 ? 1 : turn);
+    const hp = polarTopCW(cx, cy, bandR, turn >= 1 ? 1 : turn);
     const handleGroup = svgEl('g', {
       class: quarters < 4 ? 'tape-handle pulse-focus' : 'tape-handle done',
       'data-drag-handle': 'wheel-rim',
       style: 'cursor: grab'
     });
     handleGroup.append(
-      svgEl('circle', {cx: hp.x, cy: hp.y, r: 17, fill: quarters < 4 ? '#e08b2f' : '#3d7a57', stroke: '#fff9ea', 'stroke-width': 3}),
-      svgEl('text', {x: hp.x, y: hp.y + 5, fill: '#fff9ea', 'font-size': 13, 'font-weight': '800', 'text-anchor': 'middle'}, quarters < 4 ? '띠' : '✓')
+      svgEl('circle', {cx: hp.x, cy: hp.y, r: 16, fill: quarters < 4 ? '#e08b2f' : '#3d7a57', stroke: '#fff9ea', 'stroke-width': 3}),
+      svgEl('text', {x: hp.x, y: hp.y + 5, fill: '#fff9ea', 'font-size': 12.5, 'font-weight': '800', 'text-anchor': 'middle'}, quarters < 4 ? '띠' : '✓')
     );
     svg.append(handleGroup);
 
     if (quarters === 0) {
-      svg.append(svgEl('text', {
-        x: cx, y: 16, fill: '#8a4f17', 'font-size': 13, 'font-weight': '800', 'text-anchor': 'middle'
-      }, '↓ 반짝이는 띠 손잡이를 끌거나 눌러 한 바퀴 감아요'));
-    } else if (quarters === 4) {
-      svg.append(svgEl('text', {
-        x: cx + r + 18, y: cy - 42, fill: '#8a4f17', 'font-size': 14, 'font-weight': '800'
-      }, '← 원주 (원의 둘레)'));
+      svg.append(
+        svgEl('rect', {x: 318, y: 20, width: 86, height: 25, rx: 9, fill: '#fff5dc', stroke: '#cfa04c', 'stroke-width': 1.6}),
+        svgEl('text', {x: 361, y: 37, fill: '#7c4c12', 'font-size': 12, 'font-weight': '800', 'text-anchor': 'middle'}, '둘레 띠'),
+        svgEl('rect', {x: 10, y: 82, width: 122, height: 48, rx: 11, fill: '#fff7e2', stroke: '#d39b3f', 'stroke-width': 1.8, 'stroke-dasharray': '5 3'}),
+        svgEl('text', {x: 71, y: 102, fill: '#8a4f17', 'font-size': 12, 'font-weight': '800', 'text-anchor': 'middle'}, '바퀴·띠를 눌러'),
+        svgEl('text', {x: 71, y: 120, fill: '#8a4f17', 'font-size': 12, 'font-weight': '800', 'text-anchor': 'middle'}, '둘레 감아 보기')
+      );
+    } else if (quarters < 4) {
+      svg.append(
+        svgEl('rect', {x: 10, y: 24, width: 124, height: 46, rx: 11, fill: '#eef6e8', stroke: '#4d8660', 'stroke-width': 1.8}),
+        svgEl('text', {x: 72, y: 43, fill: '#26593b', 'font-size': 12, 'font-weight': '800', 'text-anchor': 'middle'}, '원의 둘레 = 원주'),
+        svgEl('text', {x: 72, y: 61, fill: '#8a4f17', 'font-size': 12, 'font-weight': '800', 'text-anchor': 'middle'}, `테두리 ${quarters}/4 감김`)
+      );
+    } else {
+      svg.append(
+        svgEl('rect', {x: 306, y: 40, width: 124, height: 46, rx: 11, fill: '#eaf4df', stroke: '#3d7a57', 'stroke-width': 2}),
+        svgEl('text', {x: 368, y: 59, fill: '#215235', 'font-size': 12, 'font-weight': '800', 'text-anchor': 'middle'}, '원의 둘레 = 원주'),
+        svgEl('text', {x: 368, y: 77, fill: '#7f4d10', 'font-size': 12, 'font-weight': '800', 'text-anchor': 'middle'}, '한 바퀴 감기 완성!')
+      );
     }
   }
 
@@ -375,96 +433,89 @@ export function buildWheelWrapSvg({quarters = 0, showHex = false, showSquare = f
 }
 
 // 2단계 A: 지름 10 cm, 20 cm 두 바퀴의 띠를 펼쳐 중심을 지나는 자와 비교 (같은 축척)
-export function buildPiCompareSvg({unrolled10 = false, unrolled20 = false, highlightOrder = false}) {
-  const svg = svgEl('svg', {
-    viewBox: '0 0 460 228',
-    class: 'math-svg pi-compare-svg',
-    role: 'img',
-    'aria-label': '지름 10 cm 바퀴와 지름 20 cm 바퀴의 원주와 지름 비교'
-  });
-
-  const scale = 4.6; // 1 cm = 4.6 px (62.8 cm = 288.9 px)
-  const rows = [
-    {id: 'w10', d: 10, c: 31.4, cy: 56, unrolled: unrolled10, label: '작은 바퀴'},
-    {id: 'w20', d: 20, c: 62.8, cy: 158, unrolled: unrolled20, label: '큰 바퀴'}
-  ];
-
-  rows.forEach(row => {
-    const rPx = (row.d / 2) * scale;
-    const cx = 68;
-    const startX = 128;
-
-    const g = svgEl('g', {
-      class: row.unrolled ? 'wheel-unroll-row done' : 'wheel-unroll-row ready',
-      'data-unroll-wheel': row.id,
-      'data-drop-slot': row.unrolled ? '' : row.id,
-      style: row.unrolled ? 'cursor: default' : 'cursor: pointer'
-    });
-
-    // 바퀴
-    g.append(svgEl('circle', {cx, cy: row.cy, r: rPx, fill: '#f3e4c0', stroke: '#8c6239', 'stroke-width': 5}));
-    g.append(svgEl('line', {
-      x1: cx - rPx, y1: row.cy, x2: cx + rPx, y2: row.cy,
-      stroke: highlightOrder ? '#c84b31' : '#2f5d80', 'stroke-width': 2.6
-    }));
-    g.append(svgEl('circle', {cx, cy: row.cy, r: 3.5, fill: '#5c3d1e'}));
-    g.append(svgEl('text', {
-      x: cx, y: row.cy + rPx + 16,
-      fill: '#234863', 'font-size': 11.5, 'font-weight': '800', 'text-anchor': 'middle'
-    }, `지름 ${row.d} cm`));
-
-    if (!row.unrolled) {
-      g.append(svgEl('circle', {
-        cx, cy: row.cy, r: rPx + 3.5, fill: 'none', stroke: '#df9630', 'stroke-width': 5, 'stroke-dasharray': '6 3'
-      }));
-      g.append(svgEl('rect', {
-        x: startX, y: row.cy - 15, width: 168, height: 30, rx: 10,
-        fill: '#fff7e2', stroke: '#d39b3f', 'stroke-width': 2, 'stroke-dasharray': '5 4'
-      }));
-      g.append(svgEl('text', {
-        x: startX + 84, y: row.cy + 5,
-        fill: '#8a5314', 'font-size': 12.5, 'font-weight': '800', 'text-anchor': 'middle'
-      }, `${row.label} 띠 눌러 펼치기 →`));
-    } else {
-      const lenPx = row.c * scale;
-      // 펼친 원주 띠
-      g.append(svgEl('rect', {
-        x: startX, y: row.cy - 14, width: lenPx, height: 15, rx: 4,
-        fill: '#df9a39', stroke: '#9e6216', 'stroke-width': 1.5
-      }));
-      g.append(svgEl('text', {
-        x: startX + lenPx / 2, y: row.cy - 19,
-        fill: highlightOrder ? '#9e3818' : '#6f420c', 'font-size': 12, 'font-weight': '800', 'text-anchor': 'middle'
-      }, `원주 약 ${row.c} cm`));
-
-      // 아래에 지름 단위 눈금 (1배, 2배, 3배, +0.14배)
-      const dPx = row.d * scale;
-      for (let m = 1; m <= 3; m++) {
-        g.append(svgEl('rect', {
-          x: startX + (m - 1) * dPx, y: row.cy + 5, width: dPx - 1.5, height: 10, rx: 2,
-          fill: '#dce8f0', stroke: '#5d84a1', 'stroke-width': 1
-        }));
-        g.append(svgEl('text', {
-          x: startX + (m - 0.5) * dPx, y: row.cy + 27,
-          fill: '#2c5370', 'font-size': 10.5, 'font-weight': '700', 'text-anchor': 'middle'
-        }, `지름 ${m}배`));
-      }
-      // 0.14배 남는 꼬리 강조
-      g.append(svgEl('rect', {
-        x: startX + 3 * dPx, y: row.cy + 5, width: Math.max(4, lenPx - 3 * dPx), height: 10, rx: 2,
-        fill: '#f4c77b', stroke: '#b8761e', 'stroke-width': 1
-      }));
-      g.append(svgEl('text', {
-        x: startX + lenPx + 8, y: row.cy + 2,
-        fill: '#24583c', 'font-size': 12, 'font-weight': '800'
-      }, `${row.c} ÷ ${row.d} = 3.14`));
-    }
-    svg.append(g);
-  });
-
-  return svg;
+// Keep the coiled and straight portions on one scale. Their combined length is fixed.
+export function previewWheelStrip(row, fraction) {
+  const t = Math.max(0, Math.min(1, fraction));
+  const length = Number(row.dataset.stripLength);
+  const exposed = t * length;
+  const diameter = row.dataset.unrollWheel === 'w10' ? 10 : 20;
+  const cm = diameter * 3.14;
+  row.setAttribute('aria-label', `지름 ${diameter} cm · 펼친 띠 ${(cm*t).toFixed(1)} cm · 남은 띠 ${(cm*(1-t)).toFixed(1)} cm`);
+  const coil = row.querySelector('.strip-coil');
+  coil.setAttribute('stroke-dasharray', (100 * (1 - t)) + ' 100');
+  coil.style.visibility = t === 1 ? 'hidden' : 'visible';
+  row.querySelector('.strip-length').setAttribute('x2', 98 + exposed);
+  row.querySelector('.strip-grip').setAttribute('transform', 'translate(' + exposed + ' 0)');
+  const pin = row.querySelector('.strip-reading');
+  pin.setAttribute('transform','translate('+exposed+' 0)');
+  pin.style.visibility = t>0 && t<1 ? 'visible' : 'hidden';
+  pin.querySelector('text').textContent=(cm*t).toFixed(1)+' cm';
+  row.querySelector('.strip-arrow').style.visibility = t === 0 ? 'visible' : 'hidden';
+  row.dataset.pulled = String(Math.round(t * 1000));
 }
 
+export function buildPiCompareSvg({unrolled10 = false, unrolled20 = false, pull10 = 0, pull20 = 0, highlightOrder = false}) {
+  const svg = svgEl('svg', {viewBox:'0 0 440 245', class:'math-svg pi-compare-svg', role:'group','aria-label':'바퀴에 감은 띠를 눈금 위로 당겨 길이 재기'});
+  for(const [d, y, complete, partial] of [[10,67,unrolled10,pull10],[20,205,unrolled20,pull20]]){
+    const scale = 4.6, r = d * scale / 2, cy = y - r, cx = 98;
+    const length = d * 3.14 * scale;
+    const id = 'w' + d;
+    const row = svgEl('g', {class:'wheel-unroll-row ' + (complete?'done':'ready'),'data-unroll-wheel':id,'data-drop-slot':complete?'':id,'data-strip-length':length});
+    row.append(svgEl('rect',{x:5,y:d===10?0:109,width:430,height:d===10?109:136,fill:'transparent'}));
+    row.append(svgEl('circle',{cx,cy,r,fill:'#f4dfae',stroke:'#895d37','stroke-width':2}));
+    for(let a=0;a<180;a+=45){
+      row.append(svgEl('line',{x1:cx-r+3,x2:cx+r-3,y1:cy,y2:cy,transform:'rotate('+a+' '+cx+' '+cy+')',stroke:'#be9562','stroke-width':2}));
+    }
+    row.append(svgEl('line',{x1:cx-r,x2:cx+r,y1:cy,y2:cy,stroke:'#426f87','stroke-width':2.4}));
+    row.append(svgEl('circle',{cx,cy,r:4,fill:'#75482a'}),svgEl('text',{x:cx+r+12,y:cy+4,fill:'#33574d','font-size':13,'font-weight':700},'지름 '+d+' cm'));
+    row.append(svgEl('circle',{class:'strip-coil',cx,cy,r,pathLength:100,fill:'none',stroke:'#da862e','stroke-width':5,transform:'rotate(90 '+cx+' '+cy+')'}));
+    const max = d===10 ? 36 : 66;
+    row.append(svgEl('rect',{x:cx-4,y:y+4,width:max*scale+8,height:19,rx:3,fill:'#fff3cf',stroke:'#bc9b66'}));
+    let ticks = '';
+    for(let cm=0;cm<=max;cm++){
+      const x = cx+cm*scale;
+      ticks += 'M'+x+' '+(y+4)+'v'+(cm%10===0?10:cm%5===0?7:4);
+      if(cm%10===0)row.append(svgEl('text',{x,y:y+37,'text-anchor':'middle',fill:'#4c4737','font-size':14,'font-weight':700},String(cm)));
+    }
+    row.append(svgEl('path',{d:ticks,fill:'none',stroke:'#796543','stroke-width':1}),svgEl('text',{x:cx+max*scale+10,y:y+18,fill:'#605540','font-size':12},'cm'));
+    row.append(svgEl('line',{class:'strip-length',x1:cx,y1:y,x2:cx,y2:y,stroke:'#d27928','stroke-width':6,'stroke-linecap':'round'}));
+    const grip = svgEl('g',{class:'strip-grip','data-strip-grip':'',style:complete?'':'cursor:grab;touch-action:none'});
+    if(!complete){
+      grip.setAttribute('tabindex','0');
+      grip.setAttribute('role','button');
+      grip.setAttribute('aria-label', '지름 '+d+' cm 바퀴의 띠 끝. 오른쪽으로 당기거나 Enter로 펼치기');
+    }
+    if(complete){
+      grip.append(svgEl('path',{d:`M${cx-4} ${y-6}h8l-4 7z`,fill:'#5c4733'}));
+    }else{
+      grip.append(svgEl('rect',{class:'strip-hit',x:cx-34,y:y-34,width:68,height:68,rx:12,fill:'transparent'}));
+      const thumb=svgEl('g',{class:'strip-thumb',transform:`translate(${cx} ${y})`});
+      thumb.append(
+        svgEl('ellipse',{class:'strip-press-ring',cx:-3,cy:-9,rx:22,ry:16,fill:'none',stroke:'#d69b4d','stroke-width':2,'stroke-dasharray':'4 3'}),
+        svgEl('path',{class:'strip-fabric',d:'M0 1h-15q-4 0-5-4l-2-10q-1-5 5-6l25-3q6 0 6 5v10q0 4-4 5L1 1z',fill:'#d36c29',stroke:'#754125','stroke-width':2}),
+        svgEl('path',{d:'M-20 -13q-2-4 2-5l26-4q5-1 6 3l-32 6z',fill:'#f5ac61',stroke:'#86502f','stroke-width':1}),
+        svgEl('path',{d:'M-16-12l2 7m3-8 2 7m3-8 2 7',stroke:'#ffe1a8','stroke-width':2.1,'stroke-linecap':'round',fill:'none'}),
+        svgEl('circle',{cx:7,cy:-12,r:2.3,fill:'#74412d',stroke:'#ffdda7','stroke-width':1.2}),
+        svgEl('path',{d:'M0 0v5',stroke:'#753b1d','stroke-width':2.5}));
+      grip.append(thumb);
+    }
+    const arrow=svgEl('g',{class:'strip-arrow','pointer-events':'none'});arrow.append(svgEl('path',{d:'M118 '+(y-8)+'h30l-5 -4m5 4 -5 4',fill:'none',stroke:'#557b67','stroke-width':2.4}),svgEl('text',{class:'strip-prompt',x:154,y:y-5,fill:'#355d4b','font-size':13,'font-weight':700},'띠 끝 잡기'));
+    const pin=svgEl('g',{class:'strip-reading','pointer-events':'none','aria-hidden':'true'});
+    pin.append(svgEl('path',{d:`M${cx} ${y+4}v17l-4 4`,fill:'none',stroke:'#804324','stroke-width':1.7}),svgEl('rect',{x:cx-24,y:y+24,width:48,height:16,rx:5,fill:'#fff2ce',stroke:'#bc8249'}),svgEl('text',{x:cx,y:y+36,'text-anchor':'middle',fill:'#623b24','font-size':11,'font-weight':800}));
+    row.append(arrow,grip,pin);
+    if(!complete && d===10){
+      const hand=svgEl('g',{transform:`translate(${cx} ${y-13})`,'aria-hidden':'true','pointer-events':'none'});
+      hand.append(svgEl('path',{class:'strip-demo-hand',d:'M-6 -4v-8q1-4 4-1l2 8v-12q2-4 4-1l1 12 2-6q2-2 4 0l-1 12q-1 7-10 8l-8-6-5-7q0-4 4-2z',fill:'#fff6dc',stroke:'#785736','stroke-width':1.8,'stroke-linejoin':'round'}));
+      row.append(hand);
+    }
+    if(complete){
+      row.append(svgEl('text',{x:cx+length,y:y-14,'text-anchor':'middle',fill:highlightOrder?'#a33f25':'#6c451f','font-weight':800,'font-size':14},'약 '+(d*3.14).toFixed(1)+' cm'));
+    }
+    svg.append(row);
+    previewWheelStrip(row,complete?1:partial);
+  }
+  return svg;
+}
 // 2단계 B/C: 띠와 바퀴 짝짓기 시각 검증 도해
 export function buildWheelMatchSvg({wheelDiameter = 10, stripLength = null, mode = 'pick-strip'}) {
   const svg = svgEl('svg', {

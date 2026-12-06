@@ -512,10 +512,16 @@ export function createEavesSignTextureCanvas(signData, options = {}) {
   ctx.font = `800 ${fontSize}px "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif`;
   ctx.fillText(title, signX + signW / 2, signY + signH * 0.47);
 
-  ctx.globalAlpha = 0.82;
-  ctx.font = '700 24px "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
-  ctx.fillText('1.2 m × 0.8 m = 0.96 m²', signX + signW / 2, signY + signH * 0.78);
-  ctx.globalAlpha = 1;
+  const measures = '1.2 m × 0.8 m = 0.96 m²';
+  const labelX = signX + signW / 2, labelY = signY + signH * 0.77;
+  const labelWidth = signW * .86, labelHeight = signH * .17;
+  ctx.fillStyle = '#fff7e5';
+  ctx.beginPath();
+  ctx.roundRect(labelX - labelWidth / 2, labelY - labelHeight / 2, labelWidth, labelHeight, 12);
+  ctx.fill();
+  ctx.fillStyle = '#263c30';
+  ctx.font = `800 ${Math.round(width * .066)}px "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif`;
+  ctx.fillText(measures, labelX, labelY, labelWidth - signW * .055);
 
   return canvas;
 }
@@ -885,7 +891,7 @@ export function createKkotbiVillageAdapter(options = {}) {
           </div>
           <div class="dotori-wb-actions">
             <button type="button" class="dotori-wb-btn is-primary" data-wb-apply hidden>완료한 간판 처마에 걸기</button>
-            <button type="button" class="dotori-wb-btn" data-wb-cancel>작업 닫기(취소)</button>
+            <button type="button" class="dotori-wb-btn" data-wb-cancel>작업 닫기</button>
           </div>
         </div>
         <div class="dotori-wb-frame-wrap">
@@ -903,6 +909,14 @@ export function createKkotbiVillageAdapter(options = {}) {
       applyBtn.hidden = false;
     }
 
+    cancelBtn.style.touchAction = 'manipulation';
+    cancelBtn.addEventListener('pointerup', (event) => {
+      if (!event.isPrimary || event.pointerType !== 'touch') return;
+      const hit = cancelBtn.ownerDocument.elementFromPoint(event.clientX, event.clientY);
+      if (!cancelBtn.contains(hit)) return;
+      event.preventDefault();
+      cancelWorkbench('user-closed');
+    });
     cancelBtn.addEventListener('click', () => cancelWorkbench('user-closed'));
     applyBtn.addEventListener('click', () => {
       const snap = readSourceMissionSnapshot() || latestStorageParsed;

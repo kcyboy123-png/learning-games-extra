@@ -3,6 +3,10 @@
 .cup-practice .practice-cup{width:170px;height:190px;filter:drop-shadow(0 12px 7px #60472538)}
 .cup-practice .practice-box{width:330px;height:265px;filter:drop-shadow(0 15px 8px #60472535)}
 .practice-box-art{width:100%;height:100%;object-fit:contain;pointer-events:none}
+.practice-cue{position:absolute;bottom:3%;left:50%;transform:translateX(-50%);padding:4px 15px;border-radius:1em;background:#fff7df;color:#384d3e;font-weight:700;pointer-events:none}
+.practice-cue:empty{display:none}
+.paper-unit-ticks{visibility:hidden}.measure-again .paper-unit-ticks{visibility:visible}
+.cup-held:not(.cup-placed) .practice-box:after{content:'';position:absolute;inset:30% 26% 43%;border:3px dashed #ffedbb;border-radius:50%;box-shadow:0 0 0 2px #84633e;pointer-events:none}
 .practice-seal{position:absolute;right:45px;bottom:25px;background:#547a53;color:#fff7dd;border:3px solid #f7e8ba;border-radius:50%;width:40px;height:40px;display:grid;place-items:center;opacity:0}
 .cup-placed .practice-seal{opacity:1}.cup-placed .practice-cup{translate:308px -20px;scale:.58;z-index:3}
 .practice-arrow{left:32%;top:100px;color:#527352}.practice-cup img{object-fit:contain}
@@ -173,3 +177,28 @@
 
 .postal:has(.repair-layout):not(.inline-complete) .mat{bottom:100px!important}
 .portrait .postal .repair-shelf .tray>button:not(.paper-return-pad){min-height:60px!important}
+
+.cup-practice::before {
+  content: "";
+  position: absolute;
+  inset: 12% 1% 3%;
+  pointer-events: none;
+  border: 2px dashed #f8ecd0;
+  border-radius: 22% 8% 16% 7% / 10% 15% 9% 12%;
+  background-color: #bbc2a2;
+  background-image: repeating-linear-gradient(85deg, transparent 0 4px, #fff3 5px, transparent 6px), repeating-linear-gradient(3deg, transparent 0 5px, #67795c25 6px, transparent 7px);
+  box-shadow: 0 2px 0 3px #a9b18d, 0 7px 12px #59412329;
+}
+.cup-practice .practice-seal {
+  width: 27%;
+  height: auto;
+  right: 18%;
+  bottom: 23%;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 2px;
+  background: #fff0cf;
+  transform: rotate(-7deg);
+  box-shadow: 1px 2px 2px #4d392e33;
+  pointer-events: none;
+}

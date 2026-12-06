@@ -1,6 +1,7 @@
 // Shared journey for Choroki sunset-alley episode: request -> workbench -> riverside exhibit -> report back -> done.
 import {createScene} from './scene.mjs';
-import {attachChoroki} from './choroki-player.mjs';
+import {duskLanterns} from './dusk-lanterns.mjs';
+import {attachChoroki} from './kitten-player.mjs';
 import {landscape, ENTRANCE} from './landscape-props.mjs';
 import {placePin} from './pin-layout.mjs';
 import {exhibit} from './exhibit.mjs';
@@ -103,6 +104,7 @@ export function start(ep) {
 
   const show = exhibit(scene.world, ep.exhibitSpot, ep.exhibitKind);
   const props = landscape(scene.world, [...ENTRANCE, ...ep.landscape]);
+  duskLanterns(scene.world, [[-8.75,-2.2,1.15,3.4],[3.35,4.55,.78,3.3],[9.58,14.3,.67,3.7],[10.05,17.14,.72,3.6]]);
   let art = null;
   function paintResult() {
     if (state.result) {
@@ -120,13 +122,14 @@ export function start(ep) {
   function worldText() {
     const k = leg().kind, where = PLACES[leg().stop];
     if (k === 'ask') return [ep.resident + '의 부탁', ep.resident + '에게 가요', where + '에서 기다리고 있어요.', '부탁 듣기'];
-    if (k === 'work') return [ep.unit, ep.workTitle, '노을 공방 물감 작업대에서 해요.', state.step || Object.keys(state.work).length ? '이어 하기' : '작업대 열기'];
+    if (k === 'work') return [ep.unit, ep.workTitle, '노을 공방 물감 작업대에서 해요.', state.step || Object.keys(state.work[0] ?? {}).length ? '이어 하기' : '작업대 열기'];
     if (k === 'show') return ['강가 전시', ep.showTitle, '강가 전시장으로 가요.', '전시 보기'];
     return [ep.resident + '에게 알리기', ep.resident + '에게 돌아가요', where + '에서 기다리고 있어요.', '이야기하기'];
   }
 
   function renderWorld() {
     const l = leg();
+    $('task').classList.toggle('first-scene', l.kind === 'ask');
     show.show(!!state.result && (state.leg > SHOW || (state.leg === SHOW && show.visible)));
     if (l.kind === 'done') {
       $('eyebrow').textContent = '전시 완료';
@@ -193,12 +196,14 @@ export function start(ep) {
 
   function renderAsk() {
     heading(PLACES[ep.home], ep.resident + '의 부탁');
-    const thing = make('div', 'risk'), pic = make('span', 'gift-art big');
-    pic.innerHTML = ep.objectArt;
-    thing.append(pic, make('b', '', ep.object), make('span', '', ep.risk));
+    const thing = make('div', 'risk'), pic = make('img', 'first-quest-art');
+    pic.src = 'assets/paint-scale-first.webp';
+    pic.alt = ep.object;
+    pic.width = 840;
+    pic.height = 560;
+    thing.append(pic);
     panel.append(thing);
     line(ep.portrait, ep.resident, '“' + ep.request + '”');
-    line('assets/choroki.webp', '초록이', '“' + ep.chorokiLine + '”');
     panel.append(button('부탁 받고 노을 공방으로', () => { next(); leave('P'); }, true));
   }
 
@@ -266,12 +271,21 @@ export function start(ep) {
     panel.append(button(ep.resident + '에게 알리러 가기', () => { next(); leave(ep.home); }, true));
   }
 
-  function renderThanks() {
-    heading(PLACES[ep.home], ep.resident + '의 인사');
-    line(ep.portrait, ep.resident, '“' + ep.reply + '”');
-    line('assets/choroki.webp', '초록이', '“' + ep.chorokiReply + '”');
-    panel.append(button('마치기', () => { next(); chime(); renderDone(); }, true));
+  function renderThanks(){
+  heading(PLACES[ep.home], ep.resident+'에게 작품을 보여줬어요');
+  const stage=make('div','gift-scene');
+  const portrait=(src,name)=>{
+   const img=make('img','gift-actor');
+   img.src=src; img.alt=name;
+   return img;
+  };
+  stage.append(portrait('assets/presentation-cat.webp','초록이'),resultImage('gift-work'),portrait('assets/gift-'+ep.home+'.webp',ep.resident));
+  const speech=make('div','gift-speech');
+  for(const [who,text] of [[ep.resident,ep.reply],['초록이',ep.chorokiReply]]){
+   const row=make('p');row.append(make('strong','',who),document.createTextNode(text));speech.append(row);
   }
+  panel.append(stage,speech,button('마치기',()=>{next();chime();renderDone();},true));
+ }
 
   function renderDone() {
     heading(ep.unit, ep.doneTitle);
@@ -298,14 +312,22 @@ export function start(ep) {
   $('follow').onclick = () => scene.follow();
   const closeBtn = $('close');
   let closeTouchId = null, closeSx = 0, closeSy = 0, closedByTouchAt = 0;
+  // A new tap starts its own gesture. Only the close gesture's trailing click is ignored.
+  window.addEventListener('pointerdown', () => { closedByTouchAt = 0; }, true);
   window.addEventListener('click', e => {
-    if (performance.now() - closedByTouchAt < 350) {
+    if (e.detail && closedByTouchAt && performance.now() - closedByTouchAt < 350) {
+      closedByTouchAt = 0;
       e.stopPropagation();
       e.preventDefault();
     }
   }, true);
+  const closePanel = () => {
+    if (!dialog.open) return;
+    dialog.close();
+    if (leg().kind === 'work') renderWorld();
+  };
   closeBtn.addEventListener('pointerdown', e => {
-    if (e.pointerType !== 'touch' || closeTouchId !== null) return;
+    if (e.pointerType !== 'touch' || !e.isPrimary || closeTouchId !== null) return;
     closeTouchId = e.pointerId;
     closeSx = e.clientX;
     closeSy = e.clientY;
@@ -316,12 +338,13 @@ export function start(ep) {
   closeBtn.addEventListener('pointerup', e => {
     if (e.pointerId !== closeTouchId) return;
     closeTouchId = null;
-    if (dialog.open && Math.hypot(e.clientX - closeSx, e.clientY - closeSy) <= 14) {
+    if (dialog.open && Math.hypot(e.clientX - closeSx, e.clientY - closeSy) <= 14 &&
+        closeBtn.contains(document.elementFromPoint(e.clientX, e.clientY))) {
       closedByTouchAt = performance.now();
-      dialog.close();
+      closePanel();
     }
   });
-  closeBtn.onclick = () => { if (dialog.open) dialog.close(); };
+  closeBtn.onclick = closePanel;
   $('menu').onclick = () => {
     scene.stop();
     scene.pause(true);
@@ -336,6 +359,7 @@ export function start(ep) {
   let walkAfterClose = null;
   function leave(stop) { walkAfterClose = stop; dialog.close(); }
   dialog.addEventListener('close', () => {
+    if (dialog.open) return;
     scene.pause(false);
     renderWorld();
     scheduleTrack();

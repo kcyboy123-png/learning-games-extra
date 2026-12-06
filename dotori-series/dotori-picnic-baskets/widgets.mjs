@@ -12,7 +12,8 @@ export function svgRoot(w,h,cls='board'){return svgEl('svg',{viewBox:`0 0 ${w} $
 // Number boxes filled from an on-screen pad, so the tablet keyboard never covers the work.
 // fields: [{id,label,unit?,units?}] — units gives a choice such as ['m','m²'] the child must pick.
 export function answerPad(ui,fields,onCheck,checkLabel='확인',opts={}){
- const wrap=make('div','answers'),state={},boxes={};let focus=fields[0].id;
+ const wrap=make('div','answers'),state={},boxes={};
+ let focus=fields.find(f=>f.id===ui.draft?.padFocus)?.id??fields[0].id;
  for(const f of fields){
   const row=make('div','answer'),label=make('span','answer-label',f.label),box=make('button','answer-box');box.type='button';
   box.addEventListener('click',()=>{focus=f.id;paint();});
@@ -40,7 +41,7 @@ export function answerPad(ui,fields,onCheck,checkLabel='확인',opts={}){
  function paint(){
   for(const f of fields){const {box,units,row}=boxes[f.id];box.textContent=state[f.id].value||'　';box.classList.toggle('focus',focus===f.id);row.classList.toggle('focus',focus===f.id);
    for(const [u,b] of units)b.setAttribute('aria-pressed',state[f.id].unit===u);}
-  ui.keep?.({pad:structuredClone(state)});
+  ui.keep?.({pad:structuredClone(state),padFocus:focus});
   opts.onPaint?.(focus,Object.fromEntries(fields.map(f=>[f.id,state[f.id].value])));
  }
  function check(){

@@ -20,6 +20,7 @@ function drawRope(b,g,p,r,a,showGrip=false){
  b.el('line',{x1:p[0],y1:p[1],x2:x,y2:y,class:'rope'},g);
  b.el('circle',{cx:x,cy:y,r:.34,class:'handle'},g);
  if(showGrip){
+  b.el('circle',{cx:x,cy:y,r:.52,fill:'none',stroke:'#426e8d','stroke-width':.06,'stroke-dasharray':'.1 .08','pointer-events':'none'},g);
   b.el('path',{d:'M-.14 -.13 0 0 -.14 .13 M.03 -.13 .17 0 .03 .13',
    transform:`translate(${x} ${y}) rotate(${a*180/Math.PI})`,fill:'none',stroke:'#694c35',
    'stroke-width':.055,'stroke-linecap':'round','stroke-linejoin':'round',
@@ -39,33 +40,74 @@ function drawArcs(b,g,p,r,[tc,tr],upto=TAU){
 function turn(b,g,p,r,target,fixed,finish){
  const t0=performance.now();
  const frame=now=>{
+  if(!g.isConnected||!g.closest('dialog')?.open)return;
   const a=Math.min(TAU,(now-t0)/800*TAU);g.replaceChildren();fixed(g);drawArcs(b,g,p,r,target,a);drawRope(b,g,p,r,a);drawPin(b,g,p);
   if(a<TAU)requestAnimationFrame(frame);else finish();
  };
  requestAnimationFrame(frame);
 }
+function spinButton(handler){
+ const control=button('한 바퀴 돌리기',handler,true);
+ control.style.touchAction='manipulation';
+ control.addEventListener('pointerup',e=>{
+  if(e.pointerType!=='touch'||!e.isPrimary||control.disabled)return;
+  if(!control.contains(control.ownerDocument.elementFromPoint(e.clientX,e.clientY)))return;
+  e.preventDefault();
+  handler();
+ });
+ return control;
+}
 function missing(ui,text,step,label){ui.say(text);ui.controls.append(button(label,()=>ui.goTo(step),true));}
 
 function pinStep(ui){
  const b=board(ui.stage,10,8,{label:'빗물에 번진 동그라미 견본. 윤곽이 흐리게 남아 있어요.'});sample(b);
- const g=b.layer();let p=pt(ui.saved.pin,10,8);
- const draw=()=>{g.replaceChildren();if(p)drawPin(b,g,p);};
- b.svg.addEventListener('pointerdown',e=>{p=b.snap(b.at(e));ui.keep({pin:p});draw();ui.done('핀을 꽂았어요. 다음에는 줄을 당겨요.');});
- ui.say('동그라미 자국의 한가운데라고 생각하는 곳을 톡 눌러 핀을 꽂아요.');draw();
- if(p)ui.done('핀을 꽂았어요. 다음에는 줄을 당겨요.');
+ const g=b.layer();let p=pt(ui.saved.pin,10,8), cursor=p||[2,2];
+ b.svg.setAttribute('tabindex','0');
+ b.svg.classList.add('pin-workboard');
+ b.svg.setAttribute('aria-label','동그라미 도장판. 방향키로 핀 위치를 고르고 Enter로 꽂아요.');
+ const draw=()=>{
+  g.replaceChildren();
+  if(p){
+   b.el('line',{x1:p[0],y1:p[1],x2:p[0]+1,y2:p[1],stroke:'#8d6944','stroke-width':.09,'stroke-dasharray':'.14 .1','pointer-events':'none'},g);
+   b.el('circle',{cx:p[0]+1,cy:p[1],r:.28,fill:'#f7dfae',stroke:'#82623f','stroke-width':.06,'pointer-events':'none'},g);
+   drawPin(b,g,p);
+  }
+  b.el('circle',{cx:cursor[0],cy:cursor[1],r:.38,class:'pin-key-cursor','pointer-events':'none'},g);
+  if(p)return;
+  b.el('circle',{cx:C[0],cy:C[1],r:R+.06,fill:'none',stroke:'#527c9a','stroke-width':.07,'stroke-dasharray':'.14 .11','pointer-events':'none'},g);
+  const tool=b.el('g',{'pointer-events':'none','aria-hidden':'true'},g);
+  b.el('rect',{x:7.52,y:.12,width:2.32,height:1.02,rx:.26,fill:'#f9ebca',stroke:'#b28d62','stroke-width':.04},tool);
+  drawPin(b,tool,[7.88,.94]);b.text(9.02,.79,'놓을 핀','tag',tool);
+ };
+ const pinAt=point=>{p=point;cursor=point;ui.keep({pin:p});draw();ui.done('핀을 꽂았어요. 다음은 둥근 줄 끝이에요.');};
+ b.svg.addEventListener('pointerdown',e=>pinAt(b.snap(b.at(e))));
+ b.svg.addEventListener('keydown',e=>{
+  const shift={ArrowUp:[0,-.5],ArrowDown:[0,.5],ArrowLeft:[-.5,0],ArrowRight:[.5,0]}[e.key];
+  if(shift){e.preventDefault();cursor=b.snap([cursor[0]+shift[0],cursor[1]+shift[1]]);draw();}
+  else if(e.key==='Enter'||e.key===' '){e.preventDefault();pinAt(cursor);}
+ });
+ ui.say('자국 한가운데를 톡 눌러요.');draw();
+ if(p)ui.done('핀을 꽂았어요. 다음은 둥근 줄 끝이에요.');
 }
 function ropeStep(ui){
  const p=pt(ui.work[0]?.pin,10,8);if(!p)return missing(ui,'먼저 핀을 꽂아요.',0,'핀 꽂으러 가기');
  const b=board(ui.stage,10,8,{label:'핀에 묶인 줄. 줄 끝을 끌어 길이를 정해요.'});sample(b);
  const g=b.layer(),reading=make('span','reading');ui.controls.append(reading);
- let r=radius(ui.saved.r)??1,a=Number.isFinite(ui.saved.a)?ui.saved.a:0,dragging=false;
+ let r=radius(ui.saved.r)??1,a=Number.isFinite(ui.saved.a)?ui.saved.a:0,activePointer=null;
+ const commit=()=>{ui.keep({r,a});ui.done('줄을 '+r+' cm 당겼어요. 이제 한 바퀴 돌려요.');};
  const draw=()=>{g.replaceChildren();drawRope(b,g,p,r,a,true);drawPin(b,g,p);reading.textContent='줄 길이 '+r+' cm';};
  const move=e=>{const q=b.at(e);if(dist(q,p)<.2)return;r=snapR(dist(q,p));a=Math.atan2(q[1]-p[1],q[0]-p[0]);draw();};
- b.svg.addEventListener('pointerdown',e=>{dragging=true;b.svg.setPointerCapture(e.pointerId);move(e);});
- b.svg.addEventListener('pointermove',e=>{if(dragging)move(e);});
- const end=()=>{if(!dragging)return;dragging=false;ui.keep({r,a});ui.done('줄을 '+r+' cm 당겼어요. 이제 한 바퀴 돌려요.');};
- b.svg.addEventListener('pointerup',end);b.svg.addEventListener('pointercancel',end);
- ui.say('줄 끝을 끌어서 흐린 윤곽까지 당겨요.');draw();
+ b.svg.addEventListener('pointerdown',e=>{
+  if(activePointer!==null||!e.isPrimary||e.button!==0)return;
+  activePointer=e.pointerId;b.svg.setPointerCapture(e.pointerId);move(e);
+ });
+ b.svg.addEventListener('pointermove',e=>{if(activePointer===e.pointerId)move(e);});
+ b.svg.addEventListener('pointerup',e=>{if(activePointer!==e.pointerId)return;activePointer=null;commit();});
+ b.svg.addEventListener('pointercancel',e=>{
+  if(activePointer!==e.pointerId)return;
+  activePointer=null;r=radius(ui.saved.r)??1;a=Number.isFinite(ui.saved.a)?ui.saved.a:0;draw();
+ });
+ ui.say('둥근 줄 끝을 흐린 원까지 끌어요.');draw();
  if(radius(ui.saved.r))ui.done('줄을 '+r+' cm 당겼어요. 이제 한 바퀴 돌려요.');
 }
 function turnStep(ui){
@@ -81,7 +123,7 @@ function turnStep(ui){
   ui.say(why+' 아래에서 고칠 곳을 골라요.');
   fix.replaceChildren(button('핀 다시 꽂기',()=>ui.goTo(0),!same(p,C)),button('줄 다시 당기기',()=>ui.goTo(1),same(p,C)));
  };
- const spin=button('한 바퀴 돌리기',()=>{spin.disabled=true;turn(b,g,p,r,[C,R],()=>{},()=>{spin.disabled=false;judge();});},true);
+ const spin=spinButton(()=>{if(spin.disabled)return;spin.disabled=true;turn(b,g,p,r,[C,R],()=>{},()=>{spin.disabled=false;judge();});});
  ui.controls.append(spin,fix);
  g.replaceChildren();drawRope(b,g,p,r,a0);drawPin(b,g,p);
  ui.say('한 바퀴 돌리기를 눌러 찍힐 윤곽을 그려요.');
@@ -91,26 +133,34 @@ function secondStep(ui){
  const b=board(ui.stage,10,8,{label:'같은 중심에 작은 빗방울 원을 하나 더 그려요.'});sample(b,true);
  b.el('circle',{cx:C[0],cy:C[1],r:R,class:'ink'});
  const g=b.layer(),reading=make('span','reading');
- let r=radius(ui.saved.r2)??1,a=0,dragging=false;
+ let r=radius(ui.saved.r2)??1,a=Number.isFinite(ui.saved.a2)?ui.saved.a2:0,activePointer=null;
  const right='같은 중심에 반지름 2 cm 원을 하나 더 그렸어요. 두 원은 중심이 같아요.';
  const draw=()=>{g.replaceChildren();drawRope(b,g,C,r,a);drawPin(b,g,C);reading.textContent='줄 길이 '+r+' cm';};
  const move=e=>{const q=b.at(e);if(dist(q,C)<.2)return;r=snapR(dist(q,C));a=Math.atan2(q[1]-C[1],q[0]-C[0]);draw();};
- b.svg.addEventListener('pointerdown',e=>{if(spin.disabled)return;dragging=true;b.svg.setPointerCapture(e.pointerId);move(e);});
- b.svg.addEventListener('pointermove',e=>{if(dragging)move(e);});
- const end=()=>{
-  if(!dragging)return;
-  dragging=false;
-  if(ui.saved.r2!==r)ui.revise({r2:r},'줄을 '+r+' cm 당겼어요. 한 바퀴 돌려 봐요.');
- };
- b.svg.addEventListener('pointerup',end);b.svg.addEventListener('pointercancel',end);
- const spin=button('한 바퀴 돌리기',()=>{
+ b.svg.addEventListener('pointerdown',e=>{
+  if(spin.disabled||activePointer!==null||!e.isPrimary||e.button!==0)return;
+  activePointer=e.pointerId;b.svg.setPointerCapture(e.pointerId);move(e);
+ });
+ b.svg.addEventListener('pointermove',e=>{if(activePointer===e.pointerId)move(e);});
+ b.svg.addEventListener('pointerup',e=>{
+  if(activePointer!==e.pointerId)return;
+  activePointer=null;
+  if(ui.saved.r2!==r)ui.revise({r2:r,a2:a},'줄을 '+r+' cm 당겼어요. 한 바퀴 돌려 봐요.');
+  else ui.keep({a2:a});
+ });
+ b.svg.addEventListener('pointercancel',e=>{
+  if(activePointer!==e.pointerId)return;
+  activePointer=null;r=radius(ui.saved.r2)??1;a=Number.isFinite(ui.saved.a2)?ui.saved.a2:0;draw();
+ });
+ const spin=spinButton(()=>{
+  if(spin.disabled)return;
   spin.disabled=true;
   turn(b,g,C,r,[C,R2],()=>{},()=>{
    spin.disabled=false;
    if(r===R2){ui.done(right);return;}
    ui.say(r===R?'큰 동그라미와 똑같이 그려졌어요. 줄을 더 짧게 당겨요.':r<R2?'줄이 짧아서 작은 빗방울보다 안쪽에 그려졌어요. 줄을 다시 당겨요.':'줄이 길어서 작은 빗방울보다 바깥에 그려졌어요. 줄을 다시 당겨요.');
   });
- },true);
+ });
  ui.controls.append(reading,spin);
  ui.say('핀은 그대로 두고 줄 끝을 끌어 작은 빗방울에 맞춰요.');draw();
  if(ui.saved.done&&r===R2){drawArcs(b,g,C,r,[C,R2]);ui.done(right);}
@@ -197,11 +247,13 @@ function draw(r){
 }
 
 export default {
+ resumeFirstStep:true,touchWorkbenchClose:true,
  key:'dotori-choroki-print:v1',unit:'3-2 원',title:'여울의 빗방울 인쇄소',
  resident:'여울',portrait:'assets/yeoul.png',home:'r2',homeName:'여울의 집 앞',
  object:'빗물에 번진 엽서',risk:'번지기 전 동그라미 윤곽이 흐리게 남아 있어요.',
+ askImage:'assets/rainprint-first.webp',
  objectArt:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" aria-hidden="true"><rect x="10" y="22" width="100" height="72" rx="5" fill="#fbf3df" stroke="#d8c9a0" stroke-width="3"/><circle cx="58" cy="58" r="27" fill="#9cc1e3" opacity=".45"/><circle cx="58" cy="58" r="22" fill="none" stroke="#6f97c0" stroke-width="2" stroke-dasharray="4 3"/><path d="M84 34q5 8 0 12q-5-4 0-12z" fill="#7fb0d8"/></svg>',
- request:'이 빗방울이랑 똑같은 도장을 만들어 줄래?',chorokiLine:'한가운데에 핀을 꽂고 줄을 돌려 볼게!',
+ request:'빗물에 도장이 번졌어. 이 동그라미를 다시 찍어 줄래?',chorokiLine:'한가운데에 핀을 꽂고 줄을 돌려 볼게!',
  workTitle:'빗방울 도장을 만들어요',workPlace:'빗방울 인쇄소',sealButton:'엽서 완성',sealed:'반지름 3 cm와 2 cm 빗방울 도장으로 엽서를 찍었어요.',
  steps:[
   {title:'동그라미 한가운데에 핀을 꽂아요',run:pinStep},

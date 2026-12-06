@@ -604,6 +604,33 @@
       *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
     }
   </style>
+<style>
+
+#setSquare{filter:drop-shadow(1px 2px 1px #71563455)}#setSquare.lifting{filter:drop-shadow(3px 6px 2px #71563477)}#setSquare.lifting polygon:first-child{fill:#93d9eb99}
+.perp-board .place-ring,.perp-board .turn-orbit{display:none}
+.perp-board[data-action="place"] .place-ring,.perp-board[data-action="turn"] .turn-orbit,.perp-board[data-gesture="rotate"] .turn-orbit{display:block}
+.perp-board .drag-rail{display:none;pointer-events:none}
+.perp-board[data-gesture="move"] .drag-rail{display:block}
+.perp-board[data-gesture="rotate"] .turn-knob{fill:#ffbf4c;stroke-width:3}
+.perp-board[data-action="place"] .grip-pad{stroke:#306951;stroke-width:3}
+.grip-focus{display:none;pointer-events:none}
+.perp-board[data-first-grip="yes"]:not([data-gesture]) .grip-focus{display:block}
+.pivot-seat{display:none}
+.perp-board[data-action="turn"] .pivot-seat,.perp-board[data-action="draw"] .pivot-seat{display:block}
+.perp-board[data-action="place"] .grip-pad{fill:#295e4d;stroke:#fffae9}
+.perp-board[data-action="place"] .grip-arrows{stroke:#fffae9}
+.perp-board[data-action="place"]:not([data-gesture="rotate"]) .turn-knob{fill:#e7e2cf;stroke:#847d63}
+.perp-board[data-gesture="move"] .grip-pad{fill:#214838}
+@media(prefers-reduced-motion:no-preference){
+  .perp-board[data-first-grip="yes"]:not([data-gesture]) .grip-focus{animation:grip-arrives .85s ease-out 2}
+  @keyframes grip-arrives{0%{transform:scale(.86);opacity:.4}65%,100%{transform:scale(1);opacity:1}}
+}
+.perp-toolbar #drawPerpBtn{background:#f5eddb;color:#4c412e}
+.perp-toolbar[data-action="place"] #drawPerpBtn,.perp-toolbar[data-action="turn"] #drawPerpBtn{border-color:#bdad90;box-shadow:0 2px 0 #cebd9e}
+.perp-toolbar[data-action="draw"] #drawPerpBtn{background:#ffdb85;color:#493318;box-shadow:0 0 0 3px #70532a}
+.perp-toolbar[data-action="turn"] [data-rot]{border-color:#aa7d35}
+
+</style>
 </head>
 <body>
   <div class="app-shell">
@@ -828,6 +855,8 @@
       }
       window.SoliQuadBridge = {
         closeVillage, installSign,
+        visitSign() { closeVillage(); openVillage('exhibit'); },
+        visitHome() { closeVillage(); openVillage('home'); },
         signArtwork: () => state.installedSign ? signSvg(state.installedSign) : null,
         acceptInVillage() {
           if (state.stage !== 0) return;
@@ -1152,8 +1181,7 @@
           wrongInfo: null
         });
 
-        els.promptTitle.textContent = '삼각자를 맞춰 점 ㄱ을 지나는 수선을 그어요';
-        els.promptSub.textContent = '삼각자를 끌어 옮기고 돌린 뒤 ‘수선 긋기’를 눌러요.';
+        els.promptTitle.textContent = '표지판에 수선을 그어요';
 
         function isAligned(tx, ty, rot) {
           const dist = Math.hypot(tx - P.x, ty - P.y);
@@ -1168,6 +1196,11 @@
           if (diff > 90) diff = 180 - diff;
           return Math.round(diff);
         }
+
+        const rulerMoved = () => draft.drawn && (
+          Math.hypot(draft.drawn.x - draft.tx, draft.drawn.y - draft.ty) > 0.01 ||
+          Math.abs(normDeg(draft.drawn.rot - draft.rot)) > 0.01
+        );
 
         const mount = () => {
           const cleared = !!state.cleared[sKey()];
@@ -1184,7 +1217,7 @@
             const ddx = Math.cos(dRad) * 165;
             const ddy = Math.sin(dRad) * 165;
             drawnSvg = `
-              <line x1="${draft.drawn.x - ddx}" y1="${draft.drawn.y - ddy}"
+              <line id="previousStroke" x1="${draft.drawn.x - ddx}" y1="${draft.drawn.y - ddy}"
                     x2="${draft.drawn.x + ddx}" y2="${draft.drawn.y + ddy}"
                     stroke="${cleared ? '#2f5d46' : draft.wrongInfo ? '#d45b4e' : '#356859'}"
                     stroke-width="4" stroke-linecap="round"/>
@@ -1205,7 +1238,7 @@
           let wrongArcSvg = '';
           if (draft.wrongInfo && !cleared) {
             wrongArcSvg = `
-              <g>
+              <g id="previousAngle">
                 <circle cx="${draft.wrongInfo.x}" cy="${draft.wrongInfo.y}" r="22" fill="none" stroke="#d45b4e" stroke-width="2.5" stroke-dasharray="5,3"/>
                 <rect x="${draft.wrongInfo.x + 16}" y="${draft.wrongInfo.y - 38}" width="54" height="24" rx="7" fill="#fdeceb" stroke="#d45b4e" stroke-width="1.8"/>
                 <text x="${draft.wrongInfo.x + 43}" y="${draft.wrongInfo.y - 21}" text-anchor="middle" font-size="13" font-weight="800" fill="#8c281e">${draft.wrongInfo.deg}°</text>
@@ -1214,26 +1247,42 @@
           }
 
           els.mat.innerHTML = `
-            <div class="tool-strip">
+            <div class="tool-strip perp-toolbar">
               <button type="button" class="btn-ghost" data-rot="-5">↺ 5°</button>
               <button type="button" class="btn-ghost" data-rot="-1">↺ 1°</button>
               <button type="button" class="btn-ghost" data-rot="1">↻ 1°</button>
               <button type="button" class="btn-ghost" data-rot="5">↻ 5°</button>
-              <button type="button" id="drawPerpBtn" class="btn-honey">✏️ 수선 긋기</button>
+              <button type="button" id="drawPerpBtn" class="btn-honey">${rulerMoved() ? "✏️ 여기에 다시 긋기" : "✏️ 수선 긋기"}</button>
             </div>
-            ${draft.wrongInfo && !cleared ? '<p id="perpToolCue" style="margin:4px 0;text-align:center;font-weight:700">자 몸통은 이동 · 노란 손잡이는 회전 · 그릴 때는 ‘수선 긋기’</p>' : ''}
+            ${draft.wrongInfo && !cleared && !aligned ? '<p id="perpToolCue" style="margin:4px 0;text-align:center;font-weight:700">붉은 선은 다시 그릴 수 있어요.</p>' : ''}
             <div class="svg-stage-wrap">
-              <svg id="perpSvg" class="svg-stage" viewBox="0 0 560 340" aria-label="기울어진 기준선에 삼각자로 수선 긋기">
+              <svg id="perpSvg" class="svg-stage perp-board" viewBox="0 0 560 340" aria-label="기울어진 기준선에 삼각자로 수선 긋기">
+                <defs><pattern id="boardGrain" width="56" height="17" patternUnits="userSpaceOnUse" patternTransform="rotate(-2)"><path d="M0 7 Q14 5 28 7 T56 7" fill="none" stroke="#ac8754" opacity=".22"/></pattern></defs>
+                <rect x="10" y="12" width="540" height="312" rx="12" fill="#edd4a6" stroke="#ba9564" stroke-width="2"/>
+                <rect x="11" y="13" width="538" height="310" rx="11" fill="url(#boardGrain)"/>
+                <g pointer-events="none" aria-hidden="true">
+                  <g transform="translate(15 -238)"><path d="M30 275h70l10 12-10 12H30a4 4 0 0 1-4-4v-16a4 4 0 0 1 4-4" fill="#efd8ae" stroke="#b5986c"/>
+                  <path d="m34 290 5-9 5 9zm10 0 4-7 5 7z" fill="#667950"/>
+                  <text x="58" y="291" fill="#645637" font-size="10" font-weight="700">서도 쉼터</text></g>
+                  <path d="M498 303q13-6 27-2m-40 7q17-7 39-2" fill="none" stroke="#af8f61" opacity=".55"/>
+                </g>
+                <g aria-hidden="true" pointer-events="none" fill="#98714c" stroke="#f8dfac" stroke-width="1.5">
+                  <circle cx="29" cy="30" r="4"/><circle cx="530" cy="30" r="4"/>
+                </g>
                 <!-- Base line L -->
                 <line x1="${P.x - dx}" y1="${P.y - dy}" x2="${P.x + dx}" y2="${P.y + dy}" stroke="#4e3d2c" stroke-width="3.5"/>
                 <text x="${P.x + dx - 28}" y="${P.y + dy - 12}" font-size="14" font-weight="800" fill="#4e3d2c">기준선 L</text>
                 <!-- Point ㄱ -->
+                <circle class="place-ring" cx="${P.x}" cy="${P.y}" r="15" fill="none" stroke="#336951" stroke-width="2" stroke-dasharray="4 4"/>
                 <circle cx="${P.x}" cy="${P.y}" r="6.5" fill="#2f5d46" stroke="#ffffff" stroke-width="2"/>
-                <text x="${P.x - 16}" y="${P.y + 22}" font-size="15" font-weight="800" fill="#2f5d46">ㄱ</text>
 
                 ${drawnSvg}
                 ${rightMarkSvg}
                 ${wrongArcSvg}
+                <g class="drag-rail" fill="#fcf9ed" stroke="#366c61" stroke-width="2">
+                  <line id="moveTrail" x1="0" y1="0" x2="0" y2="0" stroke-dasharray="3 5"/>
+                  <circle id="moveOrigin" r="4"/>
+                </g>
 
                 <!-- Draggable & Rotatable Set Square -->
                 <g id="setSquare" transform="translate(${draft.tx},${draft.ty}) rotate(${draft.rot})" style="cursor:grab;">
@@ -1244,14 +1293,39 @@
                            stroke-linejoin="round"/>
                   <!-- Inner cutout -->
                   <polygon points="22,-18 86,-18 22,-74" fill="rgba(255,255,255,0.55)" stroke="#7aa7cf" stroke-width="1.2"/>
+                  <g aria-hidden="true" transform="translate(35,-37)">
+                    <rect id="moveGripHit" x="-25" y="-25" width="50" height="50" fill="transparent"/>
+                    <g class="grip-focus" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M-25 -12v-8h9 M16 -20h9v8 M25 12v8h-9 M-16 20h-9v-8" stroke="#fff9df" stroke-width="6"/>
+                      <path d="M-25 -12v-8h9 M16 -20h9v8 M25 12v8h-9 M-16 20h-9v-8" stroke="#39816b" stroke-width="2.3"/>
+                    </g>
+                    <rect class="grip-pad" x="-18" y="-15" width="36" height="30" rx="7" fill="#f3fff3" stroke="#447361" stroke-width="2"/>
+                    <path class="grip-arrows" d="M-12 0H12 M-12 0l4 -4 M-12 0l4 4 M12 0l-4 -4 M12 0l-4 4 M0 -10V10 M0 -10l-3 3 M0 -10l3 3 M0 10l-3 -3 M0 10l3 -3" stroke="#326451" stroke-width="2" stroke-linecap="round" fill="none"/>
+                  </g>
                   <!-- Red right-angle mark at (0,0) -->
                   <polyline points="0,-16 16,-16 16,0" fill="none" stroke="#d45b4e" stroke-width="2.8"/>
+                  <circle r="6.5" fill="#f8fff4" stroke="#2f5d46" stroke-width="2.5" pointer-events="none"/>
+                  <circle r="2.5" fill="#2f5d46" pointer-events="none"/>
                   <!-- Rotate handle -->
-                  <g id="rotHandle" transform="translate(${LEG_X}, 0)" style="cursor:pointer;">
-                    <circle cx="0" cy="0" r="18" fill="transparent"/>
-                    <circle cx="0" cy="0" r="10" fill="#f2c66d" stroke="#8a5c0d" stroke-width="2"/>
-                    <text x="0" y="4" text-anchor="middle" font-size="11" font-weight="800" fill="#3d2804">↻</text>
+                  <g class="turn-orbit" pointer-events="none" fill="none" stroke="#855615" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M137 -47 A145 145 0 0 1 137 47" stroke-dasharray="3 5"/>
+                    <path d="M136 -48l-2 8 M136 -48l7 5 M136 48l-2 -8 M136 48l7 -5"/>
+                    <circle r="4" fill="#fff5d8" stroke-width="1.5"/>
                   </g>
+                  <g id="rotHandle" transform="translate(${LEG_X}, 0)" style="cursor:pointer;">
+                    <circle id="turnGripHit" r="25" fill="transparent"/>
+                    <circle class="turn-knob" r="14" fill="#f8cf81" stroke="#865e28" stroke-width="2"/>
+                    <path d="M-6 3a7 7 0 1 1 10 3 M4 6l1 -5 M4 6l5 1" fill="none" stroke="#614318" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+                  </g>
+                </g>
+                <g class="pivot-seat" transform="translate(${P.x},${P.y})" pointer-events="none" fill="none" stroke-linecap="round">
+                  <path d="M-10 1a10 10 0 0 0 9 9 M1 10a10 10 0 0 0 9 -9" stroke="#fff9dd" stroke-width="5"/>
+                  <path d="M-10 1a10 10 0 0 0 9 9 M1 10a10 10 0 0 0 9 -9" stroke="#39705b" stroke-width="2"/>
+                </g>
+                <g transform="translate(${P.x},${P.y})" pointer-events="none">
+                  <path d="M-5 14l-10 14" fill="none" stroke="#37614b" stroke-width="1.6"/>
+                  <rect x="-31" y="26" width="30" height="26" rx="8" fill="#fff8dd" stroke="#68846b" stroke-width="1.5"/>
+                  <text x="-16" y="45" text-anchor="middle" font-size="17" font-weight="800" fill="#294f3e">ㄱ</text>
                 </g>
               </svg>
             </div>
@@ -1259,6 +1333,27 @@
 
           const svg = $('perpSvg');
           const sq = $('setSquare');
+          const toolbar = els.mat.querySelector('.perp-toolbar');
+          function guideAction() {
+            svg.dataset.firstGrip = !draft.hasMoved && !draft.drawn && draft.tx===365 && draft.ty===255 && draft.rot===10 ? 'yes':'no';
+            const atPoint = Math.hypot(draft.tx - P.x, draft.ty - P.y) <= 14;
+            const action = cleared ? 'done' : draft.drawn && !draft.wrongInfo && !rulerMoved() ? 'check'
+              : !atPoint ? 'place' : isAligned(draft.tx, draft.ty, draft.rot) ? 'draw' : 'turn';
+            const previousStroke = $('previousStroke');
+            if(previousStroke){
+              const moved = Boolean(rulerMoved());
+              previousStroke.setAttribute('stroke-dasharray',moved?'5 7':'none');
+              previousStroke.setAttribute('opacity',moved?'0.32':'1');
+              const previousAngle = $('previousAngle');
+              if(previousAngle)previousAngle.style.display=moved?'none':'';
+            }
+            if (svg.dataset.action === action) return;
+            toolbar.dataset.action = svg.dataset.action = action;
+            const retryCue = $('perpToolCue');
+            if(retryCue)retryCue.hidden = action==='draw';
+            els.promptSub.textContent = {place:'손잡이를 끌어 직각 꼭짓점을 ㄱ에 놓아요.',turn:'노란 손잡이를 돌려 한 변을 기준선에 맞춰요.',draw:'연필을 눌러 수선을 그어요.',check:'그은 선을 확인해요.',done:'다음 표지판을 만들어요.'}[action];
+          }
+          guideAction();
           let dragMode = null;
           let startPt = null;
           let startTx = 0, startTy = 0;
@@ -1268,16 +1363,21 @@
             if (state.cleared[sKey()] || activePointer !== null) return;
             e.preventDefault();
             activePointer = e.pointerId;
+            sq.classList.add('lifting');
             startTx = draft.tx;
             startTy = draft.ty;
             startRot = draft.rot;
             const pt = svgPointFromEvent(svg, e);
+            startPt = pt;
             if (e.target.closest('#rotHandle')) {
               dragMode = 'rotate';
             } else {
               dragMode = 'move';
-              startPt = pt;
+              const trail = $('moveTrail'), origin = $('moveOrigin');
+              for(const [attr,value] of Object.entries({x1:startTx,y1:startTy,x2:startTx,y2:startTy}))trail.setAttribute(attr,value);
+              origin.setAttribute('cx',startTx);origin.setAttribute('cy',startTy);
             }
+            svg.dataset.gesture = dragMode;
             window.addEventListener('pointermove', onMove);
             window.addEventListener('pointerup', onUp);
             window.addEventListener('pointercancel', onUp);
@@ -1290,20 +1390,25 @@
             if (dragMode === 'move') {
               draft.tx = Math.max(40, Math.min(520, startTx + (pt.x - startPt.x)));
               draft.ty = Math.max(40, Math.min(310, startTy + (pt.y - startPt.y)));
+              $('moveTrail').setAttribute('x2',draft.tx);$('moveTrail').setAttribute('y2',draft.ty);
             } else if (dragMode === 'rotate') {
-              const ang = (Math.atan2(pt.y - draft.ty, pt.x - draft.tx) * 180) / Math.PI;
-              draft.rot = Math.round(ang);
+              const angle = Math.atan2(pt.y-startTy,pt.x-startTx);
+              const initial = Math.atan2(startPt.y-startTy,startPt.x-startTx);
+              draft.rot = Math.round(normDeg(startRot+(angle-initial)*180/Math.PI));
             }
             sq.setAttribute('transform', `translate(${draft.tx},${draft.ty}) rotate(${draft.rot})`);
             const poly = sq.querySelector('polygon');
             const okAlign = isAligned(draft.tx, draft.ty, draft.rot);
             poly.setAttribute('stroke', okAlign ? '#2f5d46' : '#3b73a5');
             poly.setAttribute('stroke-width', okAlign ? '3.5' : '2.2');
+            guideAction();
           };
 
           const onUp = (e) => {
             if (e.type !== 'resize' && e.pointerId !== activePointer) return;
             dragMode = null;
+            delete svg.dataset.gesture;
+            sq.classList.remove('lifting');
             activePointer = null;
             window.removeEventListener('pointermove', onMove);
             window.removeEventListener('pointerup', onUp);
@@ -1314,7 +1419,13 @@
               mount();
               return;
             }
+            if (draft.tx!==startTx || draft.ty!==startTy || draft.rot!==startRot) draft.hasMoved=true;
+            guideAction();
             save();
+            if (draft.drawn) {
+              mount();
+              updateConfirm();
+            }
           };
 
           sq.addEventListener('pointerdown', onDown);
@@ -1323,7 +1434,8 @@
             btn.addEventListener('click', () => {
               if (state.cleared[sKey()]) return;
               draft.rot = Math.round(normDeg(draft.rot + Number(btn.dataset.rot)));
-              SFX.tap(); save(); mount();
+              draft.hasMoved=true;
+              SFX.tap(); save(); mount(); updateConfirm();
             });
           });
 
@@ -1368,9 +1480,9 @@
             els.confirmBtn.textContent = '2단계로 가기 →';
             return;
           }
-          if (!draft.drawn) {
+          if (!draft.drawn || rulerMoved()) {
             els.confirmBtn.disabled = true;
-            els.confirmBtn.textContent = '수선을 먼저 그어요';
+            els.confirmBtn.textContent = draft.drawn ? '새 위치에 그려요' : '수선을 먼저 그어요';
           } else {
             els.confirmBtn.disabled = false;
             els.confirmBtn.textContent = '✓ 확인하기';
@@ -1417,6 +1529,14 @@
          STAGE 2-1: 평행선 긋기 (기울어진 기준선 -20° + 고정 삼각자 + 이동 삼각자)
          ======================================================================== */
       function renderStage2_1() {
+        const firstLine = state.drafts.s1_0?.drawn;
+        const firstBoard = firstLine && [firstLine.x, firstLine.y, firstLine.rot].every(Number.isFinite)
+          ? `<g id="firstGuideResult" role="img" aria-label="내가 그은 첫 수선" transform="translate(12 12)">
+              <rect width="116" height="66" rx="9" fill="#efdaae" stroke="#ac844d"/>
+              <svg x="4" y="0" width="108" height="47" viewBox="65 35 410 255">
+                <path d="M30 292 L506 80" stroke="#6e583c" stroke-width="9"/>
+                <path transform="translate(${firstLine.x} ${firstLine.y}) rotate(${firstLine.rot})" d="M0 -165V165" stroke="#356a53" stroke-width="12"/>
+              </svg><text x="58" y="58" text-anchor="middle" fill="#455444" font-size="13" font-weight="700">내 첫 수선</text></g>` : '';
         const BASE_DEG = -20;
         const BASE_RAD = (BASE_DEG * Math.PI) / 180;
         const PERP_RAD = BASE_RAD - Math.PI / 2; // upward perpendicular direction
@@ -1470,6 +1590,7 @@
             </div>
             <div class="svg-stage-wrap">
               <svg id="parSvg" class="svg-stage" viewBox="0 0 560 340" aria-label="삼각자 두 개로 평행선 긋기">
+                ${firstBoard}
                 <!-- Base Line L -->
                 <line x1="${ORIGIN.x - dx * 0.55}" y1="${ORIGIN.y - dy * 0.55}"
                       x2="${ORIGIN.x + dx}" y2="${ORIGIN.y + dy}"
@@ -1496,6 +1617,7 @@
                            stroke="${aligned ? '#2f5d46' : '#3b73a5'}"
                            stroke-width="${aligned ? 3.5 : 2.2}"/>
                   <polyline points="0,16 16,16 16,0" fill="none" stroke="#d45b4e" stroke-width="2.4"/>
+                  <path d="M36 48v25m-6-7 6 7 6-7m-12-12 6-6 6 6" fill="none" stroke="#265474" stroke-width="3" pointer-events="none"/>
                   <text x="56" y="34" font-size="12" font-weight="800" fill="#1f4970">이동 삼각자 ↕</text>
                 </g>
               </svg>
@@ -2018,7 +2140,7 @@
               const isAct = vIdx >= 0 && draft.activeIdx === vIdx;
               dotsSvg += `
                 <g class="gdot" data-x="${x}" data-y="${y}" data-v="${vIdx}" style="cursor:pointer;">
-                  <circle cx="${px}" cy="${py}" r="20" fill="transparent"/>
+                  <circle cx="${px}" cy="${py}" r="24" fill="transparent"/>
                   ${vIdx >= 0 ? `
                     <circle cx="${px}" cy="${py}" r="${isAct ? 12 : 9.5}" fill="${isAct ? '#d45b4e' : '#2f5d46'}" stroke="#ffffff" stroke-width="2.4"/>
                     <text x="${px}" y="${py + 4}" text-anchor="middle" font-size="11" font-weight="800" fill="#ffffff">${['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ'][vIdx]}</text>
@@ -2033,7 +2155,7 @@
           els.mat.innerHTML = `
             <div class="tool-strip">
               <span style="font-size:0.86rem; font-weight:700; color:var(--primary);">
-                ${draft.activeIdx !== null ? `선택한 점: <strong>${['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ'][draft.activeIdx]}</strong> (옮길 점을 눌러요)` : '꼭짓점을 끌어 옮기거나, 점 탭 → 목표 점 탭'}
+                ${draft.activeIdx !== null ? `선택한 점: <strong>${['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ'][draft.activeIdx]}</strong> · 놓을 칸을 눌러요` : '꼭짓점을 끌어요. 또는 꼭짓점 → 놓을 칸을 눌러요.'}
               </span>
               <button type="button" id="resetBoardBtn" class="btn-ghost" style="min-height:38px; font-size:0.84rem;">처음 위치</button>
             </div>
@@ -2084,8 +2206,9 @@
                 draft.activeIdx = draft.activeIdx === vIdx ? null : vIdx;
                 SFX.tap(); save(); mount();
               } else if (draft.activeIdx !== null) {
-                moveVertex(draft.activeIdx, x, y);
+                const selectedVertex = draft.activeIdx;
                 draft.activeIdx = null;
+                moveVertex(selectedVertex, x, y);
                 mount(); updateConfirm();
               }
             });
@@ -2140,6 +2263,7 @@
           setUndo(() => {
             if (cleared || draft.history.length === 0) return;
             draft.pts = draft.history.pop();
+            draft.activeIdx = null;
             draft.badEdges = [];
             SFX.tap(); save(); clearFeedback(); mount(); updateConfirm();
           }, !cleared && draft.history.length > 0);
@@ -2624,12 +2748,14 @@
               </div>
               <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">
                 <button id="seeSignBtn" class="btn-honey" type="button">서도 표지판 보기</button><button id="replayReplyBtn" class="btn-ghost" type="button">💌 답장 다시 보기</button>
+                <button id="returnToVillageBtn" class="btn-primary" type="button">마을로 돌아가기</button>
                 <button id="restartEndBtn" class="btn-honey" type="button">🔄 처음부터 다시 하기</button>
               </div>
             </div>
           `;
 
           $('seeSignBtn').onclick = () => openVillage(state.installedSign ? 'exhibit' : 'install');
+          $('returnToVillageBtn').onclick = () => openVillage('home');
           $('replayReplyBtn').addEventListener('click', () => {
             SFX.fanfare();
             showFeedback('ok', '💌 “솔이가 보낸 사각 표지판을 쉼터 입구에 세웠어! 정말 고마워!”');

@@ -1,7 +1,8 @@
 // Shared 3D village journey for Porongi's Sunset Shadow Theater (각도 편 / 이동 편).
 // Request -> Workbench -> Riverside Shadow Theater Show -> Report back to Porongi -> Done.
 import {createScene} from './scene.mjs';
-import {attachChoroki} from './choroki-player.mjs';
+import {duskLanterns} from './dusk-lanterns.mjs';
+import {attachChoroki} from './kitten-player.mjs';
 import {landscape, ENTRANCE} from './landscape-props.mjs';
 import {placePin} from './pin-layout.mjs';
 import {exhibit} from './exhibit.mjs';
@@ -88,7 +89,8 @@ export function chime(good = true) {
 
 export function start(ep) {
  const dialog = $('dialog'), panel = $('dialogBody'), pin = $('stopPin');
- for (const src of [ep.portrait, 'assets/choroki.webp', ep.helper?.portrait]) {
+ const askArt = ep.askArt ?? 'assets/theater-first.webp';
+ for (const src of [ep.portrait, 'assets/choroki.webp', ep.helper?.portrait, askArt]) {
   if (src) { const pre = new Image(); pre.src = src; }
  }
  const PLACES = { [ep.home]: ep.homeName, P: '노을 그림자 공방', H: '강가 그림자극 무대' };
@@ -152,13 +154,44 @@ export function start(ep) {
 
  const show = exhibit(scene.world, ep.exhibitSpot, ep.exhibitKind);
  const props = landscape(scene.world, [...ENTRANCE, ...ep.landscape]);
+ duskLanterns(scene.world, [[-9.7,-4.8,1.28,3.4],[3.35,4.55,.78,3.3],[9.58,14.3,.67,3.7],[10.05,17.14,.72,3.6]]);
  let art = null;
+ let cueFrame = 0, summary = false, replayOnArrival = false;
+ const canvas = $('world');
+ canvas.dataset.performance = 'still';
  function paintResult() {
   if (state.result) {
    saveStagePart(ep.part, state.result);
    art = ep.draw(state.result);
    show.paint(art);
   }
+ }
+ function settlePerformance() {
+  if(!cueFrame)return;
+  cancelAnimationFrame(cueFrame);
+  cueFrame=0;
+  art.render(1);
+  show.refresh();
+  canvas.dataset.performance='still';
+ }
+ function playStagePerformance() {
+  if(!art||!scene.near('H'))return;
+  settlePerformance();
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const began=performance.now(), duration=art.both?1650:1100;
+  let lastTick=-Infinity;
+  canvas.dataset.performance='playing';
+  const tick=now=>{
+   const progress=Math.min(1,(now-began)/duration);
+   if(progress===1||now-lastTick>=66){
+    art.render(progress);
+    show.refresh();
+    lastTick=now;
+   }
+   if(progress<1)cueFrame=requestAnimationFrame(tick);
+   else{cueFrame=0;canvas.dataset.performance='still';}
+  };
+  cueFrame=requestAnimationFrame(tick);
  }
  const resultImage = (cls = 'result-art') => {
   const img = make('img', cls);
@@ -177,15 +210,28 @@ export function start(ep) {
 
  function renderWorld() {
   const l = leg();
+  $('task').classList.toggle('first-scene', l.kind === 'ask');
   show.show(!!state.result && (state.leg > SHOW || (state.leg === SHOW && show.visible)));
   if (l.kind === 'done') {
+   const nearStage=scene.near('H');
+   if(replayOnArrival){
+    scene.walk('H');
+    if(nearStage){
+     replayOnArrival=false;
+     playStagePerformance();
+    }
+   }
    $('eyebrow').textContent = '첫 공연 완료';
    $('title').textContent = ep.doneTitle;
    $('hint').textContent = '강가 무대에서 언제든 다시 공연을 볼 수 있어요.';
    pin.hidden = true;
    const acts = [
     button('공연 결과 보기', () => open(), true),
-    button('강가 무대로 가기', () => scene.travel('H'))
+    nearStage?button('무대 공연 다시 보기',playStagePerformance):button('강가 무대로 가기', () => {
+     replayOnArrival=true;
+     scene.walk('H');
+     scene.travel('H');
+    })
    ];
    if (ep.otherHref) {
     acts.push(button(ep.otherLabel, () => { location.href = ep.otherHref; }));
@@ -215,6 +261,8 @@ export function start(ep) {
  }
 
  function open() {
+  settlePerformance();
+  summary=false;
   scene.stop();
   scene.pause(true);
   ({ ask: renderAsk, work: renderStep, show: renderShow, thanks: renderThanks, done: renderDone })[leg().kind]();
@@ -239,12 +287,14 @@ export function start(ep) {
 
  function renderAsk() {
   heading(PLACES[ep.home], ep.resident + '의 부탁');
-  const thing = make('div', 'risk'), pic = make('span', 'gift-art big');
-  pic.innerHTML = ep.objectArt;
-  thing.append(pic, make('b', '', ep.object), make('span', '', ep.risk));
+  const thing = make('div', 'risk'), pic = make('img', 'first-quest-art');
+  pic.src = askArt;
+  pic.alt = ep.object;
+  pic.width = 840;
+  pic.height = 560;
+  thing.append(pic);
   panel.append(thing);
   line(ep.portrait, ep.resident, '“' + ep.request + '”');
-  line('assets/choroki.webp', '초록이', '“' + ep.chorokiLine + '”');
   panel.append(button('부탁 받고 노을 그림자 공방으로', () => { next(); leave('P'); }, true));
   if (ep.otherHref) {
    panel.append(button(ep.otherSwitchLabel || ep.otherLabel, () => { location.href = ep.otherHref; }));
@@ -294,6 +344,7 @@ export function start(ep) {
  }
 
  function renderShow() {
+  summary=true;
   paintResult();
   heading('강가 그림자극 무대 · 첫 공연', ep.showTitle);
   panel.append(createPerformanceWidget(ep.part, state.result));
@@ -301,14 +352,26 @@ export function start(ep) {
   panel.append(button(ep.resident + '에게 공연 소식 알리기', () => { next(); leave(ep.home); }, true));
  }
 
- function renderThanks() {
-  heading(PLACES[ep.home], ep.resident + '의 인사');
-  line(ep.portrait, ep.resident, '“' + ep.reply + '”');
-  line('assets/choroki.webp', '초록이', '“' + ep.chorokiReply + '”');
-  panel.append(button('마치기', () => { next(); chime(); renderDone(); }, true));
+ function renderThanks(){
+  heading(PLACES[ep.home], ep.resident+'에게 그림자 공연을 보여줬어요');
+  const stage=make('div','gift-scene');
+  const portrait=(src,name)=>{
+   const img=make('img','gift-actor');
+   img.src=src; img.alt=name;
+   return img;
+  };
+  const finalFrame=ep.draw(state.result);
+  const work=make('img','gift-work');work.src=finalFrame.card.toDataURL();work.alt=ep.resultAlt;
+  stage.append(portrait('assets/presentation-cat.webp','초록이'),work,portrait('assets/gift-porong.webp',ep.resident));
+  const speech=make('div','gift-speech');
+  for(const [who,text] of [[ep.resident,ep.reply],['초록이',ep.chorokiReply]]){
+   const row=make('p');row.append(make('strong','',who),document.createTextNode(text));speech.append(row);
+  }
+  panel.append(stage,speech,button('마치기',()=>{next();chime();renderDone();},true));
  }
 
  function renderDone() {
+  summary=true;
   paintResult();
   heading(ep.unit, ep.doneTitle);
   panel.append(createPerformanceWidget(ep.part, state.result));
@@ -319,7 +382,11 @@ export function start(ep) {
   if (ep.otherHref) {
    doneRow.append(button(ep.otherLabel, () => { location.href = ep.otherHref; }, true));
   }
-  doneRow.append(button('강가 무대 다시 보기', () => leave('H'), !ep.otherHref), button('닫기', () => dialog.close()));
+  doneRow.append(button('강가 무대 다시 보기', () => {
+   replayOnArrival=true;
+   if(scene.near('H'))dialog.close();
+   else leave('H');
+  }, !ep.otherHref), button('닫기', () => dialog.close()));
   panel.append(doneRow);
   let armed = false;
   const reset = button('이 편 처음부터 다시 하기', () => {
@@ -336,6 +403,8 @@ export function start(ep) {
  wireTap($('follow'), () => scene.follow());
  wireTap($('close'), () => dialog.close());
  wireTap($('menu'), () => {
+  settlePerformance();
+  summary=false;
   scene.stop();
   scene.pause(true);
   heading(ep.unit, '오늘 배운 것과 무대 이동');
@@ -353,9 +422,12 @@ export function start(ep) {
  let walkAfterClose = null;
  function leave(stop) { walkAfterClose = stop; dialog.close(); }
  dialog.addEventListener('close', () => {
+  const playHere=summary&&!walkAfterClose&&scene.near('H')&&!replayOnArrival;
+  summary=false;
   scene.pause(false);
   renderWorld();
   if (walkAfterClose) scene.travel(walkAfterClose);
+  else if(playHere)playStagePerformance();
   walkAfterClose = null;
  });
 
@@ -378,6 +450,7 @@ export function start(ep) {
 
  $('saved').textContent = state.leg || Object.keys(state.work).length ? '하던 일을 이어가요' : '자동 저장';
  paintResult();
+ if(state.leg===SHOW&&state.at==='H'&&art)show.show(true);
  scene.setIsland('main', state.at);
  renderWorld();
  requestAnimationFrame(track);

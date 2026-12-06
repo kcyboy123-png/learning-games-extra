@@ -1,4 +1,22 @@
 :root{--paper:#fff9ea;--forest:#315c49;--light:#e4ecd6;--amber:#c58a39}
+.gift-art .paper-lamp-art,.first-gift img,.parcel .paper-lamp-art{display:block;width:100%;height:100%;object-fit:contain}
+.first-gift{float:right;display:block;width:64px;height:64px;margin:-3px -2px 0 6px;border-radius:50%;background:radial-gradient(ellipse,#f6ce7c99,transparent 70%);pointer-events:none}
+.risk:has(.paper-lamp-art){position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 50% 31%,#526d69 0%,#334f55 45%,#273e47 90%);color:#fff4d2}
+#dialog .risk:has(.paper-lamp-art)>span:last-child{color:#f9deaa}
+#dialog .stage.lantern-study{background:radial-gradient(ellipse at 50% 57%,#798579 0%,#536f6e 31%,#3b565d 65%,#304753 100%);border-color:#57716c}
+#dialog .stage.lantern-study.lamp-lit{background:radial-gradient(ellipse at 50% 56%,#b5a476 0%,#758c7c 36%,#506c6c 65%,#374e58 100%)}
+.lamp-letter{display:block;width:100%;height:auto;max-height:30dvh;object-fit:cover;object-position:center;border:1px solid #967952;border-radius:17px}
+#dialogBody .lamp-ask-line{font-size:clamp(16px,2.3vw,20px);font-weight:650;margin:12px 2px;line-height:1.45;word-break:keep-all}
+#dialog .stage.lantern-study,#dialog .stage.lantern-study.lamp-lit{background:linear-gradient(180deg,#1b343aca,#354f4dbf 60%,#352b2299),url(assets/seaside-workbench.webp) center 63%/cover}
+#dialog .stage.lantern-study{border-color:#a88452;box-shadow:inset 0 0 25px #f4cd811a}
+#dialog .stage.lantern-study.lamp-lit{border-color:#cfac67;box-shadow:inset 0 0 40px #f4cd8138}
+.lamp-tilt-cue{pointer-events:none;position:absolute;left:calc(50% + min(14vh,19vw));top:50%;transform:translateY(-50%);display:grid;justify-items:center;gap:4px;color:#fff5cb}
+.lamp-tilt-cue[hidden]{display:none}
+.lamp-tilt-cue svg{width:42px;height:clamp(54px,9vh,86px)}
+.lamp-tilt-cue span{border-radius:12px;padding:3px 8px;background:#294746;color:#fff5d4;font-size:14px;font-weight:700}
+@media(prefers-reduced-motion:no-preference){.lamp-tilt-cue .tilt-touch{animation:lamp-finger-tilt 1.8s ease-in-out 2}}
+@keyframes lamp-finger-tilt{0%,100%{transform:translateY(0)}30%{transform:translate(-1px,-8px)}70%{transform:translate(-1px,8px)}}
+@media(max-width:520px){.lamp-tilt-cue{left:auto;right:3%}.lamp-tilt-cue span{font-size:12px}}
 body{color:#2a483a}
 button{touch-action:manipulation}
 .brand{border-color:#ddbf74;background:#fff8e8}
@@ -25,6 +43,17 @@ button{touch-action:manipulation}
 .dots{display:flex;gap:6px;list-style:none;margin:0 0 8px;padding:0}
 .dots li{flex:1;height:6px;border-radius:4px;background:#ddd3b4}.dots .past{background:#7fa58a}.dots .now{background:var(--amber)}
 .stage{border-radius:18px;background:radial-gradient(ellipse at 50% 30%,#fffdf3,#ece2c6);border:1px solid #cab889;overflow:hidden;min-height:150px;display:grid;place-items:center}
+.stage.craft-desk:has(.solid-canvas):not(.lantern-study){
+ background:radial-gradient(ellipse at 50% 65%,#f8e5b988,#2e493e1a 57%,#233b4677),linear-gradient(#31535988,#67503955),url(assets/seaside-workbench.webp) center 67%/cover;
+ border-color:#af8b60;
+}
+.stage.craft-desk:has(.solid-canvas) .solid-canvas{
+ filter:drop-shadow(3px 9px 6px #38251f57);
+}
+.gift-preview{padding:0 0 10px;gap:8px;overflow:hidden;background:#f8eeda}
+.request-setting{display:grid;place-items:center;width:100%;background:#405b51}
+.request-setting img{display:block;width:100%;height:clamp(125px,29dvh,235px);object-fit:cover;object-position:center 54%}
+.request-setting svg{width:100px;height:100px}
 .solid-canvas{display:block;touch-action:none;cursor:grab;max-width:100%}
 .net{display:block;width:100%;max-height:40vh}
 .slot{fill:#fff9ea88;stroke:#9a8a5d;stroke-width:2;stroke-dasharray:6 5;cursor:pointer}
@@ -68,7 +97,7 @@ body.sailing #movement,body.postal-entering #movement,body.postal-entering #task
 @media(max-height:560px){.gift-art.big{width:90px;height:90px}.postcard{max-height:52vh;object-fit:cover}}
 @media(max-height:640px){#dialog{padding:10px 16px}.panel-kicker{display:none}#dialogBody>button{min-height:46px;margin-top:6px}.controls{margin-top:6px;gap:6px}.controls button{min-height:44px}.message{margin-top:4px!important}}
 /* Rain-cleared evening: a tint over the map only, so the engine and its lighting stay untouched. */
-#dusk{position:fixed;inset:0;pointer-events:none;mix-blend-mode:multiply;background:linear-gradient(#5d6fae,#8f86b8 55%,#c9a98f)}
+#dusk{position:fixed;inset:0;pointer-events:none;mix-blend-mode:multiply;background:linear-gradient(#a7b4db,#b4b1d0 55%,#dbc3ad)}
 #dusk{mask-composite:intersect}
 /* Warm light laid above the evening tint, following each lit lamp on the dock. */
 #halos i{position:fixed;pointer-events:none;border-radius:50%;translate:-50% -50%;mix-blend-mode:screen;background:radial-gradient(circle,#ffe9a8 0,#ffc65ccc 22%,#ffb84a44 50%,#ffb84a00 70%)}
@@ -85,3 +114,9 @@ body.sailing #movement,body.postal-entering #movement,body.postal-entering #task
 .gift-tag{display:flex;align-items:center;gap:8px;margin:-2px 0 6px}.gift-tag .gift-art{width:40px;height:40px}.gift-tag b{font-size:15px;background:#f6ecd0;border:1px solid #d8c48f;border-radius:999px;padding:4px 12px}
 .stage{position:relative}.drag-hint{position:absolute;left:10px;top:8px;pointer-events:none;font-size:13px;font-weight:700;color:#5c4a2a;background:#fffaf0e6;border-radius:999px;padding:4px 10px}
 .tilts{display:flex;gap:8px;flex:1 1 100%}.tilt{flex:1;min-height:44px;border-radius:12px;border:1px solid #cab889;background:#fffaf0;font-weight:700;font-size:15px}
+
+.stage:has(.base-slide-guide){position:relative}
+.base-slide-guide{position:absolute;left:calc(50% + clamp(55px,10vw,120px));top:43%;display:grid;place-items:center;width:36px;height:54px;border-radius:20px;background:#fff6da;color:#85531c;border:2px solid #cc9b55;font-size:30px;line-height:1;pointer-events:none}
+.base-slide-guide.matched{color:#38664e;border-color:#819a70}
+.note .base-stamps{display:flex;gap:6px;margin-top:6px}
+.note .base-stamp{display:inline-grid;place-items:center;min-width:44px;padding:4px 7px;color:#614320;border:2px double #af864c;border-radius:50%;background:#ffe7ae;font-size:.85em;font-style:normal;font-weight:700}

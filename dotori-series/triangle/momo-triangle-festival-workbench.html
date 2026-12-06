@@ -36,7 +36,7 @@
     font-family: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
     background:
       linear-gradient(180deg, rgba(226, 241, 220, 0.86) 0%, rgba(238, 245, 230, 0.82) 34%, rgba(231, 201, 159, 0.92) 34%, rgba(223, 185, 135, 0.95) 100%),
-      url('./workbench-bg-4-2.jpg') center top / cover no-repeat fixed;
+      url('./workbench-bg-4-2.webp') center top / cover no-repeat fixed;
     color: var(--ink);
   }
 
@@ -541,6 +541,55 @@
     }
     .task-title { font-size: 19px; }
   }
+.first-product{display:inline-flex;align-items:center;gap:2px;align-self:center;border-radius:12px;padding:4px 8px;background:#f5edd9;border:1px solid #c8b78c;color:#425641;font-size:12px;font-weight:bold}.first-product svg{width:28px;height:26px}.first-product span{margin-right:3px;white-space:nowrap}</style>
+<style>
+
+.cloth-flags .shape-card{background:repeating-linear-gradient(2deg,#c3986214 0 1px,transparent 1px 5px),#fff2d9;border-color:#c6a077}
+.cloth-flags svg{filter:drop-shadow(2px 4px 1px #60472d26)}
+.cloth-flags polygon,.sample-line polygon{fill:#d4e7dd}
+.cloth-flags [data-id="na"] polygon,.cloth-flags [data-id="da"] polygon{fill:#f3cfac}
+.flag-sampler .sample-line{border-top:2px solid #996c48;display:flex;justify-content:center;gap:1px;min-width:54px;min-height:12px}
+.sample-line svg{width:22px;height:17px;margin-top:-1px}
+@media(prefers-reduced-motion:no-preference){.cloth-flags .just-changed.selected polygon{animation:stitch-thread .32s ease-out}@keyframes stitch-thread{from{stroke-dashoffset:16}to{stroke-dashoffset:0}}}
+.cloth-flags .selected{outline:2px dashed #447858;outline-offset:-8px}.cloth-flags .selected polygon{stroke-dasharray:5 2}
+@media(prefers-reduced-motion:no-preference){.cloth-flags .just-changed.selected svg{transform-origin:50% 12%;animation:flag-catch .25s ease-out}@keyframes flag-catch{0%{transform:rotate(-3deg)}65%{transform:rotate(2deg)}100%{transform:none}}}
+.avatar-badge {
+  background: #c1996b url('./momo-triangle-festival-request.webp') 30% 36% / 255% auto no-repeat;
+  border-color: #e7ce9f;
+}
+body:has(.cloth-flags) {
+  background: #c8874d url('./momo-triangle-festival-desk.webp') center top / max(100vw, 980px) auto no-repeat fixed;
+}
+.app:has(.cloth-flags) .desk {
+  margin-top: clamp(24px, 5vh, 52px);
+  background: #f7ebd5f7;
+  box-shadow: 0 10px 28px #40291855;
+}
+.cloth-flags .shape-card {
+  background: repeating-linear-gradient(0deg, #9873460c 0px 1px, transparent 1px 4px), #fff7e9;
+  border-color: #c99862;
+  box-shadow: 0 3px 0 #bd925c55;
+  min-height: 112px;
+}
+.cloth-flags .shape-card svg { height: 88px; }
+.cloth-flags ~ .feedback:empty { display: none; }
+.cloth-flags .shape-card polygon,
+.cloth-flags .shape-card[data-id] polygon,
+.sample-line polygon {
+  fill: #eec373;
+  stroke: #87572e;
+}
+.cloth-flags .shape-card.selected {
+  background: #e7efdc;
+  border-color: #6a9372;
+}
+.cloth-flags .shape-card.wrong {
+  border-color: #ad4e3f;
+  background: #fae8dd;
+}
+.cloth-flags .selected polygon { stroke-dasharray: 4 3; }
+.festival-flag-thread { mix-blend-mode: multiply; opacity: .38; }
+
 </style>
 </head>
 <body>
@@ -548,15 +597,6 @@
   <header class="topbar">
     <div class="waybill">
       <div class="avatar-badge" aria-hidden="true">
-        <svg viewBox="0 0 64 64" width="38" height="38">
-          <circle cx="32" cy="30" r="15" fill="#9a6b48" stroke="#5b3b24" stroke-width="2.4"/>
-          <circle cx="19" cy="18" r="5" fill="#9a6b48" stroke="#5b3b24" stroke-width="2"/>
-          <circle cx="45" cy="18" r="5" fill="#9a6b48" stroke="#5b3b24" stroke-width="2"/>
-          <circle cx="27" cy="29" r="2.3" fill="#2b1e14"/>
-          <circle cx="37" cy="29" r="2.3" fill="#2b1e14"/>
-          <ellipse cx="32" cy="34" rx="5.5" ry="3.5" fill="#e6cfa8"/>
-          <path d="M18,46 Q32,41 46,46 L49,60 L15,60 Z" fill="#4f8f66" stroke="#2c5e44" stroke-width="2.2"/>
-        </svg>
       </div>
       <div class="waybill-meta">
         <p class="waybill-sub">도토리마을 축제 마당 · 4-2 2단원 삼각형 (8문항)</p>
@@ -948,25 +988,34 @@
     root.innerHTML = `
       <div class="task-head">
         <div>
-          <h2 class="task-title">1. 이등변삼각형을 모두 골라요</h2>
-          <p class="task-sub">두 변의 길이가 같은 삼각형을 눌러요. 다시 누르면 취소돼요.</p>
+          <h2 class="task-title">두 변의 길이가 같은 깃발을 모두 골라요</h2>
+          <p class="task-sub">깃발을 누르면 줄에 걸려요.</p>
         </div>
-        <div class="status-chip">선택 ${state.q1Selected.length}개</div>
+        <div class="status-chip flag-sampler" aria-label="깃발끈에 고른 천 ${state.q1Selected.length}장">
+          <span class="sample-line" aria-hidden="true">${state.q1Selected.map(id=>`<svg viewBox="0 0 140 112">${Q1_SHAPES.find(s=>s.id===id)?.svg||''}</svg>`).join('')}</span>
+          선택 ${state.q1Selected.length}개</div>
       </div>
-      <div class="card-grid-2">
+      <div class="card-grid-2 cloth-flags">
         ${Q1_SHAPES.map((s) => {
           const sel = state.q1Selected.includes(s.id);
           const bad = wrongIds.has(s.id);
+          const cloth = s.svg.replace('/>', ' id="flag-cloth-' + s.id + '"/>');
           return `
-            <button type="button" class="shape-card ${sel ? 'selected' : ''} ${bad ? 'wrong' : ''}" data-id="${s.id}">
+            <button type="button" class="shape-card ${sel ? 'selected' : ''} ${bad ? 'wrong' : ''}" data-id="${s.id}" aria-pressed="${sel}">
               <span class="card-tag">${s.label}</span>
               <span class="card-check">✓</span>
-              <svg viewBox="0 0 140 112" width="140" height="112">${s.svg}${state.q1ShowLen ? s.lenSvg : ''}</svg>
-              <div class="measure-note">${state.q1ShowLen ? s.lenText : '자로 변 길이를 볼 수 있어요'}</div>
+              <svg viewBox="0 0 140 112" width="140" height="112" aria-hidden="true">
+                <defs><pattern id="flag-thread-${s.id}" width="3" height="3" patternUnits="userSpaceOnUse">
+                  <path d="M0 0H3 M0 0V3" fill="none" stroke="#a06a39" stroke-width=".5"/>
+                </pattern></defs>
+                ${cloth}<use href="#flag-cloth-${s.id}" class="festival-flag-thread" style="fill:url(#flag-thread-${s.id});stroke:none"/>
+                ${state.q1ShowLen ? s.lenSvg : ''}
+              </svg>
+              ${state.q1ShowLen ? `<div class="measure-note">${s.lenText}</div>` : ''}
             </button>`;
         }).join('')}
       </div>
-      <div class="feedback ${feedback.type}">${feedback.text || '두 변의 길이가 같은 삼각형을 모두 골라요.'}</div>
+      <div class="feedback ${feedback.type}">${feedback.text || ''}</div>
       <div class="action-bar">
         <div class="left-tools">
           <button class="tool-btn" id="q1LenBtn" type="button">${state.q1ShowLen ? '변 길이 숨기기' : '변 길이 보기'}</button>
@@ -984,8 +1033,13 @@
         state.q1Selected = state.q1Selected.includes(id)
           ? state.q1Selected.filter((x) => x !== id)
           : [...state.q1Selected, id];
+        const label = btn.querySelector('.card-tag').textContent;
+        feedback = {type:'info', text: label + (state.q1Selected.includes(id) ? ' 깃발을 걸었어요.' : ' 깃발을 내렸어요.')};
         saveState();
         render();
+        const touched = root.querySelector('[data-id="' + id + '"]');
+        touched.classList.add('just-changed');
+        touched.focus({preventScroll:true});
       };
     });
 
@@ -997,6 +1051,7 @@
     };
     document.getElementById('q1ClearBtn').onclick = () => {
       state.q1Selected = [];
+      feedback = {type:'info', text:'깃발을 모두 내렸어요.'};
       wrongIds.clear();
       saveState();
       render();
@@ -1019,9 +1074,7 @@
         playTone(250, 0.12, 'triangle');
         feedback = {
           type: 'err',
-          text: miss.includes('da')
-            ? '다(정삼각형)도 두 변의 길이가 같으므로 이등변삼각형에 포함돼요!'
-            : '이등변삼각형이 하나 더 있어요.',
+          text: '깃발 한 장이 더 있어요. 다른 깃발에도 길이가 같은 두 변이 있는지 살펴봐요.',
         };
         saveState();
         render();
@@ -1040,11 +1093,11 @@
       <div class="task-head">
         <div>
           <h2 class="task-title">2. 정삼각형을 모두 골라요</h2>
-          <p class="task-sub">세 변의 길이가 모두 같은 삼각형을 눌러요.</p>
+          <p class="task-sub"><svg aria-hidden="true" width="28" height="24" viewBox="0 0 28 24" style="vertical-align:middle"><path d="M14 2 2 22h24Z M7 10l5 3m5-3 5 3m-8 6v5" fill="none" stroke="#40664d" stroke-width="2"/></svg> 세 변이 같은 깃발을 눌러요.</p>
         </div>
-        <div class="status-chip">선택 ${state.q2Selected.length}개</div>
+        <div class="first-product"><span>내 깃발끈</span>${state.q1Selected.map(id => Q1_SHAPES.find(shape => shape.id === id)).filter(Boolean).map(shape => `<svg viewBox="16 10 108 94" role="img" aria-label="${shape.label} 깃발">${shape.svg}</svg>`).join('')}</div>
       </div>
-      <div class="card-grid-2">
+      <div class="card-grid-2 cloth-flags">
         ${Q2_SHAPES.map((s) => {
           const sel = state.q2Selected.includes(s.id);
           const bad = wrongIds.has(s.id);
@@ -1063,7 +1116,7 @@
           <button class="tool-btn" id="q2Prev" type="button">이전</button>
           <button class="tool-btn" id="q2LenBtn" type="button">${state.q2ShowLen ? '변 길이 숨기기' : '변 길이 보기'}</button>
         </div>
-        <button class="primary-btn" id="q2CheckBtn" type="button" ${state.q2Selected.length ? '' : 'disabled'}>확인</button>
+        <button class="primary-btn" id="q2CheckBtn" type="button" ${state.q2Selected.length ? '' : 'disabled'}>${state.q2Selected.length ? state.q2Selected.length + "개 확인" : "확인"}</button>
       </div>
     `;
 

@@ -1,7 +1,8 @@
 import {createScene} from '../../dokdo-post-game/scene.mjs';
+import {BANDI_SCALE} from '../../dotori-tripo-cast/bandi/bandi-scale.mjs';
 import {GLTFLoader} from '../../dokdo-post-game/village/vendor/three-r162/GLTFLoader.js';
 import * as THREE from '../../dokdo-post-game/lib/three.module.min.js';
-import {createObservatoryDisplay} from './observatory-display.mjs';
+import {createObservatoryDisplay,createObservatorySite} from './observatory-display.mjs';
 
 const {AnimationMixer,Group} = THREE;
 
@@ -17,7 +18,7 @@ try {
     if(child.name!=='actor-ground-shadow')hiddenRabbit.add(child);
   }
   player.g.add(hiddenRabbit,gltf.scene);
-  gltf.scene.scale.setScalar(3.1);
+  gltf.scene.scale.setScalar(BANDI_SCALE);
   const mesh=gltf.scene.getObjectByProperty('isMesh',true);
   mesh.castShadow=true;
   const mixer=new AnimationMixer(gltf.scene);
@@ -56,6 +57,15 @@ try {
   const saveKey = 'bandi:starlight:r4:pori-observatory:village:v1';
   let installed;
   let reward;
+  let justInstalled=false;
+  const lowMotion=matchMedia('(prefers-reduced-motion: reduce)');
+  const poriSpot=scene.point(resident);
+  const site=createObservatorySite(THREE);
+  site.position.set(poriSpot.x-.75,poriSpot.y,poriSpot.z+4.05);
+  const welcome=createObservatorySite(THREE,{preview:true});
+  const start=scene.point('start');
+  welcome.position.set(start.x+1.44,start.y,start.z+.83);
+  world.scene.add(site,welcome);
 
   function install(result) {
     const observatory = createObservatoryDisplay(THREE,result);
@@ -63,10 +73,11 @@ try {
     installed?.dispose();
     installed = observatory;
     reward = {tower:result.tower,base:result.base};
-    const spot = scene.point(resident);
-    observatory.group.position.set(spot.x-.75,spot.y,spot.z+4.05);
+    observatory.group.position.copy(site.position);
     world.scene.add(observatory.group);
-    next.textContent = '포리의 전망대에 불이 켜졌어요 · 받침 24 cm³';
+    site.visible=false;
+    welcome.visible=false;
+    next.textContent = '내가 쌓은 전망대에 별등이 켜졌어요.';
     return true;
   }
 
@@ -99,10 +110,25 @@ try {
         data?.channel!=='bandi-starlight-r4-workbench-v1' || data.missionId!==missionId || data.rewardKey!==rewardKey) return;
     if (data.type==='workbench:complete' && data.result?.returned &&
         (!installed || reward.tower.heights.some((height,index)=>height!==data.result.tower?.heights?.[index])) && install(data.result)) {
+      justInstalled=true;
       try {localStorage.setItem(saveKey,JSON.stringify(reward));}
       catch {next.textContent = '전망대는 완성됐어요. 이 기기에서는 결과를 저장할 수 없어요.';}
     }
-    if (data.type==='workbench:return' || data.type==='workbench:close-request') closeWorkbench();
+    if (data.type==='workbench:return' || data.type==='workbench:close-request'){
+      closeWorkbench();
+      if(justInstalled&&!lowMotion.matches){
+        const display=installed,start=performance.now();
+        display.light(0);
+        function ignite(now){
+          if(display!==installed)return;
+          const p=Math.min(1,(now-start)/820);
+          display.light(p);
+          if(p<1)requestAnimationFrame(ignite);
+        }
+        requestAnimationFrame(ignite);
+      }
+      justInstalled=false;
+    }
   });
   scene.walk(resident);
   updateResident();
@@ -112,6 +138,8 @@ try {
       reward:reward??null,
       blocks:installed?.group.children.filter(child=>child.name==='tower-block').length??0,
       lit:Boolean(installed?.group.getObjectByName('lit-beacon')),
+      beaconPower:installed?.group.getObjectByName('lit-beacon')?.material.emissiveIntensity??0,
+      welcomeScreen:welcome.visible?world.screen(welcome.position.clone().add(new THREE.Vector3(0,.42,0))):null,
       copies:world.scene.children.filter(child=>child.name==='bandi-r4-observatory').length,
       screen:installed?world.screen(installed.group.position.clone().add(new THREE.Vector3(0,.6,0))):null,
     });

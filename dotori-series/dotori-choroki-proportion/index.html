@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ko">
+<head><base href="../dotori-choroki-claude/">
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+ <title>토리의 노을빛 등불 다리 · 초록이의 노을 미술골목</title>
+ <link rel="icon" href="data:,">
+ <link rel="stylesheet" href="post.css">
+ <link rel="stylesheet" href="choroki.css">
+ <style>
+  body:has(#dialog[open]) #task{display:none}
+  #task.first-scene #actions button{word-break:keep-all;text-wrap:balance;background:#73502f;color:#fffdf5}
+#task.first-scene #actions button::after{content:' ↗' / '';margin-left:.35em}
+  .lantern-reference,.lantern-options button{border:2px solid #c9af84}
+  .lantern-options button{position:relative;background:#fffbf0;min-height:96px;padding:8px 12px}
+  .lantern-options button[aria-pressed=true]::after{content:'✓' / '';position:absolute;top:5px;right:8px;color:#325a45}
+  .lantern-run{border-radius:7px;padding:3px 5px}
+  .lantern-run.side-0,.side-0 .lantern-run{background:#ffebce}
+  .lantern-run.side-1,.side-1 .lantern-run{background:#dfeefa}
+  .lantern-lane.side-0 button.primary{background:#874c25;color:#fff}
+  .lantern-lane.side-1 button.primary{background:#315f7a;color:#fff}
+  .lantern-options{display:grid;width:min(100%,560px);grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr));gap:10px}
+  .lantern-reference{width:min(100%,260px)}
+  .lantern-options button,.lantern-equation input{min-height:44px;font:inherit}
+  .lantern-options button[aria-pressed=true]{outline:3px solid #385d53;outline-offset:-3px;background:#e1efdb}
+  .lantern-reference,.lantern-lane{display:grid;gap:7px;padding:12px;border-radius:12px;background:#f2ebd6;text-align:center}
+  .lantern-reference,.lantern-supply{margin-bottom:12px}
+  .lantern-run{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:3px;
+    min-height:28px;padding:3px 4px;color:#8e4721;--paper:#f2a659;--lit:#fff2b8;--band:#94522c}
+  .side-1 .lantern-run,.lantern-run.side-1{color:#1e5279;--paper:#81acd1;--lit:#e9faff;--band:#385878}
+  .paper-lantern{position:relative;display:inline-grid;place-items:center;
+    inline-size:clamp(13px,2.3vw,18px);block-size:20px;margin-block:2px 3px;
+    border:1px solid var(--band);border-radius:40% 40% 34% 34%;
+    background:radial-gradient(ellipse at 44% 37%,var(--lit) 0 22%,transparent 71%),
+      linear-gradient(90deg,var(--paper),var(--lit) 55%,var(--paper));
+    box-shadow:inset 0 0 0 1px #fff3,0 2px 2px #56301138}
+  .paper-lantern::before,.paper-lantern::after{content:'';position:absolute;left:25%;width:50%;
+    background:var(--band);border-radius:1px;height:2px}
+  .paper-lantern::before{top:-2px}
+  .paper-lantern::after{bottom:-2px}
+  .paper-lantern svg{width:60%;height:64%;fill:currentColor;pointer-events:none}
+  @media(max-width:540px){.lantern-options button{padding-inline:5px}.lantern-run{gap:2px}}
+  .lantern-equation{display:block;text-align:center;font-size:clamp(21px,4vw,35px);font-weight:700;padding:12px}
+  .lantern-equation input{width:3em;margin-left:8px;text-align:center}
+  .lantern-supply{display:block;text-align:center;font-weight:700}
+ </style>
+</head>
+<body>
+ <canvas id="world" aria-label="도토리마을 입체 지도"></canvas>
+ <div id="dusk" aria-hidden="true"></div>
+ <header><div class="brand"><small>초록이의 노을 미술골목 · 6-2 비례식과 비례배분</small><b>토리의 노을빛 등불 다리</b></div>
+ <nav><button id="follow">내 위치</button><button id="menu">☰ 수첩</button></nav></header>
+ <div id="markers"><button id="stopPin" class="pin" hidden></button></div>
+ <aside id="task"><small id="eyebrow">초록이</small><h1 id="title">골목을 준비하고 있어요</h1><p id="hint"></p><div id="actions"></div></aside>
+ <div id="fieldPad" hidden aria-hidden="true"><span></span></div>
+ <div id="movement"><button id="stick" aria-label="자유 걷기: 누른 채 방향으로 밀어요"><span id="stickKnob" aria-hidden="true">✦</span></button><small>땅 톡 · 밀어서 걷기</small></div>
+ <footer><span id="saved" role="status">골목을 준비 중이에요</span><span><a href="index.html">다른 편 고르기</a> · 방향키 / WASD</span></footer>
+ <dialog id="dialog" aria-labelledby="panelTitle"><button id="close" aria-label="닫기">×</button><div id="dialogBody"></div></dialog>
+ <p id="live" class="sr" aria-live="polite"></p>
+ <script type="module">import {start} from './choroki.mjs';import episode from '../dotori-choroki-proportion/tori.mjs';start(episode);</script>
+</body></html>
+

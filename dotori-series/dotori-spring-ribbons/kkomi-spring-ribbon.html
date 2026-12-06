@@ -1008,7 +1008,8 @@
       }
     }
   </style>
-  <link rel="stylesheet" href="ribbon-workbench.css">
+  <link rel="stylesheet" href="ribbon-workbench.css?v=knot-once">
+  <link rel="stylesheet" href="ribbon-opening.css?v=after-first-20261207">
 </head>
 <body>
   <div id="app">
@@ -1056,12 +1057,12 @@
             <div class="ch-preview" aria-hidden="true">
               <span class="frac"><span class="num">4</span><span class="den">8</span></span>
               <span>→</span>
-              <span class="frac"><span class="num">1</span><span class="den">2</span></span>
+              <span class="frac"><span class="num">?</span><span class="den">?</span></span>
               <span style="margin:0 8px;color:var(--border-strong);">|</span>
               <span class="frac"><span class="num">1</span><span class="den">2</span></span>
               <span>,</span>
               <span class="frac"><span class="num">1</span><span class="den">3</span></span>
-              <span>→ 6등분</span>
+              <span>→ 통분</span>
             </div>
             <div class="ch-actions" id="actions-ch1">
               <button class="btn-primary" type="button" onclick="startChapter('ch1', false)">시작하기</button>
@@ -1316,6 +1317,7 @@
             tied: Boolean(detail.tied),
             completed: Boolean(detail.completed),
             completedChapters,
+            savedAt: detail.savedAt,
             timestamp
           }
         };
@@ -1426,11 +1428,14 @@
     /* =====================================================================
        6. HELPERS: FRACTION HTML & TOAST
        ===================================================================== */
-    function fracHTML(n, d) {
-      return `<span class="frac"><span class="num">${n}</span><span class="den">${d}</span></span>`;
+    function fracHTML(n, d, answer = false) {
+      const numerator = answer ? ' data-answer-value="ansN"' : '';
+      const denominator = answer ? ' data-answer-value="ansD"' : '';
+      return `<span class="frac"><span class="num"${numerator}>${n}</span><span class="den"${denominator}>${d}</span></span>`;
     }
-    function mixedHTML(w, n, d) {
-      return `<span class="mixed-frac"><span class="whole">${w}</span>${fracHTML(n, d)}</span>`;
+    function mixedHTML(w, n, d, answer = false) {
+      const whole = answer ? ' data-answer-value="ansW"' : '';
+      return `<span class="mixed-frac"><span class="whole"${whole}>${w}</span>${fracHTML(n, d, answer)}</span>`;
     }
 
     let toastTimer = null;
@@ -1494,6 +1499,7 @@
       renderLobby();
     }
 
+    const ORDER_REP_BOUQUET = { ch1: 'tulip', ch2: 'sakura' };
     let pendingBouquet = null;
 
     function startChapter(chId, resume) {
@@ -1515,7 +1521,7 @@
       });
 
       if (!ch.selectedBouquet) {
-        pendingBouquet = null;
+        pendingBouquet = ORDER_REP_BOUQUET[chId] || 'tulip';
         renderBouquetScreen(chId);
       } else if (ch.stageIndex >= CHAPTER_META[chId].totalStages) {
         renderTyingScreen();
@@ -1531,34 +1537,45 @@
     }
 
     function renderBouquetScreen(chId) {
-      document.getElementById('bouquetChapterPill').textContent = CHAPTER_META[chId].name;
+      const repId = ORDER_REP_BOUQUET[chId] || 'tulip';
+      document.getElementById('bouquetChapterPill').textContent = chId === 'ch1' ? '주문 1 · 눈금 맞추기' : '주문 2 · 리본 잇기';
+      const bouquetInstr = document.querySelector('#screen-bouquet .instruction-text');
+      if (bouquetInstr) {
+        bouquetInstr.textContent = chId === 'ch1'
+          ? '주문한 봄 튤립 꽃다발로 바로 시작하거나 바꿔요.'
+          : '주문한 분홍 벚꽃 꽃다발로 바로 시작하거나 바꿔요.';
+      }
       const grid = document.getElementById('bouquetGrid');
-      grid.innerHTML = Object.values(BOUQUETS).map(b => `
-        <button type="button" class="bouquet-card ${pendingBouquet === b.id ? 'selected' : ''}" aria-pressed="${pendingBouquet === b.id}"
-             data-bouquet="${b.id}" onclick="selectBouquet('${b.id}')">
-          <div class="bouquet-svg-wrap">${svgBouquet(b.id, 'none')}</div>
+      grid.innerHTML = Object.values(BOUQUETS).map(b => {
+        const isSel = pendingBouquet === b.id;
+        const isRep = b.id === repId;
+        const pickLabel = isSel
+          ? (isRep ? '✓ 주문 꽃다발 선택됨' : '✓ 이 꽃다발 선택됨')
+          : '눌러서 바꾸기';
+        return `
+        <button type="button" class="bouquet-card ${isSel ? 'selected' : 'cue-pick'}" aria-pressed="${isSel}"
+             data-bouquet="${b.id}" style="--card-rib:${b.ribbonColor};--card-rib-soft:${b.ribbonSoft}" onclick="selectBouquet('${b.id}')">
+          <div class="bouquet-svg-wrap">${svgBouquet(b.id, isSel ? 'wrapped' : 'none', 'pick-' + b.id)}</div>
           <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
             <div class="bouquet-name">${b.name}</div>
             <div class="ribbon-swatch">
-              <span class="swatch-dot" style="background:${b.ribbonColor};"></span>
+              <span class="ribbon-strip mini-strip" aria-hidden="true" style="--cloth:${b.ribbonColor};--cloth-light:${b.ribbonSoft}"></span>
               <span>${b.ribbonName}</span>
             </div>
+            <span class="bouquet-pick-state">${pickLabel}</span>
           </div>
-        </button>
-      `).join('');
-      document.getElementById('btnConfirmBouquet').disabled = !pendingBouquet;
+        </button>`;
+      }).join('');
+      const confirmBtn = document.getElementById('btnConfirmBouquet');
+      confirmBtn.disabled = !pendingBouquet;
+      confirmBtn.classList.toggle('ready-pulse', Boolean(pendingBouquet));
       showScreen('screen-bouquet');
     }
 
     function selectBouquet(id) {
       SoundFX.tap();
       pendingBouquet = id;
-      document.querySelectorAll('.bouquet-card').forEach((button) => {
-        const selected = button.dataset.bouquet === id;
-        button.classList.toggle('selected', selected);
-        button.setAttribute('aria-pressed', selected);
-      });
-      document.getElementById('btnConfirmBouquet').disabled = false;
+      renderBouquetScreen(state.activeChapter);
     }
 
     function confirmBouquet() {
@@ -1581,17 +1598,50 @@
       return BOUQUETS[ch.selectedBouquet] || BOUQUETS.tulip;
     }
 
-    function renderTicks(denom, targetFracNum, targetFracDen) {
+    function renderTicks(denom, targetFracNum, targetFracDen, showMisaligned = false) {
       let html = '';
       const targetPos = targetFracNum / targetFracDen;
       for (let i = 1; i < denom; i++) {
         const pos = i / denom;
         const pct = (pos * 100).toFixed(4);
         const isAligned = Math.abs(pos - targetPos) < 0.0001;
-        const cls = isAligned ? 'aligned' : '';
+        const cls = isAligned ? 'aligned' : (showMisaligned ? 'misaligned' : '');
         html += `<div class="tick-line ${cls}" style="left:${pct}%;"></div>`;
       }
       return html;
+    }
+
+    function renderSegmentNums(denom, origN, origD) {
+      const targetPos = origN / origD;
+      let html = '<div class="segment-nums" aria-hidden="true">';
+      for (let i = 0; i < denom; i++) {
+        const mid = (i + 0.5) / denom;
+        const onEdge = Math.abs(mid - targetPos) < 0.025;
+        const filled = mid < targetPos || onEdge;
+        const shift = onEdge ? 'padding-right:24px;' : '';
+        html += `<span class="seg-num ${filled ? 'in-fill' : ''}" style="width:${(100 / denom).toFixed(4)}%;${shift}">${i + 1}</span>`;
+      }
+      html += '</div>';
+      return html;
+    }
+
+    function bouquetContextChip(rib) {
+      return `<span class="chosen-bouquet-pill"><span class="swatch-dot" style="background:${rib.ribbonColor};"></span><span>${rib.name}</span></span>`;
+    }
+
+    function workbenchBouquetBanner(rib, formulaInner) {
+      return `
+        <div class="workbench-bouquet-banner" style="--cloth:${rib.ribbonColor};--cloth-light:${rib.ribbonSoft};--cloth-dark:${rib.ribbonDark}">
+          <div class="wb-bouquet-art" aria-hidden="true">${svgBouquet(rib.id, 'wrapped', 'wb-banner-' + rib.id)}</div>
+          <div class="wb-bouquet-copy">
+            <div class="wb-bouquet-kicker">
+              <img src="../dokdo-post-game/assets/resident-5.png" alt="">
+              <span>꼬미의 주문 · ${rib.name}</span>
+              <span class="wb-cloth-chip"><span class="ribbon-strip mini-strip" aria-hidden="true" style="--cloth:${rib.ribbonColor};--cloth-light:${rib.ribbonSoft}"></span>${rib.ribbonName}</span>
+            </div>
+            <div class="wb-formula-line">${formulaInner}</div>
+          </div>
+        </div>`;
     }
 
     function isDivAligned(denom, fracNum, fracDen) {
@@ -1666,56 +1716,105 @@
       const isTargetDiv = bs.div === targetD;
 
       if (ch.subStep === 0) {
-        document.getElementById('workInstruction').textContent = '끝선에 맞는 가장 적은 눈금을 골라요';
-        let fbCls = 'neutral', fbMsg = '아래 눈금 버튼을 눌러 보세요.';
-        if (!aligned) {
-          fbCls = 'err'; fbMsg = '끝선이 안 맞아요. 다른 눈금을 눌러 보세요.';
-        } else if (!isTargetDiv) {
-          fbCls = 'warn'; fbMsg = `끝선이 맞아요(${eqN}/${bs.div}). 눈금을 더 줄일 수 있어요.`;
-        } else {
-          fbCls = 'ok'; fbMsg = `딱 맞아요! 가장 간단한 눈금(${targetD}등분)을 찾았어요.`;
+        const firstOrder = ch.stageIndex === 0;
+        const restoredChoice = firstOrder && bs.touched === undefined && divOptions.includes(bs.div) && bs.div !== origD;
+        const untouched = !bs.touched && !restoredChoice;
+        document.getElementById('workInstruction').textContent = firstOrder
+          ? (untouched ? '리본 끝을 눌러 펼쳐요' : '끝선에 맞는 가장 적은 눈금을 골라요')
+          : '눈금 버튼을 눌러 천 리본을 끝선에 맞춰요';
+        let fbCls = 'neutral', fbMsg = firstOrder ? '' : '아래 눈금 자 버튼을 눌러 천 리본을 펼치고 끝선에 맞춰 보세요.';
+        if (!untouched && !aligned) {
+          fbCls = 'err'; fbMsg = `${bs.div}등분 눈금은 리본 끝선과 어긋났어요. 다른 눈금 버튼을 눌러 보세요.`;
+        } else if (!untouched && isTargetDiv) {
+          fbCls = 'ok'; fbMsg = `딱 맞아요! 천 리본 끝선에 맞는 가장 적은 눈금(${targetD}등분)을 찾았어요.`;
+        } else if (!untouched) {
+          fbCls = 'warn'; fbMsg = firstOrder ? '리본 길이는 그대로예요. 더 적은 눈금으로 맞춰요.' : `${bs.div}등분 눈금이 끝선에 맞아요! 눈금 수를 더 적게 줄여 볼까요?`;
         }
 
+        const edgePct = (origN / origD) * 100;
+        const edgeTagCls = untouched ? '' : (isTargetDiv ? 'ok' : (!aligned ? 'err' : 'warn'));
+        const edgeTagText = untouched
+          ? (firstOrder ? '▼ 여기까지 펼쳐요' : '▼ 놓을 끝선')
+          : (isTargetDiv ? `▼ ${bs.div}등분 끝선 딱 맞음!` : (!aligned ? `▼ ${bs.div}등분 끝선 어긋남!` : '▼ 끝선 맞음 · 더 줄이기'));
+        const statePillText = untouched
+          ? '말아 둔 천 리본'
+          : `선택: ${bs.div}등분 · ${isTargetDiv ? '가장 간단한 눈금!' : (aligned ? '끝선 맞음' : '끝선 어긋남')}`;
+        const guideHintText = untouched
+          ? '끝선에 리본을 펼쳐요'
+          : (isTargetDiv ? '' : '눈금만 바뀌어요. 리본 끝은 그대로예요.');
+
+        const trackInner = untouched && firstOrder
+          ? `
+            <div class="ribbon-drop-slot first-ribbon-preview" style="width:${edgePct}%" aria-hidden="true"></div>
+            <span class="ribbon-roll-start" aria-hidden="true"></span>
+            <div class="ribbon-edge-marker" style="left:${edgePct}%;"></div>
+            <div class="ribbon-ticks guide-ticks">${renderTicks(origD, origN, origD, false)}</div>
+            <button type="button" class="ribbon-start-pin" style="left:${edgePct}%;top:50%;" aria-label="리본 끝선 눌러 펼치기" onclick="setCh1ReduceDiv(${origD})"></button>
+          `
+          : untouched
+          ? `
+            <div class="ribbon-drop-slot" style="width:${edgePct}%;--cloth:${rib.ribbonColor};--cloth-light:${rib.ribbonSoft};--cloth-dark:${rib.ribbonDark}" onclick="setCh1ReduceDiv(${origD})">
+              <span class="slot-cue-text">천 리본 펼칠 곳 (${origD}칸 중 ${origN}칸)</span>
+            </div>
+            <div class="cloth-spool-roll" style="--cloth:${rib.ribbonColor};--cloth-light:${rib.ribbonSoft};--cloth-dark:${rib.ribbonDark}" onclick="setCh1ReduceDiv(${origD})" aria-hidden="true">
+              <span class="spool-core"></span>
+              <span class="spool-tail">천 리본</span>
+            </div>
+            <div class="ribbon-edge-marker" style="left:${edgePct}%;"></div>
+            <div class="ribbon-ticks guide-ticks">${renderTicks(origD, origN, origD, false)}</div>
+          `
+          : `
+            <div class="cloth-spool-pin" style="background:${rib.ribbonDark};border-color:${rib.ribbonSoft};" aria-hidden="true"></div>
+            <div class="ribbon-fill cloth-unfurled" style="width:${edgePct}%;background:${rib.ribbonColor};--cloth:${rib.ribbonColor};--cloth-light:${rib.ribbonSoft};--cloth-dark:${rib.ribbonDark}"></div>
+            <div class="ribbon-edge-marker" style="left:${edgePct}%;"></div>
+            <div class="ribbon-ticks">${renderTicks(bs.div, origN, origD, !aligned)}</div>
+            ${renderSegmentNums(bs.div, origN, origD)}
+          `;
+
         body.innerHTML = `
-          <div class="order-formula">
-            <span>리본 길이</span> ${fracHTML(origN, origD)} <span>의 눈금 바꾸기</span>
-          </div>
-          <div class="feedback-bar ${fbCls}">${fbMsg}</div>
-          <div class="band-box ${isTargetDiv ? 'locked' : (!aligned ? 'needs-fix' : '')}">
+          ${workbenchBouquetBanner(rib, firstOrder ? `<span>필요한 리본 길이</span> ${fracHTML(origN, origD)}` : `<span>천 리본 길이</span> ${fracHTML(origN, origD)} <span>에 맞는 가장 적은 눈금 고르기</span>`)}
+          ${fbMsg ? `<div class="feedback-bar ${fbCls}">${fbMsg}</div>` : ''}
+          <div class="band-box ${!untouched && isTargetDiv ? 'locked' : (!untouched && !aligned ? 'needs-fix' : 'untried')}" style="--cloth:${rib.ribbonColor};--cloth-light:${rib.ribbonSoft};--cloth-dark:${rib.ribbonDark}">
             <div class="band-header">
               <div class="band-label">
-                <span>리본 띠</span>
-                <span class="band-state-pill">${bs.div}등분 ${aligned ? `(${eqN}/${bs.div})` : '(안 맞음)'}</span>
+                <span>천 리본 눈금판</span>
+                <span class="band-state-pill ${!untouched ? 'pill-emphasized' : ''}">${statePillText}</span>
               </div>
+              ${guideHintText && !(firstOrder && untouched) ? `<span class="touch-guide-hint">${guideHintText}</span>` : ''}
             </div>
-            <div class="ribbon-ruler">
-              <div class="ribbon-track">
-                <div class="ribbon-fill" style="width:${(origN / origD) * 100}%;background:${rib.ribbonColor};"></div>
-                <div class="ribbon-edge-marker" style="left:${(origN / origD) * 100}%;"></div>
-                <div class="ribbon-ticks">${renderTicks(bs.div, origN, origD)}</div>
+            <div class="ribbon-ruler with-edge-tag">
+              <div class="edge-pointer ${edgeTagCls}" style="left:${edgePct}%;">${edgeTagText}</div>
+              <div class="ribbon-track first-cut-track ${firstOrder ? 'first-measure-track' : ''}">
+                ${trackInner}
               </div>
-              <div class="ruler-ends"><span>0</span><span>1</span></div>
+              <div class="ruler-ends"><span>0${firstOrder ? '' : ' (천 리본 시작)'}</span><span>1 (${firstOrder ? '자 전체' : '리본 전체'})</span></div>
             </div>
-            <div class="div-btn-row">
-              ${divOptions.map(d => `<button class="div-btn ${bs.div === d ? 'active' : ''}" type="button" onclick="setCh1ReduceDiv(${d})">${d}등분</button>`).join('')}
+            <div class="div-btn-row" ${untouched && firstOrder ? 'hidden' : ''}>
+              ${divOptions.map(d => {
+                const isSelected = !untouched && bs.div === d;
+                const selTone = isSelected ? (isTargetDiv ? 'picked-ok' : (!aligned ? 'picked-err' : 'picked-warn')) : '';
+                return `<button class="div-btn ruler-option ${isSelected ? 'active ' + selTone : (untouched && !firstOrder ? 'cue-choice' : '')}" style="--division:${100/d}%" type="button" onclick="setCh1ReduceDiv(${d})">${d}등분</button>`;
+              }).join('')}
             </div>
           </div>
         `;
-        footer.innerHTML = `<button class="btn-primary" type="button" ${isTargetDiv ? '' : 'disabled'} onclick="nextCh1ReduceSub()">다음 →</button>`;
+        footer.innerHTML = !untouched && isTargetDiv ? '<button class="btn-primary ready-pulse" type="button" onclick="nextCh1ReduceSub()">분수 쓰기</button>' : '';
       } else {
         document.getElementById('workInstruction').textContent = '리본 길이를 분수로 써요';
         const fbCls = bs.errMsg ? 'err' : 'neutral';
         const fbMsg = bs.errMsg || '분자와 분모를 맞추고 확인을 누르세요.';
         body.innerHTML = `
           <div class="order-formula">
-            ${fracHTML(origN, origD)} <span>=</span> ${fracHTML(bs.ansN || '?', bs.ansD || '?')}
+            ${bouquetContextChip(rib)}
+            ${fracHTML(origN, origD)} <span>=</span> ${fracHTML(bs.ansN || '?', bs.ansD || '?', true)}
           </div>
-          <div class="feedback-bar ${fbCls}">${fbMsg}</div>
+          <div data-neutral-feedback="분자와 분모를 맞추고 확인을 누르세요." class="feedback-bar ${fbCls}">${fbMsg}</div>
           <div class="band-box locked">
             <div class="ribbon-ruler" style="padding-bottom:6px;">
               <div class="ribbon-track">
-                <div class="ribbon-fill" style="width:${(origN / origD) * 100}%;background:${rib.ribbonColor};"></div>
+                <div class="ribbon-fill cloth-unfurled" style="width:${(origN / origD) * 100}%;background:${rib.ribbonColor};"></div>
                 <div class="ribbon-ticks">${renderTicks(targetD, origN, origD)}</div>
+                ${renderSegmentNums(targetD, origN, origD)}
               </div>
               <div class="ruler-ends"><span>0</span><span>1</span></div>
             </div>
@@ -1725,14 +1824,14 @@
               <div class="stepper-row">
                 <span class="stepper-part-label">분자</span>
                 <button class="step-btn btn-soft" type="button" onclick="stepVal('ansN', -1, 1, 9)">−</button>
-                <div class="step-val">${bs.ansN || '?'}</div>
+                <div class="step-val" data-answer-value="ansN">${bs.ansN || '?'}</div>
                 <button class="step-btn btn-soft" type="button" onclick="stepVal('ansN', 1, 1, 9)">+</button>
               </div>
               <div class="frac-bar-line"></div>
               <div class="stepper-row">
                 <span class="stepper-part-label">분모</span>
                 <button class="step-btn btn-soft" type="button" onclick="stepVal('ansD', -1, 1, 12)">−</button>
-                <div class="step-val">${bs.ansD || '?'}</div>
+                <div class="step-val" data-answer-value="ansD">${bs.ansD || '?'}</div>
                 <button class="step-btn btn-soft" type="button" onclick="stepVal('ansD', 1, 1, 12)">+</button>
               </div>
             </div>
@@ -1745,6 +1844,7 @@
     function setCh1ReduceDiv(d) {
       SoundFX.tap();
       state.chapters.ch1.bandStates.div = d;
+      state.chapters.ch1.bandStates.touched = true;
       saveState();
       renderWorkbench();
     }
@@ -1764,7 +1864,15 @@
       bs[key] = cur;
       bs.errMsg = '';
       saveState();
-      renderWorkbench();
+      const body = document.getElementById('workbenchBody');
+      for (const value of body.querySelectorAll(`[data-answer-value="${key}"]`)) {
+        value.textContent = cur;
+      }
+      const feedback = body.querySelector('[data-neutral-feedback].err');
+      if (feedback) {
+        feedback.classList.replace('err', 'neutral');
+        feedback.textContent = feedback.dataset.neutralFeedback;
+      }
     }
     function checkCh1ReduceAns(targetN, targetD) {
       const bs = state.chapters.ch1.bandStates;
@@ -1852,7 +1960,7 @@
             <span style="margin:0 10px;">,</span>
             ${fracHTML(1, 3)} <span>=</span> ${fracHTML(bs.ansB || '?', 6)}
           </div>
-          <div class="feedback-bar ${fbCls}">${fbMsg}</div>
+          <div data-neutral-feedback="위 띠와 아래 띠의 색칠된 칸 수를 세어 분자를 맞추세요." class="feedback-bar ${fbCls}">${fbMsg}</div>
           <div class="band-box locked visual-ref">
             <div class="ref-band-row">
               <span class="ref-band-tag">위 띠 (${fracHTML(1, 2)})</span>
@@ -1875,7 +1983,7 @@
               <div class="frac-stepper">
                 <div class="stepper-row">
                   <button class="step-btn btn-soft" type="button" onclick="stepVal('ansA', -1, 1, 6)">−</button>
-                  <div class="step-val">${bs.ansA || '?'}</div>
+                  <div class="step-val" data-answer-value="ansA">${bs.ansA || '?'}</div>
                   <button class="step-btn btn-soft" type="button" onclick="stepVal('ansA', 1, 1, 6)">+</button>
                 </div>
                 <div class="frac-bar-line"></div>
@@ -1887,7 +1995,7 @@
               <div class="frac-stepper">
                 <div class="stepper-row">
                   <button class="step-btn btn-soft" type="button" onclick="stepVal('ansB', -1, 1, 6)">−</button>
-                  <div class="step-val">${bs.ansB || '?'}</div>
+                  <div class="step-val" data-answer-value="ansB">${bs.ansB || '?'}</div>
                   <button class="step-btn btn-soft" type="button" onclick="stepVal('ansB', 1, 1, 6)">+</button>
                 </div>
                 <div class="frac-bar-line"></div>
@@ -2429,14 +2537,14 @@
       const footer = document.getElementById('workFooterRight');
 
       const preview = isMixed
-        ? mixedHTML(bs.ansW || '?', bs.ansN || '?', bs.ansD || '?')
-        : fracHTML(bs.ansN || '?', bs.ansD || '?');
+        ? mixedHTML(bs.ansW || '?', bs.ansN || '?', bs.ansD || '?', true)
+        : fracHTML(bs.ansN || '?', bs.ansD || '?', true);
 
       body.innerHTML = `
         <div class="order-formula">
           ${formulaHtml} <span class="op-sign">=</span> ${preview}
         </div>
-        <div class="feedback-bar ${bs.errMsg ? 'err' : 'neutral'}">
+        <div data-neutral-feedback="완성한 리본 눈금을 보며 숫자를 맞추고 확인을 누르세요." class="feedback-bar ${bs.errMsg ? 'err' : 'neutral'}">
           ${bs.errMsg || '완성한 리본 눈금을 보며 숫자를 맞추고 확인을 누르세요.'}
         </div>
         ${renderCh2RefModel()}
@@ -2445,7 +2553,7 @@
             <div class="stepper-group">
               <span style="font-weight:900;">자연수</span>
               <button class="step-btn btn-soft" type="button" onclick="stepVal('ansW', -1, 1, 5)">−</button>
-              <div class="step-val">${bs.ansW || '?'}</div>
+              <div class="step-val" data-answer-value="ansW">${bs.ansW || '?'}</div>
               <button class="step-btn btn-soft" type="button" onclick="stepVal('ansW', 1, 1, 5)">+</button>
             </div>
           ` : ''}
@@ -2453,14 +2561,14 @@
             <div class="stepper-row">
               <span class="stepper-part-label">분자</span>
               <button class="step-btn btn-soft" type="button" onclick="stepVal('ansN', -1, 1, 12)">−</button>
-              <div class="step-val">${bs.ansN || '?'}</div>
+              <div class="step-val" data-answer-value="ansN">${bs.ansN || '?'}</div>
               <button class="step-btn btn-soft" type="button" onclick="stepVal('ansN', 1, 1, 12)">+</button>
             </div>
             <div class="frac-bar-line"></div>
             <div class="stepper-row">
               <span class="stepper-part-label">분모</span>
               <button class="step-btn btn-soft" type="button" onclick="stepVal('ansD', -1, 1, 12)">−</button>
-              <div class="step-val">${bs.ansD || '?'}</div>
+              <div class="step-val" data-answer-value="ansD">${bs.ansD || '?'}</div>
               <button class="step-btn btn-soft" type="button" onclick="stepVal('ansD', 1, 1, 12)">+</button>
             </div>
           </div>
@@ -2530,7 +2638,7 @@
     /* =====================================================================
        10. REAL BOUQUET RIBBON-TYING FINALE & VILLAGE RETURN
        ===================================================================== */
-    function renderTyingScreen() {
+    function renderTyingScreen(animateKnot = false) {
       const chId = state.activeChapter;
       const ch = state.chapters[chId];
       const rib = getActiveRibbon();
@@ -2539,6 +2647,7 @@
       const ribState = tieStep === 0 ? 'none' : (tieStep === 1 ? 'wrapped' : 'tied');
       const target = document.getElementById('tieDropTarget');
       target.dataset.ribbonState = ribState;
+      target.toggleAttribute('data-animate-knot', animateKnot === true);
       document.getElementById('tieStagePill').textContent = ['꽃다발 완성 1/2', '꽃다발 완성 2/2', '배송 준비 끝'][tieStep];
       document.getElementById('tieBouquetSvg').innerHTML = svgBouquet(rib.id, ribState, 'tie');
       document.getElementById('tieBadgeLabel').innerHTML = `
@@ -2604,7 +2713,7 @@
       };
       window.KkomiRibbonBridge.emit('spring-ribbon:ribbon-tied', payload);
       window.KkomiRibbonBridge.emit('spring-ribbon:quest-completed', payload);
-      renderTyingScreen();
+      renderTyingScreen(true);
       spawnPetals();
     }
 
@@ -2629,7 +2738,8 @@
         subStep: ch.tied ? 2 : ch.subStep,
         bouquet: ch.selectedBouquet,
         tied: ch.tied,
-        completed: ch.completed
+        completed: ch.completed,
+        savedAt: state.lastUpdated
       };
       // Guarantee tied/completed snapshot is flushed before exit-workbench
       if (ch.tied) {

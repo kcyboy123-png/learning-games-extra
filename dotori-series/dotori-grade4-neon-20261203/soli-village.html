@@ -1,16 +1,35 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<base href="../dokdo-post-game/"><link rel="stylesheet" href="post.css"><title>솔이의 사각 표지판</title></head>
+<base href="../dokdo-post-game/"><link rel="stylesheet" href="post.css"><title>솔이의 사각 표지판</title><style>
+
+#blankSign:not([hidden]){float:right;position:relative;display:grid;place-items:center;width:76px;height:52px;margin:3px 3px 10px 8px;transform:rotate(-6deg);background:repeating-linear-gradient(2deg,#97654322 0 1px,transparent 1px 7px),linear-gradient(160deg,#f4d190,#d09c60);color:#4e432a;border:2px solid #956f48;box-shadow:0 3px 0 #9c784e;border-radius:5px;font-size:14px;font-weight:bold}
+#blankSign span:before{content:"";display:block;width:32px;height:8px;margin:0 auto 3px;background:#5c745a;clip-path:polygon(0 33%,69% 33%,69% 0,100% 50%,69% 100%,69% 67%,0 67%)}
+
+.sign-sample{display:none}
+#blankSign:not([hidden]){width:92px;height:69px;box-shadow:none;background:none;border:0;transform:rotate(-4deg)}
+#blankSign .sign-sample{display:block;width:100%;height:100%;filter:drop-shadow(1px 3px 2px #65503142)}
+</style>
+</head>
 <body><canvas id="world" aria-label="독도 솔이의 사각 표지판"></canvas>
 <header><div class="brand"><b>솔이의 사각 표지판</b></div><nav><button id="back">작업대로</button></nav></header>
 <div id="fieldPad" hidden><span></span></div><div id="movement"><button id="stick" aria-label="자유 걷기"><span id="stickKnob">✦</span></button></div>
-<aside id="task"><h1 id="title" aria-live="polite">솔이를 만나요</h1><div id="actions"><button id="hand" disabled>준비 중</button><button id="inspectArtwork" hidden>표지판 크게 보기</button></div></aside>
+<aside id="task"><div id="blankSign" aria-hidden="true" hidden><svg class="sign-sample" viewBox="0 0 110 82"><path d="M52 33v44h9V30" fill="#906340"/><path d="M18 15h66l17 19-17 19H18q-5 0-5-5V20q0-5 5-5" fill="#a16e42"/><path d="M17 10h67l16 20-16 18H17q-5 0-5-5V16q0-6 5-6" fill="#f0ce92" stroke="#a67746" stroke-width="2"/><path d="M16 39q15-4 25 0t29 0m-29-23q15 3 26-1" fill="none" stroke="#b9864f" opacity=".68"/><circle cx="21" cy="20" r="2.3" fill="#866440"/><path fill="#54745c" d="m43 33 6-11 6 11zm13 0 5-9 7 9z"/><path d="M75 30h10m-4-4 4 4-4 4" fill="none" stroke="#48664f" stroke-width="2.8" stroke-linejoin="round"/></svg></div><h1 id="title" aria-live="polite">솔이를 만나요</h1><div id="actions"><button id="hand" disabled>준비 중</button><button id="inspectArtwork" hidden>표지판 크게 보기</button></div></aside>
 <style>
 #inspectArtwork[hidden]{display:none}
 #signPreview{width:min(82vw,680px);max-height:85dvh;text-align:center;border:2px solid #aa9573;border-radius:18px;background:#fff8e8;color:#374f43}
 #signPreview::backdrop{background:#263c34a6}
 #signPreview img{display:block;width:100%;height:min(45dvh,320px);object-fit:contain}
 #signPreview button{min-height:48px}
+#soliRequest{box-sizing:border-box;position:fixed;inset:0;width:min(90vw,870px);max-height:92dvh;margin:auto;padding:0;overflow:auto;background:#fff6e2;color:#35483c;border:4px solid #faedce;border-radius:22px;box-shadow:0 16px 60px #192f3970}
+#soliRequest::backdrop{background:#223c40ac}
+.sign-request-view{position:relative;background:#c9bc91}
+.sign-request-view img{display:block;width:100%;height:min(55dvh,500px);object-fit:cover;object-position:center 54%}
+#requestClose{position:absolute;right:10px;top:10px;width:46px;height:46px;padding:0;border-radius:50%;font-size:22px;background:#fff9eadf}
+.sign-request-details{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:clamp(14px,2.5vw,25px)}
+.sign-request-details h2{font-size:clamp(17px,2.4vw,24px);line-height:1.42;margin:0;word-break:keep-all}
+#startSign{flex:none;min-height:48px;padding:8px 20px;border:1px solid #416a54;border-radius:14px;color:white;background:#416a54;font-weight:750}
+@media(orientation:portrait){.sign-request-view img{height:auto;aspect-ratio:3/2}.sign-request-details{display:grid}#startSign{justify-self:end}}
 </style>
+<dialog id="soliRequest" aria-labelledby="requestLine"><div class="sign-request-view"><img id="requestArt" alt="솔이가 나무판을 내밀어요. 뒤로 서도 쉼터에 가는 길이 보여요."><button type="button" id="requestClose" aria-label="부탁 닫기">×</button></div><div class="sign-request-details"><h2 id="requestLine">“길을 잃지 않게 쉼터 표지판을 만들어 줄래?”</h2><button id="startSign" type="button">표지판 만들기</button></div></dialog>
 <dialog id="signPreview" aria-label="내가 만든 표지판"><img alt="내가 만든 서도 쉼터 표지판"><form method="dialog"><button autofocus>산책으로</button></form></dialog>
 <dialog id="dialog"></dialog><script type="module" src="../dotori-grade4-neon-20261203/soli-village.mjs"></script></body></html>

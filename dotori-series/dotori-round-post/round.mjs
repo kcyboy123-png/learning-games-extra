@@ -1,7 +1,7 @@
-import {createScene} from './scene.mjs';
+import {createScene} from './scene.mjs?v=evening-path-20261207';
 import {placePin} from './pin-layout.mjs';
-import {JOBS,NOTES,GIFT_ART,USE_ART,USE_ART_SVG,make,button} from './lessons.mjs';
-import {dockLights} from './dock-lights.mjs';
+import {JOBS,NOTES,GIFT_ART,USE_ART,USE_ART_SVG,make,button,villageLamp} from './lessons.mjs?v=craft-materials-20261207';
+import {dockLights} from './dock-lights.mjs?v=evening-path-20261207';
 
 const $=id=>document.getElementById(id);
 const dialog=$('dialog'),panel=$('dialogBody'),pin=$('stopPin');
@@ -21,7 +21,10 @@ export function restore(raw){
   if(Number.isInteger(s.leg)&&s.leg>=0&&s.leg<LEGS.length&&Number.isInteger(s.step)&&s.step>=0&&Array.isArray(s.ribbons)){
    const leg=LEGS[s.leg],steps=leg.kind==='work'?JOBS[leg.job].steps.length:1;
    const at=typeof s.at==='string'&&(s.at==='start'||Object.hasOwn(PLACES,s.at))&&islandOf(s.at)===islandOf(leg.stop)?s.at:islandOf(leg.stop)==='mist'?'A':'start';
-   return {leg:s.leg,step:Math.min(s.step,steps-1),at,ribbons:s.ribbons.slice(0,3).map(r=>['leaf','sea','rose'].includes(r)?r:'leaf')};
+   const restored={leg:s.leg,step:Math.min(s.step,steps-1),at,ribbons:s.ribbons.slice(0,3).map(r=>['leaf','sea','rose'].includes(r)?r:'leaf')};
+   if(Array.isArray(s.baseOrder)&&['top,bottom','bottom,top'].includes(s.baseOrder.join(',')))restored.baseOrder=s.baseOrder;
+   if(leg.kind==='work'&&leg.job===0&&restored.step===0&&['top','bottom'].includes(s.baseDraft))restored.baseDraft=s.baseDraft;
+   return restored;
   }
  }catch{}
  return fresh();
@@ -39,7 +42,14 @@ const sealedJobs=()=>LEGS.slice(0,state.leg).filter(l=>l.kind==='work').map(l=>l
 const deliveredJobs=()=>LEGS.slice(0,state.leg).filter(l=>l.kind==='deliver').map(l=>l.job);
 const carrying=()=>sealedJobs().filter(j=>!deliveredJobs().includes(j));
 
-const scene=createScene($('world'),renderWorld);
+// A walk to the workbench that a panel started (after taking a request) opens the workbench on arrival, so the first hands-on step follows without another tap.
+let openOnArrive=null;
+const scene=createScene($('world'),here=>{renderWorld();if(here&&here===openOnArrive&&!dialog.open){openOnArrive=null;go();}});
+const firstLamp=villageLamp(),mailbox=scene.point('r0');
+firstLamp.position.set(mailbox.x+.94,mailbox.y,mailbox.z-.59);
+scene.world.scene.add(firstLamp);
+const lampCentre=firstLamp.position.clone();lampCentre.y+=.93;
+const lampBase=firstLamp.position.clone();
 // The engine picks its zoom from the screen shape only when an island is set up, so a rotation kept the old shape's zoom
 // (portrait → landscape pushed the glass lamp under the joystick). Re-pick it the way a fresh load would (same values as scene.mjs follow()).
 addEventListener('resize',()=>{scene.world.targetZoom=innerWidth/innerHeight<.8?3.105:2.565;});
@@ -62,6 +72,7 @@ function syncParcel(){
 }
 function worldText(){
  const l=leg(),where=PLACES[l.stop];
+ if(l.kind==='ask'&&l.job===0)return ['모모의 부탁','달무늬 종이등','우편함 옆 모모에게 가요.','부탁 듣기'];
  if(l.kind==='ask')return [job().name+'의 부탁',job().name+'에게 가요',where+'에서 기다리고 있어요.','부탁 듣기'];
  if(l.kind==='work')return [job().solid+' 포장',job().gift+'을 포장해요','우체국 작업대에서 '+job().solid+'을 살펴봐요.',state.step?'포장 이어하기':'작업대 열기'];
  if(l.kind==='sail')return l.to==='mist'?['배송 출발','소포를 싣고 독도로','선착장에서 배를 타요.','배 타기']:['귀환','마을로 돌아가요','도착 부두에서 배를 타요.','배 타기'];
@@ -70,6 +81,17 @@ function worldText(){
 }
 function renderWorld(){
  if(sailTimer)return;
+ const task=$('task');
+ firstLamp.visible=state.leg===0&&scene.island==='main';
+ let preview=task.querySelector('.first-gift');
+ if(leg().kind==='ask'&&leg().job===0){
+  if(!preview){
+   preview=make('span','first-gift');
+   preview.setAttribute('aria-hidden','true');
+   preview.innerHTML=GIFT_ART[0];
+   task.prepend(preview);
+  }
+ }else preview?.remove();
  lights.show(scene.island==='mist'&&allDelivered());lights.light(lit);
  const l=leg(),stop=visiting?'A':l.stop,near=scene.near(stop);
  if(lighting()&&(near||visiting)){
@@ -109,15 +131,24 @@ function story(portrait,text,art){
 }
 function renderAsk(){
  const j=job();heading(PLACES[leg().stop],j.name+'의 부탁');
- const risk=make('div','risk'),art=make('span','gift-art big');art.innerHTML=GIFT_ART[leg().job];risk.append(art,make('b','',j.gift),make('span','',j.risk));panel.append(risk);
+ if(leg().job===0){
+  const scene=make('img','lamp-letter');
+  scene.src='assets/momo-lantern-letter.webp';
+  scene.alt='모모가 달과 섬 무늬가 있는 원기둥 종이등을 두 손으로 건네요.';
+  panel.append(scene,make('p','lamp-ask-line','“독도 친구의 벤치를 밝힐 등이야. 구겨지지 않게 감싸 줄래?”'));
+ }else{
+ const risk=make('div','risk gift-preview'),art=make('span','request-setting');
+ art.innerHTML=USE_ART[leg().job];art.firstChild.addEventListener('error',()=>{art.innerHTML=GIFT_ART[leg().job];});
+ risk.append(art,make('b','',j.gift));panel.append(risk);
  story('assets/resident-'+leg().job+'.png','“'+j.request+'”','');
+ }
  panel.append(button('부탁 받고 우체국으로',()=>{next();leave('P');},true));
 }
 function renderStep(){
- const j=job(),s=j.steps[state.step],last=state.step===j.steps.length-1;
+ const j=job(),stepIndex=state.step,s=j.steps[stepIndex],last=stepIndex===j.steps.length-1,firstBases=leg().job===0&&stepIndex===0;
  heading('우체국 작업대 · '+j.solid+' '+(state.step+1)+'/'+j.steps.length,s.title);
- const stage=make('div','stage'),controls=make('div','controls'),message=make('p','message'),nextButton=button(last?'소포 봉하고 저장':'저장하고 다음',()=>{  // progress is saved only when this is pressed, so the label says so
-  if(!last){state.step++;save();renderStep();return;}
+ const stage=make('div','stage craft-desk'),controls=make('div','controls'),message=make('p','message'),nextButton=button(last?'소포 봉하고 저장':firstBases?'두 밑면 겹쳐 보기 ↓':'저장하고 다음',()=>{
+  if(!last){state.step=stepIndex+1;save();renderStep();return;}
   next();chime();heading('꽃 편지 우체국','소포가 준비됐어요');
   story('assets/resident-'+LEGS[state.leg-1].job+'.png',j.sealed,GIFT_ART[LEGS[state.leg-1].job]);
   const l=leg();panel.append(button(l.kind==='sail'?'선착장으로 가기':JOBS[l.job].name+'의 부탁도 들으러 가기',()=>{leave(l.stop);},true));
@@ -128,8 +159,15 @@ function renderStep(){
  if(state.step===0){const tag=make('div','gift-tag'),art=make('span','gift-art');art.innerHTML=GIFT_ART[leg().job];tag.append(art,make('b','',j.name+'의 '+j.gift.split(' ').at(-1)));panel.append(tag);}
  panel.append(progress,stage,controls,message,nextButton);
  s.run({stage,controls,
+  baseDraft:firstBases?state.baseDraft:undefined,
+  saveBaseDraft(part){if(firstBases){state.baseDraft=part;save();}},
   say(text){if(finished)return;message.textContent=text;},
-  done(text,extra){finished=true;message.textContent='✓ '+text;message.classList.add('good');if(extra?.ribbon)state.ribbons[leg().job]=extra.ribbon;if(nextButton.disabled)chime();nextButton.disabled=false;nextButton.scrollIntoView({block:'nearest'});$('live').textContent=text;}});
+  done(text,extra){
+   if(extra?.ribbon)state.ribbons[leg().job]=extra.ribbon;
+   if(finished)return;
+   if(firstBases&&extra?.baseOrder){delete state.baseDraft;state.baseOrder=extra.baseOrder;state.step=stepIndex+1;save();}
+   finished=true;message.textContent='✓ '+text;message.classList.add('good');chime();nextButton.disabled=false;nextButton.scrollIntoView({block:'nearest'});$('live').textContent=text;
+  }});
 }
 function renderDelivery(){
  const j=job(),id=leg().job;heading(PLACES[leg().stop],j.name+'의 '+j.gift);
@@ -151,8 +189,15 @@ function renderBook(){
  heading('도형 수첩','내가 포장한 세 불빛');
  const done=sealedJobs(),got=deliveredJobs();
  NOTES.forEach(([name,...lines],i)=>{
-  const row=make('div','note'+(done.includes(i)?'':' locked')),art=make('span','gift-art');art.innerHTML=GIFT_ART[i];
-  const text=make('div');text.append(make('b','',done.includes(i)?name+(got.includes(i)?' · 배송 완료':' · 포장 완료'):'아직 만나지 않은 선물'));
+  const foundBases=i===0&&(state.leg>1||state.leg===1&&state.step>=1);
+  const row=make('div','note'+(done.includes(i)||foundBases?'':' locked')),art=make('span','gift-art');art.innerHTML=GIFT_ART[i];
+  const text=make('div');text.append(make('b','',done.includes(i)?name+(got.includes(i)?' · 배송 완료':' · 포장 완료'):foundBases?'모모의 종이등':'아직 만나지 않은 선물'));
+  if(foundBases){
+   const stamps=make('span','base-stamps'),order=state.baseOrder||['top','bottom'];
+   stamps.setAttribute('aria-label',state.baseOrder?'내가 찾은 순서':'내가 찾은 두 밑면');
+   for(const part of order)stamps.append(make('i','base-stamp',part==='top'?'윗면':'아랫면'));
+   text.append(stamps);
+  }
   if(done.includes(i))for(const line of lines)text.append(make('span','',line));
   row.append(art,text);panel.append(row);
  });
@@ -178,7 +223,7 @@ pin.onclick=go;$('follow').onclick=()=>scene.follow();$('close').onclick=()=>dia
 $('menu').onclick=()=>{scene.stop();scene.pause(true);dialog.className='';renderBook();if(!dialog.open)dialog.showModal();};
 // The map is paused while a panel is open, so a walk asked for from a panel starts once it has closed.
 let walkAfterClose=null;
-function leave(stop){walkAfterClose=stop;dialog.close();}
+function leave(stop){walkAfterClose=stop;openOnArrive=leg().kind==='work'&&leg().stop===stop?stop:null;dialog.close();}
 dialog.addEventListener('close',()=>{scene.pause(false);renderWorld();if(walkAfterClose)scene.travel(walkAfterClose);walkAfterClose=null;});
 let lastPin=0;
 const haloDots=[...$('halos').children];
@@ -198,10 +243,19 @@ function track(now){
 }
 // The dusk overlay darkens faces as much as the sea, so on Dokdo it is thinned just around the rabbit's and the gangchi's heads (lamp halos sit on their own layer and keep their colour).
 const dusk=$('dusk');
+const FACE_FALLOFF=[[.6,0],[.62,.18],[.7,.36],[.82,.56],[.93,.76],[.985,.9],[1,1]]; // eased stops: a straight ramp left a visible rim on the flat sea
+let faceMask='';
+function setFaceMask(v){if(v!==faceMask){faceMask=v;dusk.style.maskImage=v;}} // standing still yields the same mask every frame: skip the rewrite
 function faceLight(){
- if(dialog.open||sailTimer||scene.island!=='mist'){if(dusk.style.maskImage)dusk.style.maskImage='';return;}
- const W=scene.world,hole=p=>{const a=W.screen(p.clone().setY(p.y+1.25)),b=W.screen(p.clone().setY(p.y+.25)),r=Math.max(36,Math.hypot(a.x-b.x,a.y-b.y)*.9);return 'radial-gradient(circle at '+Math.round(a.x)+'px '+Math.round(a.y)+'px,rgba(0,0,0,.6) '+Math.round(r*.4)+'px,#000 '+Math.round(r)+'px)';};
- dusk.style.maskImage=[W.player.g.position,scene.scenery.gangchi.g.position].map(hole).join(',');
+ if(!dialog.open&&firstLamp.visible&&scene.island==='main'){
+  const c=scene.world.screen(lampCentre),b=scene.world.screen(lampBase);
+  const r=Math.max(32,Math.hypot(c.x-b.x,c.y-b.y)*1.38);
+  setFaceMask('radial-gradient(circle at '+Math.round(c.x)+'px '+Math.round(c.y)+'px, transparent 0 '+Math.round(r*.43)+'px, #000 '+Math.round(r)+'px)');
+  return;
+ }
+ if(dialog.open||sailTimer||scene.island!=='mist'){setFaceMask('');return;}
+ const W=scene.world,hole=p=>{const a=W.screen(p.clone().setY(p.y+1.25)),b=W.screen(p.clone().setY(p.y+.25)),r=Math.max(46,Math.hypot(a.x-b.x,a.y-b.y)*1.15);return 'radial-gradient(circle at '+Math.round(a.x)+'px '+Math.round(a.y)+'px,'+FACE_FALLOFF.map(([k,t])=>'rgba(0,0,0,'+k+') '+Math.round(r*t)+'px').join(',')+')';};
+ setFaceMask([W.player.g.position,scene.scenery.gangchi.g.position].map(hole).join(','));
 }
 $('saved').textContent=state.leg?'하던 배송을 이어가요':'자동 저장';
 scene.setIsland(islandOf(leg().stop),state.at);syncParcel();renderWorld();requestAnimationFrame(track);

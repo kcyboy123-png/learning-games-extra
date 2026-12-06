@@ -28,12 +28,16 @@ const LANDSCAPE_ITEMS = [
   { id: 'r4-step-1', zone: 'dongdong-r4', kind: 'stepping', x: 15.96, z: 10.78, scale: 1.0, yaw: 0.08 },
   { id: 'r4-step-2', zone: 'dongdong-r4', kind: 'stepping', x: 16.34, z: 10.76, scale: 0.94, yaw: -0.14 },
 
+  // Winter harbor lane entry bollards & warm guide lantern (clear of x=10.8 and z=10.8 roads)
+  { id: 'harbor-bollard-west', zone: 'harbor-entry', kind: 'bollard', x: 9.36, z: 11.72, scale: 1.0, yaw: 0.35 },
+  { id: 'harbor-bollard-south', zone: 'harbor-entry', kind: 'bollard', x: 12.24, z: 12.22, scale: 0.96, yaw: -0.45 },
+  { id: 'harbor-entry-lantern', zone: 'harbor-entry', kind: 'lantern', x: 12.34, z: 9.36, scale: 0.96, yaw: 0.2 },
+
   { id: 'r4-lantern', zone: 'dongdong-r4', kind: 'lantern', x: 18.24, z: 9.96, scale: 1.0, yaw: -0.35 },
   { id: 'r4-camellia-east', zone: 'dongdong-r4', kind: 'camellia', x: 18.4, z: 10.82, scale: 1.0, yaw: 0.4 },
   { id: 'r4-snowdrop-se', zone: 'dongdong-r4', kind: 'snowdrop', x: 18.02, z: 11.72, scale: 0.96, yaw: 0.9 },
   { id: 'r4-snowdrop-south', zone: 'dongdong-r4', kind: 'snowdrop', x: 15.86, z: 12.22, scale: 0.94, yaw: 1.5 },
   { id: 'r4-camellia-back', zone: 'dongdong-r4', kind: 'camellia', x: 14.95, z: 9.42, scale: 0.9, yaw: -0.5 },
-  { id: 'r4-lane-snowdrop', zone: 'dongdong-r4', kind: 'snowdrop', x: 12.38, z: 9.32, scale: 0.88, yaw: 0.25 },
 
   { id: 'r3-snowdrop', zone: 'friend-r3', kind: 'snowdrop', x: 12.35, z: 4.38, scale: 0.94, yaw: 0.6 },
   { id: 'r3-lantern', zone: 'friend-r3', kind: 'lantern', x: 13.88, z: 3.18, scale: 0.94, yaw: -0.25 },
@@ -45,11 +49,14 @@ const LANDSCAPE_ITEMS = [
 ];
 
 const PALETTE = {
-  stone: 0xd4ccb8,
-  foliage: 0x6f9661,
-  camellia: 0xe48b89,
-  snowdrop: 0xfff8ea,
-  stamen: 0xf2cf76
+  stone: 0xd7d2c4,
+  snow: 0xf6f9fc,
+  timber: 0x6f5037,
+  rope: 0xdcc292,
+  foliage: 0x5d8267,
+  camellia: 0xe2787c,
+  snowdrop: 0xfffaf0,
+  stamen: 0xf4cf74
 };
 
 export function createTeahouseLandscaping(THREE, groundY = 0.103) {
@@ -93,13 +100,24 @@ export function createTeahouseLandscaping(THREE, groundY = 0.103) {
       continue;
     }
 
+    if (kind === 'bollard') {
+      maxPropHeight = Math.max(maxPropHeight, 0.46 * s);
+      // Harbor wooden mooring post + coiled rope + snow cap
+      addStatic(stoneProto, PALETTE.timber, x, groundY + 0.19 * s, z, 0.105 * s, 0.38 * s, 0.105 * s, 0, yaw, 0);
+      addStatic(stoneProto, PALETTE.rope, x, groundY + 0.24 * s, z, 0.132 * s, 0.065 * s, 0.132 * s, 0, yaw, 0);
+      addStatic(moundProto, PALETTE.snow, x, groundY + 0.39 * s, z, 0.11 * s, 0.045 * s, 0.11 * s, 0, yaw, 0);
+      // Coiled rope ring on snow beside the bollard
+      addStatic(stoneProto, PALETTE.rope, x + Math.cos(yaw) * 0.22 * s, groundY + 0.03 * s, z + Math.sin(yaw) * 0.22 * s, 0.13 * s, 0.045 * s, 0.13 * s, 0, yaw, 0);
+      continue;
+    }
+
     if (kind === 'lantern') {
       maxPropHeight = Math.max(maxPropHeight, 0.5 * s);
       addStatic(stoneProto, PALETTE.stone, x, groundY + 0.03 * s, z, 0.17 * s, 0.06 * s, 0.17 * s, 0, yaw, 0);
       addStatic(stoneProto, PALETTE.stone, x, groundY + 0.14 * s, z, 0.065 * s, 0.18 * s, 0.065 * s, 0, yaw, 0);
       addStatic(stoneProto, PALETTE.stone, x, groundY + 0.24 * s, z, 0.14 * s, 0.035 * s, 0.14 * s, 0, yaw, 0);
       addStatic(stoneProto, PALETTE.stone, x, groundY + 0.42 * s, z, 0.18 * s, 0.065 * s, 0.18 * s, 0, yaw + Math.PI / 8, 0);
-      addStatic(stoneProto, PALETTE.stone, x, groundY + 0.475 * s, z, 0.045 * s, 0.045 * s, 0.045 * s, 0, yaw, 0);
+      addStatic(moundProto, PALETTE.snow, x, groundY + 0.465 * s, z, 0.13 * s, 0.04 * s, 0.13 * s, 0, yaw, 0);
       addStatic(moundProto, PALETTE.foliage, x + 0.14 * s, groundY + 0.06 * s, z + 0.08 * s, 0.12 * s, 0.07 * s, 0.11 * s);
 
       dummy.position.set(x, groundY + 0.32 * s, z);
@@ -219,10 +237,10 @@ export function createTeahouseLandscaping(THREE, groundY = 0.103) {
   root.add(staticMesh);
 
   const glowMat = new THREE.MeshStandardMaterial({
-    color: 0xffdf9a,
-    emissive: 0xffc668,
-    emissiveIntensity: 0.34,
-    roughness: 0.52
+    color: 0xffe4a3,
+    emissive: 0xffc45e,
+    emissiveIntensity: 0.62,
+    roughness: 0.5
   });
   const glowInst = new THREE.InstancedMesh(glowGeo, glowMat, glowMatrices.length);
   glowInst.name = 'teahouse-landscape-glow';
@@ -241,7 +259,7 @@ export function createTeahouseLandscaping(THREE, groundY = 0.103) {
   root.updateMatrixWorld(true);
 
   function setServed(served, pulse = 0) {
-    glowMat.emissiveIntensity = (served ? 0.78 : 0.34) + pulse * 0.32;
+    glowMat.emissiveIntensity = (served ? 0.88 : 0.62) + pulse * 0.32;
   }
 
   function dispose() {

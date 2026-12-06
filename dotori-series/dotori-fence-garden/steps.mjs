@@ -1,6 +1,6 @@
 // 보리의 울타리 정원 workbench. 5-1 6단원 다각형의 둘레와 넓이 (1칸 = 1 m, 넓이 단위 m²).
 // 울타리(둘레)와 흙(넓이) 구분 → 같은 둘레 다른 넓이 → 평행사변형·삼각형·사다리꼴·마름모를 옮겨 붙여 넓이 설명.
-import {make,button,svgEl,svgRoot,answerPad,cue,flash,strip} from './widgets.mjs';
+import {make,button,svgEl,svgRoot,answerPad,cue,flash,strip,sweepBoard,finishTouch} from './widgets.mjs';
 
 const GRID='#d9cfae',SOIL='#9b7650',FENCE='#8a6238',HEIGHT='#c0533f';
 function board(cols,rows,u,pad=22){
@@ -27,60 +27,111 @@ function slider(svg,piece,{from,to,u,onMove,onSnap}){
 
 // 1. Fence the 5 m × 3 m plot edge by edge, fill the soil cell by cell, then tell fence length from soil area.
 const B1={
- title:'울타리는 둘레, 흙은 넓이',order:'보리의 자투리 땅(가로 5 m, 세로 3 m). 둘레에 울타리를 세우고 안쪽에 흙을 채워요.',
+ title:'봄꽃 화단 만들기',order:'바깥 선을 따라 쓸거나 톡 눌러요.',
  valid:d=>d.ok===true,
  note:()=>'울타리 16 m는 둘레(길이, m). 흙 15칸은 넓이(15 m²). 1 m²는 한 변이 1 m인 정사각형의 넓이.',
  run(ui){
   const {svg,g,u}=board(7,5,58),X0=1,Y0=1,W=5,H=3,soilG=svgEl('g',{},g),edgeG=svgEl('g',{},g);
-  const fences=new Set(),soil=new Set();let phase='fence';
-  const cells=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++){const r=svgEl('rect',{x:(X0+x)*u+3,y:(Y0+y)*u+3,width:u-6,height:u-6,rx:6,class:'soil-cell'},soilG);cells.push([x+','+y,r]);}
+  svg.classList.add('fence-board');
+  const rails=svgEl('g',{'aria-hidden':'true','pointer-events':'none'},g);
+  const fences=new Set(),soil=new Set();let phase='fence',startingSoil=false;
+  const cells=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+   const tile=svgEl('g',{class:'soil-target',transform:`translate(${(X0+x)*u},${(Y0+y)*u})`},soilG);
+   svgEl('rect',{width:u,height:u,fill:'transparent'},tile);
+   const r=svgEl('rect',{x:3,y:3,width:u-6,height:u-6,rx:6,class:'soil-cell'},tile);
+   cells.push([x+','+y,r]);
+  }
   const edges=[];
   for(let y=0;y<=H;y++)for(let x=0;x<W;x++)edges.push({id:`h${x},${y}`,outer:y===0||y===H,x1:X0+x,y1:Y0+y,x2:X0+x+1,y2:Y0+y});
   for(let y=0;y<H;y++)for(let x=0;x<=W;x++)edges.push({id:`v${x},${y}`,outer:x===0||x===W,x1:X0+x,y1:Y0+y,x2:X0+x,y2:Y0+y+1});
   for(const e of edges){
    const hit=svgEl('line',{x1:e.x1*u,y1:e.y1*u,x2:e.x2*u,y2:e.y2*u,class:'edge-hit'},edgeG),line=svgEl('line',{x1:e.x1*u,y1:e.y1*u,x2:e.x2*u,y2:e.y2*u,class:'fence-line'},edgeG);
-   e.line=line;hit.addEventListener('click',()=>{
-    if(phase!=='fence')return;
-    if(!e.outer){flash(e.line,outerLines());ui.say('여기는 흙 안쪽이에요. 울타리는 빨간 바깥 둘레에만 세워요.');return;}
-    fences.has(e.id)?fences.delete(e.id):fences.add(e.id);ui.say('');paint();
-   });
+   e.line=line;e.hit=hit;
+   line.classList.toggle('plot-edge',e.outer);
+   if(e.outer){
+    const [x1,y1,x2,y2]=[e.x1*u,e.y1*u,e.x2*u,e.y2*u];
+    const timber=svgEl('g',{class:'garden-rail'},rails);
+    const vertical=x1===x2,dx=vertical?4:0,dy=vertical?0:4;
+    svgEl('rect',{x:x1-(vertical?14:6),y:y1-(vertical?6:14),width:x2-x1+(vertical?28:12),height:y2-y1+(vertical?12:28),rx:8,class:'rail-cue'},timber);
+    for(const side of [-1,1])svgEl('line',{x1:x1+side*dx,y1:y1+side*dy,x2:x2+side*dx,y2:y2+side*dy},timber);
+    for(const [x,y] of [[x1,y1],[x2,y2]])svgEl('rect',{x:x-5-dx,y:y-5-dy,width:10+2*dx,height:10+2*dy,rx:3},timber);
+    // The transparent preview uses the same rail picture as Bori's request.
+    const cx=(x1+x2)/2,cy=(y1+y2)/2;
+    svgEl('image',{href:'assets/fence-story-piece.webp',x:cx-(u+12)/2,y:cy-20,
+     width:u+12,height:35,...(vertical?{transform:'rotate(90 '+cx+' '+cy+')'}:{}),
+     class:'rail-material-sample','pointer-events':'none'},timber);
+    e.timber=timber;
+   }
   }
   // Unit legend: a fence piece is a line 1 m long, a soil piece is a 1 m by 1 m square.
   const legend=strip('<span data-u="m"><svg viewBox="0 0 34 22"><line x1="3" y1="11" x2="31" y2="11" stroke="#8a6238" stroke-width="6" stroke-linecap="round"/></svg>울타리 한 칸 = <b>1 m</b> · 선의 길이</span><span data-u="m2"><svg viewBox="0 0 34 22"><rect x="8" y="2" width="18" height="18" rx="3" fill="#9b7650"/></svg>흙 한 칸 = <b>1 m²</b> · 1 m×1 m 면의 넓이</span>','legend');
-  const meter=make('p','reading');ui.stage.append(svg,legend);
+  const meter=make('p','reading'),action=make('p','garden-next');ui.stage.append(svg,legend);
+  const order=ui.stage.previousElementSibling;
   const unitTag=k=>legend.querySelector(`[data-u=${k}]`),outerLines=()=>edges.filter(e=>e.outer).map(e=>e.line),soilRects=()=>cells.map(([,r])=>r);
-  let paintOn=null;
   const okEdge=new Set(edges.filter(e=>e.outer).map(e=>e.id)),okCell=new Set(cells.map(([k])=>k));
   for(const id of ui.draft.fences||[])if(okEdge.has(id))fences.add(id);
   for(const k of ui.draft.soil||[])if(okCell.has(k))soil.add(k);
   if(ui.draft.phase==='soil'&&fences.size===16)phase='soil';
-  for(const [k,r] of cells){
-   r.addEventListener('pointerdown',ev=>{if(phase!=='soil')return;paintOn=!soil.has(k);toggle(k,paintOn);ev.preventDefault();});
-  }
-  // A finger stays captured by the first cell, so look up the cell under it while it moves.
-  svg.addEventListener('pointermove',e=>{if(phase!=='soil'||paintOn===null)return;const hit=cells.find(([,r])=>r===document.elementFromPoint(e.clientX,e.clientY));if(hit&&soil.has(hit[0])!==paintOn)toggle(hit[0],paintOn);});
-  addEventListener('pointerup',()=>{paintOn=null;});
-  function toggle(k,on){on?soil.add(k):soil.delete(k);ui.say('');paint();}
-  const soilButton=button('흙 채우기 시작',()=>{if(fences.size<16){ui.say('울타리를 끝까지 둘러야 흙이 새지 않아요.');return;}phase='soil';paint();});
+  const edgeByHit=new Map(edges.map(e=>[e.hit,e]));
+  const soilByHit=new Map(cells.map(([k,r])=>[r.parentElement,k]));
+  // Clockwise from the first sample piece, so the dotted rail always shows where the next fence goes.
+  const round=['h2,0','h3,0','h4,0','v5,0','v5,1','v5,2','h4,3','h3,3','h2,3','h1,3','h0,3','v0,2','v0,1','v0,0','h0,0','h1,0'].map(id=>edges.find(e=>e.id===id));
+  let lastRail=0;
+  function change(set,k,on){if(set.has(k)===on)return;on?set.add(k):set.delete(k);if(set===fences&&on)lastRail=round.findIndex(e=>e.id===k);ui.say('');paint();}
+  sweepBoard(svg,'.edge-hit,.soil-target',initial=>{
+   if(phase==='soil'||(fences.size===16&&soilByHit.has(initial))){
+    const key=soilByHit.get(initial);
+    if(key===undefined)return;
+    startingSoil=phase!=='soil';
+    const on=!soil.has(key), apply=hit=>{if(soilByHit.has(hit))change(soil,soilByHit.get(hit),on);};
+    apply(initial);return apply;
+   }
+   const edge=edgeByHit.get(initial);
+   if(!edge)return;
+   if(!edge.outer){flash(edge.line,outerLines());ui.say('아직 흙을 채울 곳이에요. 바깥 둘레를 눌러요.');return;}
+   const on=!fences.has(edge.id),apply=hit=>{const target=edgeByHit.get(hit);if(target?.outer)change(fences,target.id,on);};
+   apply(initial);return apply;
+  },()=>{
+   // Keep the board's position stable while the first soil gesture is in flight.
+   if(startingSoil){startingSoil=false;phase='soil';paint();}
+  });
+  const soilButton=button('흙 채우기',()=>{if(fences.size<16){ui.say('울타리를 끝까지 둘러야 흙이 새지 않아요.');return;}phase='soil';paint();});
+  finishTouch(soilButton);
   function paint(){
-   edges.forEach(e=>e.line.classList.toggle('on',fences.has(e.id)));
+   edges.forEach(e=>{
+    const placed=fences.has(e.id);e.line.classList.toggle('on',placed);e.timber?.classList.toggle('placed',placed);
+   });
+   if(fences.size===16&&soilG.nextElementSibling===edgeG)g.insertBefore(soilG,rails);
+   if(fences.size<16&&edgeG.nextElementSibling===soilG)g.insertBefore(soilG,edgeG);
+   const nextRail=phase==='fence'?round.map((_,i)=>round[(lastRail+i)%16]).find(e=>!fences.has(e.id)):null;
+   round.forEach(e=>{
+    e.timber.classList.toggle('preview',e===nextRail);
+    e.hit.classList.toggle('first-rail-hit',e===nextRail&&fences.size===0);
+   });
    cells.forEach(([k,r])=>r.classList.toggle('on',soil.has(k)));
    svg.classList.toggle('soil-phase',phase==='soil');
-   meter.textContent='울타리 '+fences.size+'칸 = '+fences.size+' m · 흙 '+soil.size+'칸 = '+soil.size+' m²';soilButton.hidden=phase==='soil';
-   cue(outerLines(),phase==='fence'&&fences.size===0);cue(soilButton,phase==='fence'&&fences.size===16);cue(soilRects(),phase==='soil'&&soil.size===0);
-   ui.keep({fences:[...fences],soil:[...soil],phase});
+   edgeG.style.pointerEvents=phase==='soil'||startingSoil?'none':'';
+   action.textContent=phase==='fence'&&fences.size<16?'① 울타리 세우기':soil.size===15?'③ 길이와 넓이 적기':'② 흙 채우기';
+   order.classList.toggle('garden-fence-tool',phase==='fence'&&fences.size<16);
+   order.textContent=phase==='fence'?fences.size===16?'울타리 완성! 안쪽 칸을 쓸어 흙을 채워요.':fences.size===0?'표시된 곳을 눌러 울타리를 놓아요.':'바깥 선을 따라 울타리를 놓아요.':soil.size===15?'울타리 길이와 흙의 넓이를 적어요.':'안쪽 칸을 누르거나 쓸어서 흙을 채워요.';
+   meter.textContent=phase==='fence'&&fences.size<16?'울타리 '+fences.size+' / 16칸':'흙 '+soil.size+' / 15칸';
+   soilButton.hidden=phase==='soil'||fences.size<16;
+   legend.hidden=phase==='fence'&&fences.size<16;
+   ui.controls.classList.toggle('garden-building',phase==='fence'||soil.size<15);
+   cue(soilButton,phase==='fence'&&fences.size===16);cue(soilRects(),phase==='soil'&&soil.size===0);
+   ui.keep({fences:[...fences],soil:[...soil],phase:startingSoil?'soil':phase});
   }
   paint();
-  ui.controls.append(make('p','ask','먼저 바깥 선을 눌러 울타리를 세워요. 그다음 칸을 눌러 흙을 채워요.'),meter,soilButton);
+  ui.controls.append(action,meter,soilButton);
   answerPad(ui,[{id:'p',label:'울타리 길이(둘레)',units:['m','m²']},{id:'a',label:'흙의 넓이',units:['m','m²']}],v=>{
    if(fences.size<16){flash(outerLines().filter(l=>!l.classList.contains('on')));ui.say('빨간 선에 울타리를 마저 세워요.');return {wrong:'p',clear:false};}
    if(soil.size<15){flash(soilRects().filter(r=>!r.classList.contains('on')));ui.say('빨간 칸에 흙을 마저 채워요.');return {wrong:'a',clear:false};}
    if(v.p.n!==16){flash(outerLines());ui.say('빨간 울타리 칸을 세어요. 5+3+5+3은?');return {wrong:'p'};}
-   if(v.p.unit!=='m'){flash(outerLines(),unitTag('m'));ui.say('울타리는 길이예요. 길이 단위를 골라요.');return {wrong:'p',clear:false};}
+   if(v.p.unit!=='m'){flash(outerLines(),unitTag('m'));ui.say('숫자는 맞아요. 울타리 단위를 고르고 다시 확인해요.');return {wrong:'p',unit:true,clear:false};}
    if(v.a.n!==15){flash(soilRects());ui.say('빨간 흙 칸 수를 세어요. 5칸씩 3줄이에요.');return {wrong:'a'};}
-   if(v.a.unit!=='m²'){flash(soilRects(),unitTag('m2'));ui.say('흙은 땅을 덮는 넓이예요. 1 m짜리 정사각형이 몇 개인지 나타내는 단위를 골라요.');return {wrong:'a',clear:false};}
+   if(v.a.unit!=='m²'){flash(soilRects(),unitTag('m2'));ui.say('숫자는 맞아요. 흙의 넓이 단위를 고르고 다시 확인해요.');return {wrong:'a',unit:true,clear:false};}
    ui.done('둘레 16 m, 넓이 15 m². 길이와 넓이는 단위가 달라요.',{ok:true});
-  });
+  },'확인',{reliableTouch:true});
  }
 };
 
@@ -93,7 +144,9 @@ const B2={
   const {svg,g,u}=board(8,7,40),shape=svgEl('g',{},g);const wasBest=ui.draft.best===true;let w=Number.isInteger(ui.draft.w)&&ui.draft.w>=1&&ui.draft.w<=7?ui.draft.w:6,best=false;const rec=new Map();
   for(const [key,a] of Array.isArray(ui.draft.rec)?ui.draft.rec:[]){const m=/^(\d)x(\d)$/.exec(key);if(m&&+m[1]+ +m[2]===8&&a===m[1]*m[2])rec.set(key,a);}
   const keep=()=>ui.keep({w,rec:[...rec],best});
-  const info=make('p','reading'),table=make('table','table'),eq=strip('<b class="ka">울타리 16 m</b>는 그대로, <b class="kb">흙 칸 수(m²)</b>만 달라져요.');ui.stage.append(svg,eq,table);
+  const info=make('p','reading'),table=make('table','table'),eq=strip('<b class="ka">울타리 16 m</b>는 그대로, <b class="kb">흙 칸 수(m²)</b>만 달라져요.');
+  const widths=make('div','shape-width-tools');
+  ui.stage.append(svg,widths,eq,table);
   function draw(){
    shape.replaceChildren();const h=8-w;
    for(let y=0;y<h;y++)for(let x=0;x<w;x++)svgEl('rect',{x:x*u+3,y:y*u+3,width:u-6,height:u-6,rx:5,class:'soil-cell on'},shape);
@@ -117,12 +170,14 @@ const B2={
   function showPicks(){
    if(best)return;best=true;keep();pad.lock();
    // Measuring is over: the width buttons and the area box step aside so the bed choice and the next button stay on screen.
+   widths.hidden=true;
    ui.controls.querySelectorAll(':scope>button,:scope>.ask,:scope>.reading,:scope>.answers').forEach(e=>e.hidden=true);ui.say('맞아요! 정사각형 4 m × 4 m가 16 m²로 가장 넓어요. 이제 보리에게 지어 줄 화단을 골라요.');
    const row=make('div','flower-pick');
    for(const key of [...rec.keys()].sort()){const [bw,bh]=key.split('x').map(Number);row.append(button('가로 '+bw+' m × 세로 '+bh+' m',()=>ui.done('둘레가 같아도 넓이는 달라요. 가로 '+bw+' m, 세로 '+bh+' m 화단을 지어요.',{w:bw,h:bh})));}
    ui.controls.append(row);row.scrollIntoView({block:'nearest'});
   }
-  ui.controls.append(make('p','ask','가로를 바꾸면 세로가 저절로 바뀌어요. 울타리 길이는 그대로예요.'),button('◀ 가로 줄이기',()=>{w=Math.max(1,w-1);draw();ui.say('');}),button('가로 늘이기 ▶',()=>{w=Math.min(7,w+1);draw();ui.say('');}),info);
+  widths.append(button('◀ 가로 줄이기',()=>{w=Math.max(1,w-1);draw();ui.say('');}),button('가로 늘이기 ▶',()=>{w=Math.min(7,w+1);draw();ui.say('');}));
+  ui.controls.append(info);
   draw();
   const pad=answerPad(ui,[{id:'a',label:'이 화단의 넓이',unit:'m²'}],v=>{
    const h=8-w;if(v.a.n!==w*h){flash([...shape.querySelectorAll('.soil-cell')]);ui.say('가로 '+w+' m, 세로 '+h+' m예요. 1 m² 칸이 몇 개인지 곱셈으로 구해요.');return {wrong:'a'};}
