@@ -19,22 +19,29 @@ export function encodeWav(buffer){
   return result;
 }
 
-export async function renderWav(song,signal){
+export async function renderWav(song,signal,{source,volume}={}){
   const score=validateSong(song),duration=timing(score).duration;
   const Audio=globalThis.OfflineAudioContext||globalThis.webkitOfflineAudioContext;
   if(!Audio)throw new Error('이 브라우저는 음악 저장을 지원하지 않아요. 최신 Chrome이나 Edge에서 시도해 주세요.');
-  signal?.throwIfAborted();
+  if(signal?.aborted)throw new DOMException('Audio preparation cancelled','AbortError');
   const player=new Player();
+  if(source){
+    // Live and offline contexts can play the same decoded AudioBuffers.
+    player.piano=source.piano;
+    player.instruments=source.instruments;
+    player.sampleLoads=source.sampleLoads;
+  }
+  if(volume!==undefined)player.setVolume(volume);
   // Render the same mix independently of speaker volume, with room for the final release.
   player.context=new Audio(2,Math.ceil((duration+3)*44100),44100);
   const cancel=()=>player.stop();
   signal?.addEventListener('abort',cancel,{once:true});
   try{
     const ready=await player.play(score);
-    signal?.throwIfAborted();
+    if(signal?.aborted)throw new DOMException('Audio preparation cancelled','AbortError');
     if(!ready)throw new Error('음악 저장이 중단되었어요. 다시 시도해 주세요.');
     const buffer=await player.context.startRendering();
-    signal?.throwIfAborted();
+    if(signal?.aborted)throw new DOMException('Audio preparation cancelled','AbortError');
     return new Blob([encodeWav(buffer)],{type:'audio/wav'});
   }finally{signal?.removeEventListener('abort',cancel);player.stop();}
 }

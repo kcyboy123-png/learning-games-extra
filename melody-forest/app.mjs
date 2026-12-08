@@ -1,4 +1,4 @@
-import {renderWav} from './audio-export.mjs?v=20261203-tablet';
+import {renderWav} from './audio-export.mjs?v=20261208-device';
 import {carolGuide} from './carol-guide.mjs?v=20261120-opt48';
 import {playbackBeat} from './performance-motion.mjs';
 import {restGlyph,beamPairs} from './notation.mjs';
@@ -17,6 +17,7 @@ function qualityChoice(){return `<label>숲 화면 <select id="forest-quality">$
 const app=document.querySelector('#app'),player=new Player(),history=createHistory();
 let song=makeSong(),screen='home',view=matchMedia('(max-width:600px)').matches?'focus':'group',shownBar=-1,bar=0,selected=-1,ticks=2,clip=null,clipFrom=-1,lastKey=null,clipRhythm=false,playing=false,listening='',volume=DEFAULT_VOLUME,timer,warning=false,heroSelected=false,saveFailed=false,savedOnce=false,moreOpen=false;
 // The 3D forest is a view over the same song: forestPhase only decides what is shown, `audible` turns true on the first real beat.
+let closeDeviceListen=null;
 let playRequest=0,roomPlayAction='',activePart='piano',performanceSong=null,performanceOnly=false;
 let presentationWorks=[],presentationErrors=[],presentationBusy=false;
 let presentedSong=null,presentedPart='piano',presentedSource='',presentedBar=0,listenWithScore=false,playbackFrame=0,editViewBeforeListening=null;
@@ -46,7 +47,7 @@ addEventListener('beforeunload',e=>{if(pendingSaves||saveFailed){e.preventDefaul
 function focusListenButton(){if(listening.startsWith('room-')){app.querySelector(`[data-room="${roomPlayAction}"]`)?.focus({preventScroll:true});return;}const action=listening.startsWith('preview-')||listening.startsWith('present-')?listening:'listen-'+listening;app.querySelector(`[data-action="${action}"]`)?.focus({preventScroll:true});}
 const ensembleLoading='합주 소리 준비 중…';
 function clearEnsembleLoading(){const status=document.querySelector('#toast');if(status.textContent===ensembleLoading)status.classList.remove('show');}
-function stop(){clearEnsembleLoading();if(editViewBeforeListening!==null){view=editViewBeforeListening;editViewBeforeListening=null;}listenWithScore=false;cancelAnimationFrame(playbackFrame);playbackFrame=0;playRequest++;player.stop();forest?.silence();playing=false;audible=false;performanceSong=null;performanceOnly=false;}
+function stop(){closeDeviceListen?.();clearEnsembleLoading();if(editViewBeforeListening!==null){view=editViewBeforeListening;editViewBeforeListening=null;}listenWithScore=false;cancelAnimationFrame(playbackFrame);playbackFrame=0;playRequest++;player.stop();forest?.silence();playing=false;audible=false;performanceSong=null;performanceOnly=false;}
 // Every successful edit records one undo step; rejected or cancelled edits never reach commit().
 function change(fn){stop();commit(history,{song,part:activePart});song=editableSong(song);fn();save();render();}
 function apply(result,after){if(result.error){toast(result.error);return false;}stop();commit(history,{song,part:activePart});song=editableSong(result.song);after?.();save();render();return true;}
@@ -246,7 +247,52 @@ async function play(target=song,start=0,end=8,only=false){
 }
 
 const LISTEN={part:()=>[soloPart(song,activePart)],all:()=>[song],backing:()=>[song,0,8,true],bar:()=>[song,bar,bar+1],'group-0':()=>[song,0,4],'group-4':()=>[song,4,8]};
-function listen(label){if(isListening(label)){stop();render();focusListenButton();return;}const args=LISTEN[label]?.();if(!args)return;if(label==='part'&&!hasNotes(args[0])){toast('이 악기에 음이나 박자를 먼저 넣어 주세요.');return;}listening=label;play(...args);}
+// Use the media player on touch devices so the final play tap is a fresh user gesture.
+function listenOnDevice(){
+ if(!(song.accompaniment??true)&&!hasNotes(song)){toast('들을 음표가 아직 없어요.');return;}
+ if(volume===0){toast('음량을 올린 뒤 다시 들어 주세요.');return;}
+ stop();
+ render();
+ const controller=new AbortController(), dialog=document.createElement('dialog');
+ dialog.className='dialog device-listen';
+ dialog.setAttribute('aria-labelledby','device-listen-title');
+ dialog.innerHTML='<h2 id="device-listen-title">전체 듣기</h2><p role="status">합주 소리 준비 중…</p><div class="dialog-actions"><button type="button" class="primary" data-device-play disabled>▶ 재생</button><button type="button" data-device-close>닫기</button></div>';
+ const status=dialog.querySelector('[role=status]'), button=dialog.querySelector('[data-device-play]');
+ const audio=new Audio();
+ dialog.append(audio);
+ let url;
+ function dismiss(){
+  if(controller.signal.aborted)return;
+  controller.abort();
+  closeDeviceListen=null;
+  audio.pause();
+  audio.removeAttribute('src');
+  if(url)URL.revokeObjectURL(url);
+  dialog.remove();
+  focusListenButton();
+ }
+ closeDeviceListen=dismiss;
+ dialog.addEventListener('close',dismiss);
+ dialog.querySelector('[data-device-close]').onclick=dismiss;
+ audio.onplaying=()=>{button.textContent='Ⅱ 일시 정지';status.textContent='재생 중이에요.';};
+ audio.onpause=()=>{button.textContent='▶ 재생';if(!controller.signal.aborted)status.textContent='재생을 눌러 계속 들을 수 있어요.';};
+ audio.onended=()=>{button.textContent='▶ 다시 듣기';status.textContent='연주가 끝났어요.';};
+ button.onclick=()=>{
+  if(!audio.paused){audio.pause();return;}
+  void audio.play().catch(()=>{if(!controller.signal.aborted)status.textContent='소리를 켜지 못했어요. 재생을 다시 눌러 주세요.';});
+ };
+ document.body.append(dialog);
+ dialog.showModal();
+ void renderWav(song,controller.signal,{source:player,volume}).then(blob=>{
+  if(controller.signal.aborted)return;
+  url=URL.createObjectURL(blob);
+  audio.src=url;
+  button.disabled=false;
+  status.textContent='준비됐어요. 재생을 눌러 주세요.';
+  button.focus();
+ }).catch(error=>{if(!controller.signal.aborted)status.textContent=error?.message||'합주 소리를 준비하지 못했어요.';});
+}
+function listen(label){if(isListening(label)){stop();render();focusListenButton();return;}const args=LISTEN[label]?.();if(!args)return;if(label==='part'&&!hasNotes(args[0])){toast('이 악기에 음이나 박자를 먼저 넣어 주세요.');return;}listening=label;if(label==='all'&&screen==='edit'&&matchMedia('(any-pointer: coarse)').matches){listenOnDevice();return;}play(...args);}
 function download(target=song,audio=null){const url=URL.createObjectURL(audio||new Blob([JSON.stringify(target,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=(target.title.replace(/[<>:"/\\|?*\x00-\x1f]/g,'_')||'나의 멜로디')+(audio?'.wav':'.json');a.click();toast('파일 다운로드를 요청했어요. 다운로드 폴더에서 확인해 주세요.');setTimeout(()=>URL.revokeObjectURL(url),60000);}
 // Only the explicit New Song action starts an empty score. A song with notes asks once in a modal dialog; it is replaced only after a finished save or "don't save".
 function startSong(id,map=forestMap){change(()=>{welcomeChristmas=false;song=makeSong();activePart='piano';song.progression=id;song.forestMap=map;forestPhase='loading';bar=0;shownBar=-1;selected=-1;ticks=2;clip=null;clipFrom=-1;view='group';heroSelected=true;screen='edit';});openForest();}
