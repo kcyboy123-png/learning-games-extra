@@ -18,17 +18,23 @@ async function decodeSample(context, path) {
   for(const extension of [preferred,alternate]){
     const controller=new AbortController();
     const timer=setTimeout(()=>controller.abort(),SAMPLE_TIMEOUT_MS);
+    let decodeTimer;
     try {
       const response=await fetch(new URL(path+'.'+extension,import.meta.url),{signal:controller.signal});
       if(!response.ok)throw new Error('Audio sample HTTP '+response.status);
       const bytes=await response.arrayBuffer();
-      const buffer=await context.decodeAudioData(bytes);
+      clearTimeout(timer);
+      const buffer=await Promise.race([
+        context.decodeAudioData(bytes),
+        new Promise((_,reject)=>{decodeTimer=setTimeout(()=>reject(new Error('Audio sample decode timeout')),10000);})
+      ]);
       if(!buffer.length)throw new Error('Empty audio sample');
       return buffer;
     } catch (error) {
       if(extension===alternate||controller.signal.aborted)throw error;
     } finally {
       clearTimeout(timer);
+      clearTimeout(decodeTimer);
     }
   }
 }

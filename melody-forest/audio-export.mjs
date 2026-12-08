@@ -1,4 +1,4 @@
-import {Player} from './audio.mjs?v=20261203-tablet';
+import {Player} from './audio.mjs?v=20261208-device2';
 import {timing,validateSong} from './core.mjs?v=20261120-opt48';
 
 export function encodeWav(buffer){
