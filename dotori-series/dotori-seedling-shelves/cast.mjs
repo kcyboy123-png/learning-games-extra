@@ -1,12 +1,13 @@
+import {createHeroMotion} from '../dotori-tripo-cast/refresh-20261208/hero-motion.mjs';
 import * as T from './lib/three.module.min.js';
 
 async function loadMongsil(){
  const { GLTFLoader } = await import('./village/vendor/three-r162/GLTFLoader.js');
- const source=new URL('./assets/mongsil.glb',import.meta.url);
+ const source=new URL('../dotori-tripo-cast/refresh-20261208/mongsil-v2.glb',import.meta.url);
  const gltf=new GLTFLoader();
  if(typeof DecompressionStream==='function'){
   try{
-   const response=await fetch(new URL('./assets/mongsil.glb.gz',import.meta.url),{priority:'low'});
+   const response=await fetch(new URL('../dotori-tripo-cast/refresh-20261208/mongsil-v2.glb.gz',import.meta.url),{priority:'low'});
    if(response.ok&&response.body){
     const stream=response.body.pipeThrough(new DecompressionStream('gzip'));
     return await gltf.parseAsync(await new Response(stream).arrayBuffer(),new URL('.',source).href);
@@ -36,7 +37,7 @@ export function mongsilPlayer(world){
     world.sun.shadow.mapSize.set(1024, 1024);
     world.resize();
   }
- const p=world.player,art=p.rabbitArt,sprite=picture('assets/mongsil-preview.webp',1.62);
+ const p=world.player,art=p.rabbitArt,sprite=picture(new URL('../dotori-tripo-cast/refresh-20261208/mongsil-v2-preview.webp', import.meta.url).href,1.43);
  sprite.name='mongsil-preview';
  if(art){art.sprite.removeFromParent();art.sprite=new T.Sprite(art.sprite.material);}
  p.g.add(sprite);
@@ -57,7 +58,7 @@ export function mongsilPlayer(world){
   const holder=new T.Group();
   holder.name='mongsil';
   const box=new T.Box3().setFromObject(model);
-  const scale=1.62/(box.max.y-box.min.y);
+  const scale=1.43/(box.max.y-box.min.y);
   model.scale.setScalar(scale);
   model.position.y=-box.min.y*scale;
   holder.add(model);
@@ -68,16 +69,9 @@ export function mongsilPlayer(world){
 
   // Walk follows ground travel, including the final step to a tap destination.
   const frame=world.frame.bind(world);
-  let lastDistance=p.distance,blend=0;
+  const motion = createHeroMotion(p, model, mesh, 'mongsil');
   world.frame=(dt,time,reduced)=>{
-   const travel=Math.max(0,p.distance-lastDistance);
-   lastDistance=p.distance;
-   const speed=dt>0?Math.min(1,travel/(dt*2.3)):0;
-   blend+=(speed-blend)*(-Math.expm1(-dt*18));
-   const step=reduced?0:Math.sin(p.distance/.78*2*Math.PI)*blend;
-   mesh.morphTargetInfluences[left]=Math.max(0,step);
-   mesh.morphTargetInfluences[right]=Math.max(0,-step);
-   holder.position.y=reduced?0:Math.abs(step)*.018;
+   motion.update(dt, reduced);
    frame(dt,time,reduced);
   };
  }).catch(error=>console.warn('Mongsil model unavailable; using the preview.',error));

@@ -1,3 +1,4 @@
+import {createHeroMotion} from '../dotori-tripo-cast/refresh-20261208/hero-motion.mjs';
 import * as T from '../dokdo-post-game/lib/three.module.min.js';
 
 const loader = new T.TextureLoader();
@@ -5,8 +6,8 @@ const loader = new T.TextureLoader();
 async function loadMongsil() {
   const { GLTFLoader } = await import('../dokdo-post-game/village/vendor/three-r162/GLTFLoader.js');
   const gltf = new GLTFLoader();
-  const source = new URL('./assets/mongsil.glb', import.meta.url);
-  const compressed = new URL('./assets/mongsil.glb.gz', import.meta.url);
+  const source = new URL('../dotori-tripo-cast/refresh-20261208/mongsil-v2.glb', import.meta.url);
+  const compressed = new URL('../dotori-tripo-cast/refresh-20261208/mongsil-v2.glb.gz', import.meta.url);
   if (typeof DecompressionStream === 'function') {
     try {
       const response = await fetch(compressed, { priority: 'low' });
@@ -47,7 +48,7 @@ export function mongsilPlayer(world) {
   }
   const p = world.player;
   const art = p.rabbitArt;
-  const sprite = picture(new URL('./assets/mongsil-preview.webp', import.meta.url).href, 1.62);
+  const sprite = picture(new URL('../dotori-tripo-cast/refresh-20261208/mongsil-v2-preview.webp', import.meta.url).href, 1.43);
   sprite.name = 'mongsil-preview';
 
   if (art) {
@@ -70,27 +71,11 @@ export function mongsilPlayer(world) {
   p.g.add(sprite);
 
   const baseFrame = world.frame.bind(world);
-  let walkMesh = null;
-  let leftIdx = -1;
-  let rightIdx = -1;
-  let holder = null;
-  let lastDistance = p.distance;
-  let blend = 0;
+  let motion = null;
 
   world.frame = (dt, time, reduced) => {
     if (ring) ring.position.y = p.g.position.y + .035;
-    if (walkMesh && holder) {
-      const travel = Math.max(0, p.distance - lastDistance);
-      lastDistance = p.distance;
-      const speed = dt > 0 ? Math.min(1, travel / (dt * 2.3)) : 0;
-      blend += (speed - blend) * (-Math.expm1(-dt * 18));
-      const step = reduced ? 0 : Math.sin(p.distance / .78 * 2 * Math.PI) * blend;
-      walkMesh.morphTargetInfluences[leftIdx] = Math.max(0, step);
-      walkMesh.morphTargetInfluences[rightIdx] = Math.max(0, -step);
-      holder.position.y = reduced ? 0 : Math.abs(step) * .018;
-    } else {
-      lastDistance = p.distance;
-    }
+    motion?.update(dt, reduced);
     baseFrame(dt, time, reduced);
   };
 
@@ -111,15 +96,12 @@ export function mongsilPlayer(world) {
     const group = new T.Group();
     group.name = 'mongsil';
     const box = new T.Box3().setFromObject(model);
-    const scale = 1.62 / (box.max.y - box.min.y);
+    const scale = 1.43 / (box.max.y - box.min.y);
     model.scale.setScalar(scale);
     model.position.y = -box.min.y * scale;
     group.add(model);
     p.g.add(group);
-    holder = group;
-    walkMesh = mesh;
-    leftIdx = left;
-    rightIdx = right;
+    motion = createHeroMotion(p, model, mesh, 'mongsil');
     sprite.removeFromParent();
     sprite.material.map.dispose();
     sprite.material.dispose();

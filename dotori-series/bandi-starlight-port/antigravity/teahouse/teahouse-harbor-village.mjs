@@ -1,5 +1,5 @@
+import {createHeroMotion} from '../../../dotori-tripo-cast/refresh-20261208/hero-motion.mjs';
 import {createScene} from '../../../dokdo-post-game/scene.mjs';
-import {BANDI_SCALE} from '../../../dotori-tripo-cast/bandi/bandi-scale.mjs';
 import {GLTFLoader} from '../../../dokdo-post-game/village/vendor/three-r162/GLTFLoader.js';
 import * as THREE from '../../../dokdo-post-game/lib/three.module.min.js';
 import {createTeaReward, createTeaWaitingTable} from './teahouse-harbor-reward.mjs';
@@ -7,7 +7,7 @@ import {createTeahouseLandscaping} from './teahouse-harbor-landscaping.mjs';
 import {lightHarborEvening} from '../../harbor-evening.mjs';
 import {createHarborExhibit} from '../../harbor-exhibit.mjs';
 
-const {AnimationMixer, Group} = THREE;
+const {Group} = THREE;
 const noPick = () => {};
 
 const CANONICAL_ORDERS = [
@@ -24,7 +24,7 @@ const status = document.querySelector('output');
 try {
   const canvas = document.querySelector('canvas');
   const gltf = await new GLTFLoader().loadAsync(
-    new URL('../../../dotori-tripo-cast/bandi/bandi-walk.glb', import.meta.url).href
+    new URL('../../../dotori-tripo-cast/refresh-20261208/bandi-v2.glb', import.meta.url).href
   );
   const scene = createScene(canvas, updateResident);
   const {world} = scene;
@@ -35,12 +35,10 @@ try {
     if (child.name !== 'actor-ground-shadow') hiddenRabbit.add(child);
   }
   player.g.add(hiddenRabbit, gltf.scene);
-  gltf.scene.scale.setScalar(BANDI_SCALE);
+  gltf.scene.scale.setScalar(1.30);
   const mesh = gltf.scene.getObjectByProperty('isMesh', true);
   mesh.castShadow = true;
-  const mixer = new AnimationMixer(gltf.scene);
-  const clip = gltf.animations[0];
-  mixer.clipAction(clip).play();
+  const motion = createHeroMotion(player, gltf.scene, mesh, 'bandi');
 
   const resident = 'r4';
   lightHarborEvening(scene,resident,{hearth:true});
@@ -228,7 +226,6 @@ try {
   });
 
   let prevX = player.g.position.x, prevZ = player.g.position.z;
-  let cycle = 0, stepBlend = 0, hemBlend = 0, flowerBlend = 0, idleSettled = false;
   const originalFrame = world.frame.bind(world);
   world.frame = (dt, time = 0, reduced = false, ...rest) => {
     latestClock = time;
@@ -249,27 +246,7 @@ try {
     if (travel < 1e-4) {
       player.moving = 0;
     }
-    const speed = dt > 0 ? Math.min(1, travel / (dt * 3.2)) : 0;
-    const follow = (current, target, rate) => current + (target - current) * (-Math.expm1(-dt * rate));
-    stepBlend = follow(stepBlend, speed, 15);
-    hemBlend = follow(hemBlend, stepBlend, 9);
-    flowerBlend = follow(flowerBlend, stepBlend, 6);
-
-    if (speed > 0 || stepBlend > 1e-4 || hemBlend > 1e-4 || flowerBlend > 1e-4) {
-      idleSettled = false;
-      cycle = (cycle + travel / 1.65 + dt * (1 - speed) * stepBlend * 0.9) % 1;
-      mixer.setTime(cycle * clip.duration);
-      mesh.morphTargetInfluences.forEach((value, i) => {
-        mesh.morphTargetInfluences[i] = value * (i === 4 ? flowerBlend : i === 3 ? hemBlend : stepBlend);
-      });
-      gltf.scene.position.y = 0.026 * (1 - Math.cos(cycle * Math.PI * 4)) * stepBlend;
-      gltf.scene.rotation.z = 0.019 * Math.sin(cycle * Math.PI * 2) * stepBlend;
-    } else if (!idleSettled) {
-      idleSettled = true;
-      mesh.morphTargetInfluences.fill(0);
-      gltf.scene.position.y = 0;
-      gltf.scene.rotation.z = 0;
-    }
+    motion.update(dt, reduced, travel);
 
     if (waitingTable.parent && waitingTable.visible) {
       waitingTable.userData.tick(time, reduced);

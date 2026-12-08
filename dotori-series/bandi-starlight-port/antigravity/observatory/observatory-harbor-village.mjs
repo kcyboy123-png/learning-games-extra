@@ -1,5 +1,5 @@
+import {createHeroMotion} from '../../../dotori-tripo-cast/refresh-20261208/hero-motion.mjs';
 import { createScene } from '../../../dokdo-post-game/scene.mjs';
-import {BANDI_SCALE} from '../../../dotori-tripo-cast/bandi/bandi-scale.mjs';
 import { GLTFLoader } from '../../../dokdo-post-game/village/vendor/three-r162/GLTFLoader.js';
 import * as THREE from '../../../dokdo-post-game/lib/three.module.min.js';
 import { createObservatoryDisplay, validObservatoryReward } from './observatory-display.mjs';
@@ -7,7 +7,7 @@ import { createObservatoryStaging } from './observatory-staging.mjs';
 import {lightHarborEvening} from '../../harbor-evening.mjs';
 import {createHarborExhibit} from '../../harbor-exhibit.mjs';
 
-const { AnimationMixer, Group, Vector3 } = THREE;
+const { Group, Vector3 } = THREE;
 
 const status = document.querySelector('output');
 const START_MESSAGE = '포리에게 걸어가 첫 부탁을 들어요.';
@@ -19,7 +19,7 @@ const LIT_MESSAGE = '내가 쌓은 전망대에 등불이 켜졌어요 · 받침
 try {
   const canvas = document.querySelector('canvas');
   const gltf = await new GLTFLoader().loadAsync(
-    new URL('../../../dotori-tripo-cast/bandi/bandi-walk.glb', import.meta.url).href
+    new URL('../../../dotori-tripo-cast/refresh-20261208/bandi-v2.glb', import.meta.url).href
   );
   const scene = createScene(canvas, updateResident);
   const { world } = scene;
@@ -32,12 +32,10 @@ try {
     if (child.name !== 'actor-ground-shadow') hiddenRabbit.add(child);
   }
   player.g.add(hiddenRabbit, gltf.scene);
-  gltf.scene.scale.setScalar(BANDI_SCALE);
+  gltf.scene.scale.setScalar(1.30);
   const bandiMesh = gltf.scene.getObjectByProperty('isMesh', true);
   bandiMesh.castShadow = true;
-  const mixer = new AnimationMixer(gltf.scene);
-  const clip = gltf.animations[0];
-  mixer.clipAction(clip).play();
+  const motion = createHeroMotion(player, gltf.scene, bandiMesh, 'bandi');
 
   const resident = 'r3';
   lightHarborEvening(scene,resident);
@@ -300,13 +298,8 @@ try {
     { passive: true }
   );
 
-  let lastDistance = player.distance;
   let prevX = player.g.position.x;
   let prevZ = player.g.position.z;
-  let cycle = 0;
-  let stepBlend = 0;
-  let hemBlend = 0;
-  let flowerBlend = 0;
   const originalFrame = world.frame.bind(world);
 
   world.frame = (dt, ...rest) => {
@@ -319,21 +312,7 @@ try {
     prevX = player.g.position.x;
     prevZ = player.g.position.z;
 
-    const travel = Math.max(0, player.distance - lastDistance);
-    lastDistance = player.distance;
-    const speed = dt > 0 ? Math.min(1, travel / (dt * 3.2)) : 0;
-    const follow = (current, target, rate) => current + (target - current) * -Math.expm1(-dt * rate);
-    stepBlend = follow(stepBlend, speed, 15);
-    hemBlend = follow(hemBlend, stepBlend, 9);
-    flowerBlend = follow(flowerBlend, stepBlend, 6);
-    cycle = (cycle + travel / 1.65 + dt * (1 - speed) * stepBlend * 0.9) % 1;
-    mixer.setTime(cycle * clip.duration);
-    bandiMesh.morphTargetInfluences.forEach((value, i) => {
-      bandiMesh.morphTargetInfluences[i] =
-        value * (i === 4 ? flowerBlend : i === 3 ? hemBlend : stepBlend);
-    });
-    gltf.scene.position.y = 0.026 * (1 - Math.cos(cycle * Math.PI * 4)) * stepBlend;
-    gltf.scene.rotation.z = 0.019 * Math.sin(cycle * Math.PI * 2) * stepBlend;
+    motion.update(dt, rest[1]);
 
     if (ceremonyActive && installed && pori) {
       ceremonyTime += dt;

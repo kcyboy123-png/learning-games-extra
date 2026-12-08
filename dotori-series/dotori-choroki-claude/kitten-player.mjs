@@ -1,8 +1,9 @@
+import {attachChorokiModel} from '../dotori-tripo-cast/refresh-20261208/choroki-player.mjs';
 import {GLTFLoader} from './village/vendor/three-r162/GLTFLoader.js';
 import * as T from './lib/three.module.min.js';
 
 // Local character study. All coordinates are relative to the soles, facing +Z.
-export async function attachChoroki(world) {
+async function attachLegacyChoroki(world) {
   const player = world.player;
   const original = player.g.children.filter(c => c.name !== 'actor-ground-shadow');
   const bounds = new T.Box3();
@@ -47,4 +48,13 @@ export async function attachChoroki(world) {
     root.position.y=.012*scale*Math.abs(step);tailPivot.rotation.y=.13*step;
   };
   return {model:root,scale,get blend(){return blend;}};
+}
+
+export async function attachChoroki(world) {
+  try {
+    return await attachChorokiModel(world, GLTFLoader);
+  } catch (error) {
+    console.warn("초록이 새 모델을 불러오지 못했습니다.", error);
+    return attachLegacyChoroki(world);
+  }
 }
