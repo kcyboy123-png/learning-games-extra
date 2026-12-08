@@ -1,6 +1,6 @@
 import {node,button,clear,setPressed} from './dom.mjs';
 import {createSolidView} from './solid-view.mjs?v=gifts-math-final-20261119';
-import {netFigure,createFoldView} from './net-board.mjs';
+import {netFigure,createFoldView} from './net-board.mjs?v=net-perf-20261208';
 import {unfoldByFolds} from '../lib/net.mjs';
 import {cuboid,FACE_LABEL} from '../lib/geometry.mjs';
 

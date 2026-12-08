@@ -1,4 +1,4 @@
-import {postalCut} from './postal-cut.mjs?v=three-pass-20261120';
+import {postalCut} from './postal-cut.mjs?v=net-perf-20261208';
 import {paperSurface} from './paper-surface.mjs?v=carton-material-20261119';
 // 단계(step) 종류별 조작 화면. 각 렌더러는 {el, tools, getAnswer, markWrong, afterCheck?, undo?} 를 돌려준다.
 // 채점은 data/workshops.mjs의 check가 하고, 여기서는 답을 모으고 틀린 부분만 표시한다.
@@ -7,7 +7,7 @@ import {canonicalKey, foldNet, unfoldByFolds} from '../lib/net.mjs';
 import {planBoard} from '../lib/board-layout.mjs';
 import {createSolidView, meshFor, solidFigure} from './solid-view.mjs?v=gifts-math-final-20261119';
 import {createSketchView, orthoFigure, sketchFigure, fullEdges} from './sketch-view.mjs?v=gifts-math-final-20261119';
-import {createNetBoard, netFigure, createFoldView} from './net-board.mjs?v=net-touch-20261123';
+import {createNetBoard, netFigure, createFoldView} from './net-board.mjs?v=net-perf-20261208';
 import {createRobotView} from './robot-view.mjs?v=ui-journey-20261118';
 import {node, svg, button, setPressed, clear, announce, reducedMotion, pressable} from './dom.mjs?v=tactile-audit-e-20261118';
 

@@ -445,32 +445,52 @@ export function createFoldView({pieces, dims, highlight = [], size = 380, labelO
     }
   }
   let t = 0, target = 1, yaw=homeYaw, pitch=homePitch, drag=null;
+  let orbitFrame=null, foldedAt=null, foldedPositions;
+  const grain=paperSurface(el);
+  const artwork=svg('g');
+  el.append(artwork);
+  function cancelOrbitFrame(){
+    if(orbitFrame===null)return;
+    cancelAnimationFrame(orbitFrame);
+    orbitFrame=null;
+  }
   const orbitHint = node('small',{class:'mini',text:'소포를 밀어 돌려요'});
   function resetView(){yaw=homeYaw;pitch=homePitch;draw();}
   const resetOrbit = interactive && tracked ? button('도장 찍은 면 다시 보기',resetView,{cls:'small'}) : null;
   function syncOrbit(){
     if(!resetOrbit)return;
     const moved=Math.abs(Math.sin((yaw-homeYaw)/2))>.012 || Math.abs(pitch-homePitch)>.024;
-    resetOrbit.hidden=!moved;
-    orbitHint.hidden=moved;
+    if(resetOrbit.hidden===moved)resetOrbit.hidden=!moved;
+    if(orbitHint.hidden!==moved)orbitHint.hidden=moved;
   }
   if(interactive){
     el.style.touchAction='none';el.style.cursor='grab';el.setAttribute('tabindex','0');
     el.setAttribute('aria-label','접은 소포. 끌거나 방향키로 돌려요.');
     el.onpointerdown=e=>{if(!e.isPrimary || e.button!==0)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw,pitch};el.setPointerCapture(e.pointerId);};
-    el.onpointermove=e=>{if(drag?.id!==e.pointerId)return;yaw=drag.yaw+(e.clientX-drag.x)*.013;pitch=Math.max(-1.5,Math.min(1.5,drag.pitch+(e.clientY-drag.y)*.012));draw();};
+    el.onpointermove=e=>{
+      if(drag?.id!==e.pointerId)return;
+      yaw=drag.yaw+(e.clientX-drag.x)*.013;
+      pitch=Math.max(-1.5,Math.min(1.5,drag.pitch+(e.clientY-drag.y)*.012));
+      if(foldFrame===null&&orbitFrame===null)orbitFrame=requestAnimationFrame(()=>{
+        orbitFrame=null;
+        if(root.isConnected)draw();
+      });
+    };
     el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null;};
     el.onkeydown=e=>{if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home'].includes(e.key))return;e.preventDefault();
       if(e.key==='Home'){resetView();return;}else if(e.key==='ArrowLeft'||e.key==='ArrowRight')yaw+=e.key==='ArrowRight'?.25:-.25;
       else pitch=Math.max(-1.5,Math.min(1.5,pitch+(e.key==='ArrowUp'?-.2:.2)));draw();};
   }
   function draw() {
+    cancelOrbitFrame();
     syncOrbit();
-    clear(el);
-    const grain = paperSurface(el);
-    const pos = foldPositions(pieces, tree, t);
+    const next=document.createDocumentFragment();
+    if(foldedAt!==t){
+      foldedPositions=foldPositions(pieces,tree,t);
+      foldedAt=t;
+    }
     const faces = pieces.map(p => {
-      const pts3 = pos[p.id].map(q => rotate([q[0] - center0[0], q[1] - center0[1] - (t * (dims ? dims.y : 1)) / 2, q[2] - center0[2]], yaw, pitch));
+      const pts3 = foldedPositions[p.id].map(q => rotate([q[0] - center0[0], q[1] - center0[1] - (t * (dims ? dims.y : 1)) / 2, q[2] - center0[2]], yaw, pitch));
       const n = normalOf(pts3);
       return {p, pts: pts3.map(q => [q[0] * unit, -q[1] * unit]), depth: pts3.reduce((s, q) => s + q[2], 0) / 4, n};
     }).sort((a, b2) => a.depth - b2.depth);
@@ -483,45 +503,53 @@ export function createFoldView({pieces, dims, highlight = [], size = 380, labelO
       const scale=size*.83/Math.max(1,right-left,bottom-top);
       if(t>0){
         const bottomY=(bottom-cy)*scale;
-        el.append(svg('ellipse',{cx:0,cy:bottomY+3,rx:(right-left)*scale*.42,ry:Math.max(2,size*.017),fill:'#746448',opacity:.11*t,'pointer-events':'none'}));
+        next.append(svg('ellipse',{cx:0,cy:bottomY+3,rx:(right-left)*scale*.42,ry:Math.max(2,size*.017),fill:'#746448',opacity:.11*t,'pointer-events':'none'}));
       }
       for(const face of faces)face.pts=face.pts.map(([x,y])=>[(x-cx)*scale,(y-cy)*scale]);
     }
     for (const f of faces) {
       const bright = 0.62 + 0.38 * Math.abs(dot(f.n, LIGHT));
       const fill = overlap.has(f.p.id) ? '#e97b6b' : tracked===f.p.id ? `rgb(${Math.round(248*(.7+.3*bright))},${Math.round(159*(.7+.3*bright))},${Math.round(91*(.7+.3*bright))})` : `rgb(${Math.round(214 * bright)},${Math.round(178 * bright)},${Math.round(131 * bright)})`;
-      el.append(svg('polygon', {points: f.pts.map(q => q.join(',')).join(' '), fill,'data-fold-face':f.p.id, class: 'fold-face' + (overlap.has(f.p.id) ? ' overlap' : ''), opacity: .96}));
-      el.append(svg('polygon', {points: f.pts.map(q => q.join(',')).join(' '), fill: grain, class: 'paper-grain', 'pointer-events': 'none'}));
+      const points=f.pts.map(q=>q.join(',')).join(' ');
+      next.append(svg('polygon', {points, fill,'data-fold-face':f.p.id, class: 'fold-face' + (overlap.has(f.p.id) ? ' overlap' : ''), opacity: .96}));
+      next.append(svg('polygon', {points, fill: grain, class: 'paper-grain', 'pointer-events': 'none'}));
       if(tracked===f.p.id){
         const [a,b,,d]=f.pts;
-        el.append(parcelPostmark(a[0],a[1],b[0]-a[0],b[1]-a[1],d[0]-a[0],d[1]-a[1]));
+        next.append(parcelPostmark(a[0],a[1],b[0]-a[0],b[1]-a[1],d[0]-a[0],d[1]-a[1]));
         const center=f.pts.reduce(([x,y],p)=>[x+p[0]/4,y+p[1]/4],[0,0]);
         const inset=f.pts.map(([x,y])=>[x+(center[0]-x)*.11,y+(center[1]-y)*.11]);
-        el.append(svg('polygon',{points:inset.map(p=>p.join(',')).join(' '),fill:'none',stroke:'#673f28','stroke-width':1.8,'stroke-dasharray':'4 2','pointer-events':'none','data-tracked-face':f.p.id}));
+        next.append(svg('polygon',{points:inset.map(p=>p.join(',')).join(' '),fill:'none',stroke:'#673f28','stroke-width':1.8,'stroke-dasharray':'4 2','pointer-events':'none','data-tracked-face':f.p.id}));
       }
-      if (labelOf) { const c = f.pts.reduce((a, q) => [a[0] + q[0] / 4, a[1] + q[1] / 4], [0, 0]); el.append(svg('text', {x: c[0], y: c[1] + 5, class: 'label', style: 'font-size:13px', 'text-anchor': 'middle', text: labelOf(f.p.id)})); }
+      if (labelOf) { const c = f.pts.reduce((a, q) => [a[0] + q[0] / 4, a[1] + q[1] / 4], [0, 0]); next.append(svg('text', {x: c[0], y: c[1] + 5, class: 'label', style: 'font-size:13px', 'text-anchor': 'middle', text: labelOf(f.p.id)})); }
     }
+    artwork.replaceChildren(next);
   }
   const slider = node('input', {type: 'range', min: '0', max: '100', value: '0', 'aria-label': '접기 정도'});
   slider.addEventListener('pointerdown',stop);
   slider.addEventListener('input', () => { stop();t = Number(slider.value) / 100;target=t>=1?0:1; draw();syncControls(); });
-  let timer = null;
-  function syncControls(){play.querySelector('span:last-child').textContent=target===0?'펼치기':'접기';play.disabled=timer!==null;pause.disabled=timer===null;slider.setAttribute('aria-valuetext',t===0?'완전히 펼침':t===1?'상자로 접힘':`${Math.round(t*100)}% 접힘`);}
-  function stop(){if(timer){clearInterval(timer);timer=null;}syncControls();}
+  let foldFrame = null;
+  function syncControls(){play.querySelector('span:last-child').textContent=target===0?'펼치기':'접기';play.disabled=foldFrame!==null;pause.disabled=foldFrame===null;slider.setAttribute('aria-valuetext',t===0?'완전히 펼침':t===1?'상자로 접힘':`${Math.round(t*100)}% 접힘`);}
+  function stop(){
+    cancelOrbitFrame();
+    if(foldFrame!==null){cancelAnimationFrame(foldFrame);foldFrame=null;}
+    syncControls();
+  }
   const play = button('접기', () => {
-    if (timer) { clearInterval(timer); timer = null; }
     if (reducedMotion()) { t = target;target=t>=1?0:1; slider.value = String(t * 100); draw();syncControls(); return; }
     const start = performance.now(), from = t, to = target;
-    timer = setInterval(() => {
-      const k = Math.min(1, (performance.now() - start) / 1400);
+    function animate(now){
+      const k = Math.max(0,Math.min(1,(now-start)/1400));
       t = from + (to - from) * (k < .5 ? 2 * k * k : -1 + (4 - 2 * k) * k);
       slider.value = String(Math.round(t * 100)); draw();
-      if (k >= 1) { clearInterval(timer); timer = null;target=t>=1?0:1; }
+      foldFrame=k<1&&root.isConnected?requestAnimationFrame(animate):null;
+      if(k>=1)target=t>=1?0:1;
       syncControls();
-    }, 16);
+    }
+    cancelOrbitFrame();
+    foldFrame=requestAnimationFrame(animate);
     syncControls();
   }, {cls: 'small', icon: '▶'});
-  const pause = button('잠시 멈춤', stop, {cls: 'small'});
+  const pause = button('잠시 멈춤', () => {stop();draw();}, {cls: 'small'});
   const row = node('div', {class: 'slider-row'}, [play, pause, node('span', {class: 'mini', text: '펼침'}), slider, node('span', {class: 'mini', text: '상자'})]);
   root.append(el);
   if(interactive){
