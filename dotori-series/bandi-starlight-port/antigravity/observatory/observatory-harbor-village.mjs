@@ -10,8 +10,10 @@ import {createHarborExhibit} from '../../harbor-exhibit.mjs';
 const { Group, Vector3 } = THREE;
 
 const status = document.querySelector('output');
-const START_MESSAGE = '포리에게 걸어가 첫 부탁을 들어요.';
-const NEAR_MESSAGE = '포리가 전망대 탑과 24 cm³ 받침을 부탁해요.';
+const topic=new URLSearchParams(location.search).get('topic');
+const START_MESSAGE = topic==='volume'?'포리에게 가서 부피가 24 cm³인 받침을 만들어 보세요.':topic==='solid'?'포리에게 가서 쌓기나무로 전망대 탑을 만들어 보세요.':'포리에게 걸어가 첫 부탁을 들어요.';
+document.querySelector('#nextStep').textContent=START_MESSAGE;
+const NEAR_MESSAGE = '포리가 전망대 탑과 받침을 부탁해요.';
 const RESUME_MESSAGE = '포리에게 말을 걸어 만들던 전망대를 이어서 완성해요.';
 const LIGHTING_MESSAGE = '내가 쌓은 탑에 포리가 따뜻한 첫 등불을 켜요…';
 const LIT_MESSAGE = '내가 쌓은 전망대에 등불이 켜졌어요 · 받침 24 cm³';

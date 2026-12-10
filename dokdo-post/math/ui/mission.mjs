@@ -113,7 +113,7 @@ export function runMission({activity, workshop, progress, scored = true, contain
       if(activity.postal && activity.id==='w5-m3' && String(kind).startsWith('repair-')){
         if(kind==='repair-ready'){banner.replaceChildren(node('strong',{text:'여섯 면을 붙였어요'}),node('small',{text:'접으면 어느 면이 마주 볼까요?'}));return;}
         const preview=kind==='repair-preview';
-        banner.replaceChildren(node('strong',{text:preview?'접으면 어디에서 만날까?':(index===0?'마지막 한 면을 붙여요':'다른 모양으로 여섯 면을 이어요')}),node('small',{text:preview?'손잡이로 접기 · 다시 고치기':'종이 한 장 → 붙일 자리'}));return;
+        banner.replaceChildren(node('strong',{text:preview?'붙인 종이를 접어 확인해요':(index===0?'마지막 한 면을 붙여요':'다른 모양으로 여섯 면을 이어요')}),node('small',{text:preview?'손잡이를 밀어 접거나 펼쳐요.':'종이 한 장 → 붙일 자리'}));return;
       }
       if(String(kind).startsWith('repair-')){banner.replaceChildren(node('strong',{text:kind==='repair-edit'?(step.replaceable?'맞지 않는 종이를 바꿔요':'종이를 옮겨 전개도를 고쳐요'):kind==='repair-preview'?'접힌 모습을 살펴봐요':'?에 들어갈 길이를 써요'}),node('small',{text:kind==='repair-edit'?'종이 끌기 · 눌러 집고 놓기':kind==='repair-preview'?'다시 고치거나 다음으로':'맞닿는 변의 길이를 살펴봐요'}));return;}
       const ready=['ready','check'].includes(kind);

@@ -49,7 +49,7 @@ export const GAME={
   return tags;
  },
  summary(work){
-  const svg=svgRoot(424,142,'summary');
+  const svg=svgRoot(470,142,'summary');
   svgEl('rect',{x:10,y:10,width:174,height:52,rx:9,fill:'#edd7b1',stroke:'#a98252','stroke-width':2},svg);
   svgEl('rect',{x:10,y:68,width:174,height:64,rx:9,fill:'#edd7b1',stroke:'#a98252','stroke-width':2},svg);
   for(let r=0;r<2;r++)for(let c=0;c<6;c++)drawPot(svg,26+c*28,28+r*22,7.5,'tomato');

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-  <meta charset="utf-8">
+  <meta charset="utf-8"><script src="../graphics-help.js"></script>
   <base href="../dotori-choroki-claude/">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>포리의 노을빛 물감 가게 · 초록이의 노을 미술골목</title>
@@ -31,7 +31,7 @@
       visibility: hidden;
     }
   </style>
-</head>
+<style>#menu{min-width:44px;min-height:44px}</style></head>
 <body>
   <canvas id="world" aria-label="도토리마을 입체 지도"></canvas>
   <div id="dusk" aria-hidden="true"></div>
@@ -42,7 +42,7 @@
     </div>
     <nav>
       <button id="follow">내 위치</button>
-      <button id="menu">☰ 수첩</button>
+      <button id="menu"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;pointer-events:none"><rect x="5" y="3" width="15" height="18" rx="2"/><path d="M9 3v18m3-12h5"/></svg> 수첩</button>
     </nav>
   </header>
   <div id="markers"><button id="stopPin" class="pin" hidden></button></div>
@@ -54,7 +54,7 @@
   </aside>
   <div id="fieldPad" hidden aria-hidden="true"><span></span></div>
   <div id="movement">
-    <button id="stick" aria-label="자유 걷기: 누른 채 방향으로 밀어요"><span id="stickKnob" aria-hidden="true">✦</span></button>
+    <button id="stick" aria-label="자유 걷기: 누른 채 방향으로 밀어요"><span id="stickKnob" aria-hidden="true"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;pointer-events:none"><path d="m12 3 2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2Z"/></svg></span></button>
     <small>땅 톡 · 밀어서 걷기</small>
   </div>
   <footer>

@@ -131,3 +131,6 @@ body.sailing #movement,body.postal-entering #movement,body.postal-entering #task
 .gift-work{align-self:center;max-height:min(23vh,190px);background:#fffaf1;border-radius:6px;box-shadow:0 3px 9px #4d39152e}
 .gift-speech p{display:flex;align-items:baseline;gap:.75em;margin:.65em 0;line-height:1.5}
 .gift-speech strong{flex:0 0 3.4em;color:#375846}
+/* Codex celebration picture on the thanks screen. */
+.reward-art{display:block;width:100%;height:clamp(96px,22dvh,190px);object-fit:cover;object-position:center 40%;border-radius:12px;margin:0 0 8px}
+@media(max-height:800px){.reward-art{height:96px}}

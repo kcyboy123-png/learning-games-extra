@@ -892,7 +892,7 @@ button { touch-action: manipulation; }
   .numpad button { min-height: 36px; }
   .toolbar-row { margin-top: 6px; }
 }
-#task.first-cart::before{content:"";display:block;height:52px;margin:-3px 0 7px;border-radius:9px;background:#e5ddbd url("assets/circle-art/story-wheel.jpg") center 52% / cover no-repeat}
+#task.first-cart::before{content:"";display:block;height:52px;margin:-3px 0 7px;border-radius:9px;background:#e5ddbd url("assets/circle-art/story-wheel-v2.jpg") center 52% / cover no-repeat}
 #task.first-cart .task-resident{top:62px}
 .dialogue-bar.cart-story{display:grid;grid-template-columns:clamp(125px,25%,205px) 1fr;align-items:stretch;gap:0;overflow:hidden;padding:0;border:1px solid #c6aa80;background:linear-gradient(110deg,#f2ddbd,#fff3df);border-radius:15px}
 .cart-story .cart-story-art{width:100%;height:clamp(102px,15vh,144px);object-fit:cover;object-position:50% 68%;pointer-events:none}

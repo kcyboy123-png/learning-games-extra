@@ -1,7 +1,7 @@
 // 보리의 울타리 정원 — story, places and text for the shared spring core. 보리 is the existing panda neighbour (r4), unchanged.
 import {STEPS,beds} from './steps.mjs';
 import {buildYard} from './yard.mjs';
-import {svgEl,svgRoot} from './widgets.mjs';
+import {make,svgEl,svgRoot} from './widgets.mjs';
 
 const T=(eyebrow,title,hint,act,arrived)=>[eyebrow,title,hint,act,arrived];
 export const GAME={
@@ -27,13 +27,20 @@ export const GAME={
   growing:'꽃이 피어요',revisit:'직사각형, 평행사변형, 삼각형, 사다리꼴, 마름모. 내가 만든 모양 그대로예요.',afterReport:'울타리 정원 보러 가기'
  },
  summary(work){
-  const svg=svgRoot(380,130,'summary'),u=9;let x=10;
+  const result=make('div','garden-results');
+  const values={rect:['첫 직사각형',15],pick:['고른 화단',work[1]?.w*work[1]?.h],para:['평행사변형',18],tri:['삼각형',6],trap:['사다리꼴',9],rhom:['마름모',12]};
   for(const b of beds(work)){
-   const w=Math.max(...b.pts.map(p=>p[0]));
-   svgEl('polygon',{points:b.pts.map(([px,py])=>(x+px*u)+','+(16+py*u)).join(' '),fill:b.color,stroke:'#7a5a3a','stroke-width':2},svg);
-   x+=w*u+12;
+   const [label,area]=values[b.id];
+   const item=make('figure'),caption=make('figcaption');
+   const svg=svgRoot(100,55);
+   svg.setAttribute('aria-hidden','true');
+   const w=Math.max(...b.pts.map(p=>p[0])),h=Math.max(...b.pts.map(p=>p[1]));
+   const scale=Math.min(78/w,43/h),x=(100-w*scale)/2,y=(55-h*scale)/2;
+   svgEl('polygon',{points:b.pts.map(([px,py])=>(x+px*scale)+','+(y+py*scale)).join(' '),fill:b.color,stroke:'#7a5a3a','stroke-width':2},svg);
+   caption.append(make('span','',label),make('b','',area+' m²'));
+   if(b.fence)caption.append(make('small','','둘레 16 m'));
+   item.append(svg,caption);result.append(item);
   }
-  const t=svgEl('text',{x:10,y:118,class:'summary-label'},svg);t.textContent='둘레 16 m · 넓이 15 m² · 18 m² · 6 m² · 9 m² · 12 m²';
-  return svg;
+  return result;
  }
 };

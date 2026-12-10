@@ -9,6 +9,7 @@ export const STORIES=[
  {to:'독도 친구들',opening:'우리 편지를 한 상자에 담아 줄래?',why:'상자 모양, 구성 요소, 겨냥도와 전개도를 차례로 살펴보며 마지막 학습 모형을 준비하자.',first:'지금까지 했던 방법을 하나씩 떠올려 봐. 어려우면 조작 안내부터 다시 볼 수 있어.',finish:'친구들의 마음을 모두 담았어요.',reply:'우리 마음도 마을로 보낼게. 고마워!'}
 ];
 export const portrait=id=>`assets/resident-${Math.min(id,5)}.png`;
+export const requestScene=id=>new URL(`./assets/request-scenes/request-${id+1}.webp`,import.meta.url).href;
 // Small deterministic item illustrations remain separate from the assessed geometry.
 const giftImages=new Map();
 export function itemImage(id){

@@ -988,7 +988,7 @@ body:has(.cloth-flags) {
     root.innerHTML = `
       <div class="task-head">
         <div>
-          <h2 class="task-title">두 변의 길이가 같은 깃발을 모두 골라요</h2>
+          <h2 class="task-title">1. 두 변의 길이가 같은 깃발을 모두 골라요</h2>
           <p class="task-sub">깃발을 누르면 줄에 걸려요.</p>
         </div>
         <div class="status-chip flag-sampler" aria-label="깃발끈에 고른 천 ${state.q1Selected.length}장">
@@ -1322,7 +1322,7 @@ body:has(.cloth-flags) {
               <svg viewBox="0 0 150 116" width="150" height="116">${it.svg}${state.q5ShowSquare ? it.squareSvg : ''}</svg>
               <div class="mini-tag-row">
                 ${['예각', '직각', '둔각'].map((t) => `
-                  <button type="button" class="mini-tag-btn ${picked === t ? 'selected' : ''}" data-item="${it.id}" data-tag="${t}">${t}</button>
+                  <button type="button" class="mini-tag-btn ${picked === t ? 'selected' : ''}" data-item="${it.id}" data-tag="${t}">${t}<br/>삼각형</button>
                 `).join('')}
               </div>
             </div>`;
@@ -1839,11 +1839,11 @@ body:has(.cloth-flags) {
         <div>
           <p style="margin:0 0 8px;font-size:18px;font-weight:800;color:var(--accent-dark);">${design.label}</p>
           <p style="margin:0 0 8px;font-size:14px;color:var(--ink-soft);line-height:1.55;">
-            꼭짓점 좌표: <strong>${ptsText}</strong><br/>
+
             마을 선착장 축제 마당에서 사슴에게 전하면 이 모양과 색 그대로 축제 줄에 걸려요.
           </p>
           <p style="margin:0;font-size:13px;color:var(--ink-soft);">
-            ${IS_INTEGRATED_3D ? '아래 버튼을 누르면 3D 도토리마을로 바로 돌아갑니다.' : '단독 테스트 모드입니다. 3D 마을 진입 화면에서 열면 축제 마당 전달로 바로 이어집니다.'}
+            ${IS_INTEGRATED_3D ? '아래 버튼을 누르면 도토리마을로 돌아가요.' : '단독 테스트 모드입니다. 3D 마을 진입 화면에서 열면 축제 마당 전달로 바로 이어집니다.'}
           </p>
         </div>
       </div>

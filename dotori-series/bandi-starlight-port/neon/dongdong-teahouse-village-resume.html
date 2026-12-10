@@ -93,6 +93,10 @@
   .cup:not(.full) { background: linear-gradient(104deg,#b1c7ac,#fbfff0 45%,#99bba6) }
   .cup:not(.full)::before { background: radial-gradient(ellipse,#a4b89a,#f9f2de 78%);border-color:#8ea78c }
   .cup.next { box-shadow: 0 4px 0 #84513134,0 0 0 4px #ffdf997f; border-top-color:#206b58; background-color:#e8f4df }
+  /* Codex pictures: tea-table desk behind the work tray, panda badge on the guide line, celebration on the results. */
+  .stage{background:linear-gradient(#d8b68ab3,#b98d5cc7),url("./teahouse-desk-bg.webp") center/cover}
+  #guide{padding-left:66px;background:#e6ead6 url("./badge-dongdong-panda.webp") 10px center/46px no-repeat}
+  .tea-reward{display:block;width:100%;height:clamp(110px,24dvh,220px);object-fit:cover;border-radius:12px;margin-bottom:10px}
 </style>
 <link rel="stylesheet" href="../harbor-workbench.css">
 <main>
@@ -124,6 +128,7 @@
     </section>
   </div>
   <section id="orderResults" hidden>
+    <img class="tea-reward" src="./reward-teahouse.webp" width="960" height="540" alt="김이 피어오르는 찻상 앞에서 동동이와 반디와 이웃 친구들이 찻잔을 나누는 장면" onerror="this.remove()">
     <div class="served-preview" id="servedPreview"></div>
     <strong class="remaining-note" id="remainingNote"></strong>
     <table>
@@ -234,7 +239,8 @@
     $('stage').classList.toggle('first-flow',firstPour);
     $('orderTitle').textContent = (first ? '첫 주문' : '두 번째 주문') + ' · ' + format(order.total);
     $('cupLabel').textContent = '한 잔에 ' + format(order.cup);
-    $('volume').textContent = format(remaining);
+    // The last remainder is the student's answer, so the pot hides it until the order is checked.
+    $('volume').textContent = full && hasRemainder && !current.handled ? '? L' : format(remaining);
     $('fill').style.height = remaining / order.total * 100 + '%';
     $('fill').closest('.pot').classList.toggle('has-remainder', full && hasRemainder);
     $('cups').style.gridTemplateColumns = 'repeat(' + order.max + ', minmax(0,1fr))';
@@ -409,7 +415,16 @@
     clearAnswers();
     saveAndRender();
   };
+  let resetArmed = false;
   $('reset').onclick = () => {
+    if (!resetArmed) {
+      resetArmed = true;
+      $('reset').textContent = '한 번 더 누르면 처음부터';
+      setTimeout(() => { resetArmed = false; $('reset').textContent = '처음부터'; }, 3000);
+      return;
+    }
+    resetArmed = false;
+    $('reset').textContent = '처음부터';
     state = fresh();
     clearAnswers();
     saveAndRender();

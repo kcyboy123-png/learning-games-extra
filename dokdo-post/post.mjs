@@ -45,7 +45,7 @@ function objective(){
  if(bag.length&&([3,6].includes(id)||!progress.current()))return{stop:'H',title:'준비한 소포를 보내요',hint:`${bag.map(r=>r.name).join('·')}의 소포가 가방에 있어요. 개별 배송도 할 수 있어요.`};
  return state.accepted.includes(id)?{stop:'P',title:`${REQUESTS[id].name}의 선물 포장`,hint:'꽃 아치 우체국으로 가요.'}:{stop:id===6?'P':'r'+id,title:`${REQUESTS[id].name}의 부탁`,hint:id===6?'마지막 공동 소포를 준비해요. 우체국 앞에서 마을 친구들의 부탁을 들어요.':REQUESTS[id].name+'에게 가서 부탁을 들어요.'};
 }
-function go(stop){$('dialog').close();guided=stop;scene.walk(stop);save();render();say('작은 화살표를 따라 걸어요. 가까이 가면 목적지를 눌러요.');}
+function go(stop){$('dialog').close();guided=stop;scene.walk(stop);save();render();say('목적지 말풍선을 누르거나 화살표를 따라 걸어요.');}
 function accept(id){if(!canAccept(progress,state,id))return;modal(`${REQUESTS[id].name}의 부탁`,STORIES[id].opening,[button('내가 포장할게!',()=>{if(!state.accepted.includes(id))state.accepted.push(id);guided=null;save();$('dialog').close();if(scene.near('P'))pack();else go('P');},true)]);const art=document.createElement('div');art.className='story-art';for(const [src,alt]of [[portrait(id),REQUESTS[id].name],[itemImage(id),REQUESTS[id].item]]){const img=document.createElement('img');img.src=src;img.alt=alt;art.append(img);}const address=document.createElement('div');address.className='request-address';const recipient=document.createElement('strong');recipient.textContent=placeNames[REQUESTS[id].destination]+' · '+STORIES[id].to;const item=document.createElement('span');item.textContent='보낼 물건 · '+REQUESTS[id].item;address.append(recipient,item);art.append(address);const why=document.createElement('details');why.className='request-why';const more=document.createElement('summary');more.textContent='포장 이유';const detail=document.createElement('p');detail.textContent=STORIES[id].why;why.append(more,detail);$('dialogBody').insertBefore(art,$('dialogBody').children[1]);$('dialogBody').insertBefore(why,$('dialogBody').querySelector('button'));if(id===0){art.remove();$('dialogBody').querySelector('p').textContent='이 컵, 안전하게 보내 줄래?';$('dialogBody').insertBefore(momoRequestFilm($('dialog')),$('dialogBody').children[1]);}}
 function arrive(stop){if(stop){state.place=stop;save();}render();}
 function interact(stop){
@@ -78,10 +78,10 @@ function render(){
   if(near){$('actions').firstChild.textContent='하던 포장 이어하기';cue.textContent='하던 포장 이어하기';}
  }
  if(o.stop==='H'&&bag.length){
-  $('hint').textContent=near?'소포 준비 끝 · 독도로 출발!':'소포 준비 끝 · 선착장으로';
+  $('hint').textContent=near?'소포 준비 끝 · 독도로 출발!':'선착장 말풍선을 누르면 걸어가요.';
   $('actions').append(button('리본·우표 바꾸기',()=>{const r=bag[0];modal(r.name+'의 소포 꾸미기','고른 모습 그대로',[button('배송 이어가기',()=>go('H'),true)]);$('dialogBody').insertBefore(parcelCustomizer(progress,r.id,save),$('dialogBody').querySelector('button'));}));
  }
- if(state.island==='mist'&&deliveryHere)$('hint').textContent=(near?'소포 건네기 ↓':'소포와 함께 → '+placeNames[o.stop]);
+ if(state.island==='mist'&&deliveryHere)$('hint').textContent=(near?'소포 건네기 ↓':placeNames[o.stop]+' 말풍선을 눌러요.');
  if(state.island==='main'&&state.delivered.length===7&&o.stop==='P'){$('title').textContent='일곱 소포를 모두 전했어요';$('hint').textContent='답장 수첩을 읽거나 자유롭게 산책해요.';}
  if(state.island==='mist'&&!bag.length&&o.stop==='A')$('hint').textContent=near?'배송 완료 ✓ · 마을로 출발':'배송 완료 ✓ · 부두로';
  const mainAction=$('actions').firstElementChild;if(mainAction){const icon=document.createElement('span');icon.setAttribute('aria-hidden','true');icon.textContent=(near?seal.textContent:'↗')+' ';mainAction.prepend(icon);}

@@ -139,6 +139,12 @@
 .postal .repair-shelf .paper-return-pad.available{background:#fff5d9;color:#46613e}
 .postal .repair-shelf .paper-return-pad.drop-target{background:#d2e5b9;outline:3px solid #5a794c}
 .postal .repair-layout .result{margin:8px auto;max-width:290px}
+.postal .stage .repair-layout[data-phase="preview"] .result{max-height:none;overflow:visible}
+.postal .repair-layout[data-phase="preview"] .fold-view>svg{max-height:154px;max-width:100%}
+.postal .repair-layout[data-phase="preview"] .fold-view .slider-row{grid-template-columns:auto minmax(0,1fr) minmax(0,1fr) auto}
+.postal .repair-layout[data-phase="preview"] .slider-row .btn:first-child{grid-column:1/3}
+.postal .repair-layout[data-phase="preview"] .slider-row .btn:nth-child(2){grid-column:3/5}
+.postal .repair-layout[data-phase="preview"] .slider-row input{grid-column:2/4}
 .postal .repair-length[hidden]{display:none!important}
 .portrait .postal .repair-layout{flex-direction:column;align-items:center!important}
 .portrait .postal .repair-layout .net-board{width:100%;text-align:center}

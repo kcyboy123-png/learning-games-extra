@@ -298,12 +298,14 @@ export default {
   unit: '6학년 1학기 · 비와 비율',
   title: '포리의 노을빛 물감 가게',
   resident: '포리',
-  portrait: 'assets/pori.webp',
+  portrait: 'assets/badge-pori.webp',
   home: 'r1',
   homeName: '포리의 물감 가게 앞',
   homeApproach: [1.4, 0],
   object: '견본 물감과 빈 큰 간판',
-  askImage: '../dotori-choroki-ratio/pori-paint-first.webp',
+  askImage: '../dotori-choroki-ratio/assets/pori-paint-request-v2.webp',
+  rewardImage: '../dotori-choroki-ratio/assets/reward-pori-paint.webp',
+  rewardAlt: '포리와 초록이가 노을빛 물감 가게에서 같은 비로 섞은 물감을 보며 기뻐하는 장면',
   risk: '견본(자주 2컵 : 금빛 3컵)과 같은 노을빛으로 큰 간판을 칠해요.',
   objectArt: '<svg viewBox="0 0 120 120" aria-hidden="true"><rect x="12" y="22" width="96" height="62" rx="8" fill="#4b2d23" stroke="#d99b38" stroke-width="4"/><rect x="20" y="32" width="32" height="42" rx="4" fill="#9b2869"/><circle cx="30" cy="45" r="3" fill="#ffd9ef"/><circle cx="42" cy="60" r="3" fill="#ffd9ef"/><rect x="52" y="32" width="48" height="42" rx="4" fill="#e59413"/><line x1="58" y1="70" x2="76" y2="36" stroke="#fff0b8" stroke-width="4"/><line x1="76" y1="70" x2="94" y2="36" stroke="#fff0b8" stroke-width="4"/><rect x="28" y="92" width="22" height="20" rx="4" fill="#9b2869"/><rect x="54" y="92" width="34" height="20" rx="4" fill="#e59413"/></svg>',
   request: '두 물감을 섞어 이 견본과 같은 노을빛으로 간판을 칠해 줄래?',
@@ -322,7 +324,7 @@ export default {
   showTitle: '강가 전시장에 노을빛 간판을 걸어요',
   helper: {
     name: '초록이',
-    portrait: 'assets/choroki.webp',
+    portrait: 'assets/badge-choroki.webp',
     get line() {
       const sb = readSavedEpisodeResult();
       const ratio = sb?.ratio || '4:6';

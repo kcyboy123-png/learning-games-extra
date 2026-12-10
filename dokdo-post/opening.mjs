@@ -14,7 +14,16 @@ export function entryOpening(onDone,sound){
   dialog.style.setProperty('--entry-poster',`url("${video.poster}")`);
   const skip=el('button','entry-skip','마을로 들어가기 →'),resume=el('button','entry-play','▶ 오프닝 재생'),title=el('strong','entry-title','도토리마을 독도우체국');
   skip.type=resume.type='button';resume.hidden=true;const postcard=el('section','entry-postcard'),picture=el('div','postcard-picture'),address=el('div','postcard-address');
-  const stamp=art(asset('./assets/gift-polish/cup.webp'),'postcard-stamp');
+  const entryImage=(file,cls)=>{
+    const img=el('img',cls);img.alt='';img.loading='eager';img.fetchPriority='high';
+    img.addEventListener('error',()=>{img.src=asset(file)+'?retry=1'},{once:true});
+    img.src=asset(file);return img;
+  };
+  const stamp=entryImage('./assets/gift-polish/cup.webp','postcard-stamp');
+  const poster=entryImage('./assets/video/momo-request.webp','postcard-cover');
+  picture.append(poster);
+  video.addEventListener('playing',()=>{poster.hidden=true});
+  video.addEventListener('error',()=>{poster.hidden=false});
   const heading=el('div','postcard-heading');heading.append(title,el('span','postcard-route','모모의 바다빛 컵을 독도 친구에게.'));
   stamp.classList.add('momo-postage');
   const parcelStamp=el('div','parcel-stamp');

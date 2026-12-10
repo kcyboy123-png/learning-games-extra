@@ -365,7 +365,7 @@ const A4={
 
 // 5. 137: the 100-crate cannot go to four, so open it into ten 10-crates; then check with 4×34+1.
 const A5={
- title:'세 자리 수도 상자를 풀어요',order:'큰 소풍 주문: 열매 137개를 4명에게 똑같이 나누고, 남는 열매는 접시에 놓아요.',
+ title:'100개 상자를 풀어 나눠요',order:'열매 137개를 4명에게 똑같이 나누고, 남는 열매는 접시에 놓아요.',
  valid:d=>d.q===34&&d.r===1,
  note:()=>'137÷4=34…1. 검산 4×34+1=137.',
  run(ui){

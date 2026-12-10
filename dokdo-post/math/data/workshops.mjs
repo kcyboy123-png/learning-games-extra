@@ -337,12 +337,12 @@ const workshop3 = {
         {kind: 'sketch', dims: DIMS, view: STANDARD_VIEW, tool: 'toggle', given: {[E('LTF', 'LTK')]: 'dashed', [E('RBF', 'RBK')]: 'dashed', [E('LBK', 'RBK')]: 'solid'}, showLengths: true, instruction: '실선·점선이 잘못된 모서리를 눌러 고쳐요.', moa: '화면의 사선 길이가 아니라 적힌 길이를 봐요.',
           hint: '보이는 모서리 2개가 점선으로, 가려진 모서리 1개가 실선으로 잘못 그려져 있어요.',
           check: answer => checkSketchTypes(DIMS, STANDARD_VIEW, answer)},
-        {kind: 'fill', figure: {dims: DIMS, sketch: true, showLengths: true}, instruction: '가로 4cm, 세로 3cm, 높이 2cm 상자에서 보이지 않는 모서리 세 개의 길이의 합을 구해요.', moa: '방향이 같은 모서리는 길이가 같아요.',
-          hint: '가려진 모서리는 가로·세로·높이 방향으로 하나씩이에요. 4+3+2를 구해요.',
+        {kind: 'fill', figure: {dims: DIMS, sketch: true, showLengths: true}, instruction: '가로 4cm, 세로 2cm, 높이 3cm 상자에서 보이지 않는 모서리 세 개의 길이의 합을 구해요.', moa: '방향이 같은 모서리는 길이가 같아요.',
+          hint: '가려진 모서리는 가로·세로·높이 방향으로 하나씩이에요. 4+2+3을 구해요.',
           fields: [{id: 'sum', label: '보이지 않는 모서리 길이의 합', answer: String(hiddenEdgeLengthSum(cuboid(4, 3, 2))), unit: 'cm'}],
           check: answer => checkFill([{id: 'sum', answer: '9', wrongMessage: '화면에서 잰 사선이 아니라 적힌 실제 길이를 써요. 가려진 모서리는 방향마다 하나씩이에요.'}], answer)}
       ],
-      summary: '겨냥도에서 방향이 같은 모서리는 길이가 같아요. 가려진 모서리는 가로·세로·높이 하나씩이라 길이의 합은 4+3+2=9cm예요.'}
+      summary: '겨냥도에서 방향이 같은 모서리는 길이가 같아요. 가려진 모서리는 가로·세로·높이 하나씩이라 길이의 합은 4+2+3=9cm예요.'}
   ],
   reviews: [
     {id: 'w3-r1', title: '복습 1 · 겨냥도의 목적', situation: '겨냥도를 그리는 까닭을 골라요.',
@@ -538,7 +538,7 @@ const workshop6 = {
   npc: {name: '맞춤 포장원', greeting: '길이가 다른 4×3×2 상자야. 면의 크기가 딱 맞아야 포장이 돼. 함께 설계하자.', start: '맞춤 포장 시작'},
   missions: [
     {id: 'w6-m1', title: '맞는 면을 준비하기', situation: '4×3×2cm 주문에 맞는 직사각형을 종류별로 2장씩 준비해요.',
-      steps: [{kind: 'tray-count', dims: DIMS, tray: TRAY_432, instruction: '가로 4cm, 세로 3cm, 높이 2cm 상자에 필요한 직사각형을 종류별로 2장씩 골라요.', moa: '마주 보는 면은 크기가 같아요.',
+      steps: [{kind: 'tray-count', dims: DIMS, tray: TRAY_432, instruction: '가로 4cm, 세로 2cm, 높이 3cm 상자에 필요한 직사각형을 종류별로 2장씩 골라요.', moa: '마주 보는 면은 크기가 같아요.',
         hint: '앞·뒤는 4×3, 위·아래는 4×2, 왼·오른쪽은 3×2예요. 각각 2장씩 모두 6장이에요.',
         check(answer) {
           const counts = answer?.counts || {};
@@ -638,7 +638,7 @@ export const finalDelivery = {
       check(answer, ctx) {
         const r = checkRectNet(FINAL_DIMS, answer, ctx);
         if (!r.ok) return r;
-        if (String(answer?.values?.blank ?? '').trim() !== '4') return no('빈칸의 길이는 상자의 세로 4cm예요. 마주 보는 면과 같아요.', ['blank']);
+        if (String(answer?.values?.blank ?? '').trim() !== '4') return no('빈칸의 길이는 상자의 높이 4cm예요. 마주 보는 면과 같아요.', ['blank']);
         return ok();
       }}
   ],

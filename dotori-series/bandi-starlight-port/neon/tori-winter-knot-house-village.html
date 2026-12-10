@@ -1058,6 +1058,7 @@
     .measure-sample .mat-inner {padding-inline:6px}
     .measure-sample #m1Svg {max-height:none}
   }
+  .knot-reward-art{display:block;width:100%;height:clamp(90px,20dvh,180px);object-fit:cover;border-radius:12px;margin:0 0 10px}
 </style>
 <link rel="stylesheet" href="../harbor-workbench.css">
 </head>
@@ -1099,24 +1100,7 @@
   <!-- One-Line Instruction Bar -->
   <section class="instruction-bar" id="instructionBar" aria-live="polite">
     <div class="tori-avatar" aria-hidden="true">
-      <svg width="42" height="42" viewBox="0 0 64 64">
-        <circle cx="32" cy="36" r="20" fill="#a86a3d"/>
-        <circle cx="18" cy="21" r="7" fill="#8f552c"/>
-        <circle cx="46" cy="21" r="7" fill="#8f552c"/>
-        <circle cx="18" cy="21" r="4" fill="#d9a579"/>
-        <circle cx="46" cy="21" r="4" fill="#d9a579"/>
-        <path d="M16 24 C18 11, 46 11, 48 24 Z" fill="#c9443a"/>
-        <rect x="14" y="21" width="36" height="6" rx="3" fill="#fff3db"/>
-        <circle cx="32" cy="11" r="5" fill="#fff3db"/>
-        <ellipse cx="32" cy="40" rx="14" ry="11" fill="#f3d8b8"/>
-        <circle cx="25" cy="35" r="2.6" fill="#241913"/>
-        <circle cx="39" cy="35" r="2.6" fill="#241913"/>
-        <circle cx="26" cy="34" r="0.9" fill="#ffffff"/>
-        <circle cx="40" cy="34" r="0.9" fill="#ffffff"/>
-        <ellipse cx="32" cy="39" rx="3.2" ry="2.2" fill="#3a2318"/>
-        <path d="M29 43 Q32 46 35 43" stroke="#3a2318" stroke-width="2" fill="none" stroke-linecap="round"/>
-        <path d="M16 52 Q32 58 48 52 L50 62 L14 62 Z" fill="#1d7f74"/>
-      </svg>
+      <img src="./badge-tori-deer.webp" width="44" height="44" alt="" style="width:100%;height:100%;object-fit:cover">
     </div>
     <div class="instruction-text" id="instructionText"></div>
     <div class="condition-chips" id="conditionChips"></div>
@@ -1602,36 +1586,8 @@
           </radialGradient>
         </defs>
 
-        <!-- Sky -->
-        <rect x="0" y="0" width="1000" height="310" fill="url(#harborSky)"/>
-        <!-- Crescent Moon -->
-        <circle cx="885" cy="64" r="24" fill="#fff1b8" opacity="0.92"/>
-        <circle cx="895" cy="58" r="21" fill="#0f1e37"/>
-
-        <!-- Distant Winter Hills -->
-        <path d="M0,295 Q160,210 340,268 T720,252 T1000,270 L1000,315 L0,315 Z" fill="#182b47"/>
-        <path d="M0,295 Q160,215 340,272 T720,256 T1000,274" fill="none" stroke="rgba(230,242,255,0.22)" stroke-width="4"/>
-
-        <!-- Cozy Knot Workshop Silhouette on Far Left -->
-        <g transform="translate(18, 175)">
-          <rect x="10" y="42" width="108" height="82" rx="4" fill="#4e3425" stroke="#291a12" stroke-width="2.5"/>
-          <polygon points="0,46 64,6 128,46" fill="#7c352c" stroke="#291a12" stroke-width="2.5"/>
-          <path d="M2,46 Q64,8 126,46" fill="none" stroke="#f2f6ff" stroke-width="7" stroke-linecap="round"/>
-          <!-- Warm Window -->
-          <rect x="36" y="64" width="54" height="38" rx="6" fill="#ffda75" stroke="#291a12" stroke-width="2.5"/>
-          <line x1="63" y1="64" x2="63" y2="102" stroke="#4e3425" stroke-width="2.5"/>
-          <line x1="36" y1="83" x2="90" y2="83" stroke="#4e3425" stroke-width="2.5"/>
-          <text x="64" y="57" text-anchor="middle" font-size="11" font-weight="800" fill="#ffe7ad">겨울 매듭집</text>
-        </g>
-
-        <!-- Sea Water -->
-        <rect x="0" y="305" width="1000" height="135" fill="url(#harborSea)"/>
-        <path d="M0,330 Q120,324 240,330 T480,330 T720,330 T1000,330" stroke="rgba(255,255,255,0.12)" stroke-width="2" fill="none"/>
-        <path d="M40,368 Q180,362 320,368 T640,368 T960,368" stroke="rgba(255,255,255,0.09)" stroke-width="2" fill="none"/>
-
-        <!-- Wooden Pier Deck -->
-        <rect x="0" y="295" width="1000" height="24" fill="#5e402d" stroke="#2c1d13" stroke-width="2"/>
-        <line x1="0" y1="307" x2="1000" y2="307" stroke="#3b271b" stroke-width="2"/>
+        <!-- Painted harbor background (Codex knot-harbor-bg); lanterns and knots are drawn on top. -->
+        <image href="./knot-harbor-bg.webp" x="0" y="0" width="1000" height="440" preserveAspectRatio="xMidYMid slice"/>
 
         <!-- Lanterns -->
         ${lanternsMarkup}
@@ -1885,7 +1841,8 @@
       } else {
         // scale === 8: show all eighths clearly
         const isThird = i % 3 === 0;
-        topTicks += svgFracText(tx, topRulerY + 41, i, 8, i === 12 ? '#1d7f74' : (isThird ? '#241c17' : '#6d5e50'), 12);
+        // Before the count is answered only the first 1/8 m is labelled, so the total is counted, not read.
+        if (mode !== 'compare' || state.m2ConvertDone || i === 1) topTicks += svgFracText(tx, topRulerY + 41, i, 8, i === 12 ? '#1d7f74' : (isThird ? '#241c17' : '#6d5e50'), 12);
         // Milestone tag for 1/2, 1, 3/2 placed cleanly along the ruler bottom edge
         if (i === 4) topTicks += `<text x="${tx}" y="${topRulerY + 74}" text-anchor="middle" font-size="12" font-weight="800" fill="#6b5742">(= 1/2 m)</text>`;
         if (i === 8) topTicks += `<text x="${tx}" y="${topRulerY + 74}" text-anchor="middle" font-size="12" font-weight="800" fill="#6b5742">(= 1 m)</text>`;
@@ -1918,7 +1875,7 @@
         const tx = padL + i * unitPx;
         const isHighlight = i <= 3;
         botTicks += `<line x1="${tx}" y1="${botY + 14}" x2="${tx}" y2="${botY + (i % 4 === 0 ? 32 : 24)}" stroke="${isHighlight ? '#945d08' : '#b8a58e'}" stroke-width="${isHighlight ? 2.5 : 1.6}"/>`;
-        if (i === 0 || i === 1 || i === 2 || i === 3 || i === 8 || i === 12) {
+        if (i === 0 || i === 1 || i === 2 || i === 3 || i === 8 || (i === 12 && state.m2ConvertDone)) {
           botTicks += i === 0
             ? `<text x="${tx}" y="${botY + 50}" text-anchor="middle" font-size="13" font-weight="800" fill="#5f5247">0</text>`
             : svgFracText(tx, botY + 47, i, 8, i === 3 ? '#b56d09' : '#8a7a68', 12);
@@ -3049,6 +3006,7 @@
         ` : `
           <div class="intro-overlay">
             <div class="intro-card">
+              <img class="knot-reward-art" src="./knot-reward.webp" width="960" height="480" alt="눈 내린 밤 부두 난간에 빨간 매듭 등불이 켜지고 토리와 반디가 바라보는 장면" onerror="this.remove()">
               <h2 class="intro-title">내가 단 매듭, 포구를 밝혔어요!</h2>
               <p class="intro-desc">내가 고른 매듭 네 개가 부두 등불에 남아요.</p>
               <div class="summary-list">

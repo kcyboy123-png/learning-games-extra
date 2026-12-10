@@ -2,7 +2,7 @@ import {FACE_LABEL} from '../lib/geometry.mjs';
 // Action wording supplements, never replaces, each lesson's exact conditions.
 export function actionFor(step,kind=step.mode){
  if(kind==='ready')return '표시 끝 · 포장 확인';
- if(step.mode==='all'&&String(kind).endsWith('-next'))return `종류 버튼 ‘${{faces:'면',edges:'모서리',vertices:'꼭짓점'}[kind.replace('-next','')]}’를 눌러 다음 종류를 찾아요`;
+ if(step.mode==='all'&&String(kind).endsWith('-next'))return `종류 버튼 ${{faces:'‘면’을',edges:'‘모서리’를',vertices:'‘꼭짓점’을'}[kind.replace('-next','')]} 눌러 다음 종류를 찾아요`;
  if(step.kind==='net-build'&&kind==='place')return '끌어 놓기 · 빈칸 톡';
  if(step.kind==='net-build'&&kind==='check')return step.blankLength?'빈칸 길이도 적고 ‘접어서 확인’을 눌러요':'여섯 면을 놓았어요 · 접어서 확인해요';
  if(step.kind==='sketch'&&kind==='second')return '끝점 하나 더 톡';

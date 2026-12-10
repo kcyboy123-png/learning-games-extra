@@ -25,9 +25,14 @@ const glow=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#ffd978" opacity
 // Reply scenes supplied by Codex on 2026-12-04 (1000x700 webp). The animal in each picture is the recipient.
 const reward=(file,alt)=>`<img src="assets/${file}" width="1000" height="700" alt="${alt}">`;
 export const USE_ART=[
- reward('reward-cylinder-paper-lamp.webp','곰 친구가 탁자 위 종이등을 켜고, 옆에 풀어 놓은 소포가 있는 그림'),
+ reward('reward-cylinder-paper-lamp-v2.webp','곰 친구가 탁자 위 달무늬 종이등을 켜고, 옆에 풀어 놓은 소포가 있는 그림'),
  reward('reward-cone-rain-hood.webp','고깔을 쓴 안내등이 켜져 있고 토끼 친구가 빗길을 걸어오는 그림'),
- reward('reward-sphere-glass-lamp.webp','고양이 친구가 받침 위에서 빛나는 유리등 옆에서 책을 읽는 그림')
+ reward('reward-sphere-glass-lamp-v2.webp','여우 친구가 받침 위에서 빛나는 유리등 옆에서 책을 읽는 그림')
+];
+// 부탁 장면 전용 그림(2026-12-08 코덱스). 답장 그림을 부탁 카드에 앞당겨 쓰지 않는다. 0번 모모는 round.mjs의 전용 장면을 쓴다.
+export const REQUEST_ART=[null,
+ '<img src="assets/request-dandan-cone.webp" width="1400" height="467" alt="곰 단단이 붉은 비가림 고깔을 들고 토끼에게 포장을 부탁하는 그림">',
+ '<img src="assets/request-yeoul-sphere.webp" width="1400" height="467" alt="고양이 여울이 굴러가려는 둥근 유리등을 두 손으로 막고 있는 그림">'
 ];
 // The earlier drawn scenes, kept as the fallback when a picture fails to load.
 export const USE_ART_SVG=[
@@ -194,11 +199,11 @@ function rollStep(ui){
  slider(ui,'밑면 굴리기',0,100,0,2,t=>{place(t);if(t===100)ui.done('밑면을 딱 한 바퀴 굴린 길이가 옆면의 가로예요. 옆면의 세로는 종이등의 높이와 같아요.');});
 }
 function netStep(ui){
- const slots={top1:[118,48],top2:[222,48],bottom1:[118,212],bottom2:[222,212],left:[38,130],right:[302,130]},on=new Set();
- ui.stage.innerHTML=`<svg class="net" viewBox="0 0 340 260" role="img" aria-label="옆면 직사각형과 밑면을 붙일 네 자리"><rect x="76" y="90" width="188" height="80" fill="#f6ecd0" stroke="#b9a777" stroke-width="2"/><text x="170" y="135" text-anchor="middle" font-size="14" fill="#5c694d">옆면</text></svg>`;
+ const slots={top1:[118,56],top2:[222,56],bottom1:[118,204],bottom2:[222,204],left:[42,130],right:[298,130]},on=new Set();
+ ui.stage.innerHTML=`<svg class="net" viewBox="0 0 340 260" role="img" aria-label="옆면 직사각형과 밑면을 붙일 여섯 자리"><rect x="76" y="90" width="188" height="80" fill="#f6ecd0" stroke="#b9a777" stroke-width="2"/><text x="170" y="135" text-anchor="middle" font-size="14" fill="#5c694d">옆면</text></svg>`;
  const art=ui.stage.firstChild,names={top1:'위 ①',top2:'위 ②',bottom1:'아래 ①',bottom2:'아래 ②',left:'왼쪽',right:'오른쪽'},row=make('div','papers');
  for(const [key,[x,y]] of Object.entries(slots)){
-  const c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('cx',x);c.setAttribute('cy',y);c.setAttribute('r',38);c.setAttribute('class','slot');art.append(c);
+  const c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('cx',x);c.setAttribute('cy',y);c.setAttribute('r',30);c.setAttribute('class','slot');art.append(c);
   const toggle=()=>{if(on.has(key))on.delete(key);else if(on.size<2)on.add(key);else{ui.say('밑면 종이는 2장뿐이에요. 붙인 것을 다시 눌러 떼요.');return;}c.classList.toggle('on',on.has(key));b.setAttribute('aria-pressed',on.has(key));};
   const b=button(names[key],toggle);b.setAttribute('aria-pressed','false');c.addEventListener('click',toggle);row.append(b);
  }
@@ -316,7 +321,7 @@ export const JOBS=[
    {title:'종이등을 돌려 평평한 면을 모두 톡 눌러요',run:tapStep({build:paintedLamp,paperLight:true,want:['top','bottom'],labels:['평평한 면','평평한 면'],wrong:{side:'여기는 굽은 면이에요. 평평한 면을 찾아요.'},found:'평평한 두 면이 원기둥의 밑면이에요. 밑면은 2개!'})},
    {title:'위의 면을 내려 아래 면과 겹쳐요',run:lidStep},
    {title:'두 밑면과 만나는 굽은 면을 톡 눌러요',run:tapStep({build:paintedLamp,want:['side'],labels:['굽은 면'],wrong:{top:'여기는 밑면이에요. 굽은 면을 찾아요.',bottom:'여기는 밑면이에요. 굽은 면을 찾아요.'},found:'두 밑면과 만나는 굽은 면이 옆면이에요.'})},
-   {title:'자를 움직여 종이등의 높이를 재요',run:rulerStep({solid:cylGhost,fixed:[0,-C.h/2],moving:[0,C.h/2],span:.3,start:22,heightCm:8,goal:v=>v===0,ask:'이 길이를 높이로 적기',right:'두 밑면 사이의 거리 8 cm가 원기둥의 높이예요.',slant:()=>'자가 비스듬해요. 길이가 가장 짧아지게 움직여요.'})},
+   {title:'자를 움직여 종이등의 높이를 재요',run:rulerStep({solid:cylGhost,fixed:[0,-C.h/2],moving:[0,C.h/2],span:.3,start:22,heightCm:8,goal:v=>Math.hypot(8,v/10).toFixed(1)==='8.0',ask:'이 길이를 높이로 적기',right:'두 밑면 사이의 거리 8 cm가 원기둥의 높이예요.',slant:()=>'자가 비스듬해요. 길이가 가장 짧아지게 움직여요.'})},
    {title:'밑면을 한 바퀴 굴려 포장 띠의 가로를 정해요',run:rollStep},
    {title:'밑면 두 장을 붙일 자리를 골라요',run:netStep},
    {title:'종이를 돌려 종이등을 감싸요',run:wrapStep({gift:paintedLamp,paper:'rect',r:C.r,h:C.h,right:'직사각형 종이를 한 바퀴 돌리면 원기둥이 돼요.'})},
@@ -328,7 +333,7 @@ export const JOBS=[
    {title:'고깔을 돌려 평평한 면을 톡 눌러요',run:tapStep({build:kon,want:['bottom'],labels:['평평한 면'],wrong:{side:'여기는 굽은 면이에요. 돌려서 평평한 면을 찾아요.',apex:'여기는 뾰족한 점이에요. 평평한 면을 찾아요.'},found:'평평한 면이 원뿔의 밑면이에요. 원뿔의 밑면은 1개!'})},
    {title:'뾰족한 부분의 점을 톡 눌러요',run:tapStep({build:kon,want:['apex'],labels:['뾰족한 점'],wrong:{side:'조금 더 위쪽, 가장 뾰족한 끝을 눌러요.',bottom:'여기는 밑면이에요. 뾰족한 곳을 찾아요.'},found:'뾰족한 부분의 점이 원뿔의 꼭짓점이에요.'})},
    {title:'옆을 둘러싼 굽은 면을 톡 눌러요',run:tapStep({build:kon,want:['side'],labels:['굽은 면'],wrong:{bottom:'여기는 밑면이에요. 굽은 면을 찾아요.',apex:'여기는 원뿔의 꼭짓점이에요. 그 아래 굽은 면을 눌러요.'},found:'옆을 둘러싼 굽은 면이 원뿔의 옆면이에요.'})},
-   {title:'자를 움직여 고깔의 높이를 재요',run:rulerStep({solid:konGhost,fixed:[0,K.h/2],moving:[0,-K.h/2],span:.4,start:20,heightCm:4,goal:v=>v===0,ask:'이 길이를 높이로 적기',right:'원뿔의 꼭짓점과 밑면 사이의 거리 4 cm가 높이예요.',slant:()=>'자가 비스듬해요. 꼭짓점에서 밑면에 수직으로 세워요.'})},
+   {title:'자를 움직여 고깔의 높이를 재요',run:rulerStep({solid:konGhost,fixed:[0,K.h/2],moving:[0,-K.h/2],span:.4,start:20,heightCm:4,goal:v=>Math.hypot(4,v/10).toFixed(1)==='4.0',ask:'이 길이를 높이로 적기',right:'원뿔의 꼭짓점과 밑면 사이의 거리 4 cm가 높이예요.',slant:()=>'자가 비스듬해요. 꼭짓점에서 밑면에 수직으로 세워요.'})},
    {title:'자의 끝을 밑면의 둘레에 대요',run:rulerStep({solid:konGhost,fixed:[0,K.h/2],moving:[0,-K.h/2],span:.4,start:0,heightCm:4,goal:v=>Math.abs(v)===30,ask:'이 선분을 모선으로 적기',right:'원뿔의 꼭짓점과 밑면의 둘레의 한 점을 이은 선분이 모선이에요. 모선 5 cm는 높이 4 cm보다 길어요.',slant:v=>v===0?'이건 높이예요. 자의 끝을 밑면의 둘레까지 옮겨요.':'자의 끝이 밑면의 둘레에 닿을 때까지 옮겨요.'})},
    {title:'꼭짓점이 눌리지 않는 덮개를 골라요',run:coverStep},
    {title:'종이를 돌려 고깔을 감싸요',run:wrapStep({gift:kon,paper:'tri',r:K.r,h:K.h,right:'직각삼각형 종이를 한 바퀴 돌리면 원뿔이 돼요.'})},

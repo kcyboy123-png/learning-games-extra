@@ -168,6 +168,7 @@ function renderReport(){
  const tag=make('div','spring-result-tag');
  const prop=make('img');prop.src='assets/picnic-story-basket.webp';prop.alt='';
  tag.append(prop,make('b','','내가 만든 결과'));
+ const reward=make('img','reward-art');reward.src='assets/reward-picnic.webp';reward.alt='과일나무 아래에서 친구들이 똑같이 나눈 소풍 바구니를 앞에 두고 모인 그림';reward.onerror=()=>reward.remove();exhibit.append(reward);
  exhibit.append(tag);
  const card=make('div','reply-card'),art=make('div','summary-art');art.append(GAME.summary(state.work));
  card.append(art,make('p','stamp',GAME.stamp));exhibit.append(card);panel.append(exhibit);

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-  <meta charset="UTF-8" />
+  <meta charset="UTF-8" /><script src="../graphics-help.js" data-village-frame></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>도토리마을 독도우체국 · 솔이의 사각 표지판 배달</title>
   <!--
@@ -410,8 +410,8 @@
     }
 
     .zoom-mini-btn {
-      min-height: 32px;
-      padding: 3px 8px;
+      min-height: 44px;
+      padding: 3px 10px;
       border-radius: 8px;
       border: 1.5px solid var(--border-soft);
       background: #fffdf8;
@@ -603,6 +603,10 @@
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
     }
+    /* Codex pictures: workshop desk background, ribbon and stamp props, reply picture. */
+    html, body { background: linear-gradient(#fff8ec8c,#fff8eca6), url("codex-art/soli-desk-bg.webp") center / cover fixed; }
+    .deco-img { width: 26px; height: 26px; object-fit: contain; vertical-align: middle; margin-right: 4px; }
+    .soli-reward-art { display: block; width: 100%; max-width: 560px; height: auto; border-radius: 16px; }
   </style>
 <style>
 
@@ -656,7 +660,7 @@
         </div>
         <div class="header-actions">
           <button id="saveRestBtn" class="icon-btn" type="button">💾 저장하고 쉬기</button>
-          <button id="menuOpenBtn" class="icon-btn" type="button">☰ 메뉴</button>
+          <button id="menuOpenBtn" class="icon-btn" type="button"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;pointer-events:none"><path d="M4 6h16M4 12h16M4 18h16"/></svg> 메뉴</button>
         </div>
       </div>
       <div class="progress-track" aria-label="진행률">
@@ -697,7 +701,7 @@
       <button id="soundToggleBtn" class="btn-ghost" type="button">🔊 효과음 켜짐</button>
       <button id="restartBtn" class="btn-honey" type="button">🔄 새로 시작하기 (기존 기록 자동 백업)</button>
       <button id="restoreBackupBtn" class="btn-ghost" type="button">📂 이전 기록 불러오기</button>
-      <button id="toggleLogBtn" class="btn-ghost" type="button">🔌 로컬 엔진 연결 로그 보기</button>
+      <button id="toggleLogBtn" class="btn-ghost" type="button" style="display:none">🔌 로컬 엔진 연결 로그 보기</button>
       <button id="exitWorkbenchBtn" class="btn-ghost" type="button">🏡 작업대 나가기</button>
       <div id="bridgeLogBox" class="log-box" aria-label="로컬 엔진 이벤트 로그"></div>
     </div>
@@ -2157,7 +2161,7 @@
               <span style="font-size:0.86rem; font-weight:700; color:var(--primary);">
                 ${draft.activeIdx !== null ? `선택한 점: <strong>${['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ'][draft.activeIdx]}</strong> · 놓을 칸을 눌러요` : '꼭짓점을 끌어요. 또는 꼭짓점 → 놓을 칸을 눌러요.'}
               </span>
-              <button type="button" id="resetBoardBtn" class="btn-ghost" style="min-height:38px; font-size:0.84rem;">처음 위치</button>
+              <button type="button" id="resetBoardBtn" class="btn-ghost" style="min-height:44px; font-size:0.84rem;">처음 위치</button>
             </div>
             <div class="svg-stage-wrap" style="max-width:520px;">
               <svg id="boardSvg" class="svg-stage" viewBox="0 0 ${SVG_W} ${SVG_H}" aria-label="9x7 격자 도형판">
@@ -2644,15 +2648,12 @@
 
         return `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="175" class="svg-stage pulse-pop" viewBox="0 0 400 175" aria-label="꾸민 사각 표지판 미리보기">
                 <rect x="192" y="122" width="16" height="46" rx="4" fill="#9c6838" stroke="#5b391a" stroke-width="2"/>
-                <polygon points="${shapePolys[deco.shape]}" fill="#f2c66d" stroke="#2f5d46" stroke-width="3.5" stroke-linejoin="round"/>
-                <text x="200" y="88" text-anchor="middle" font-size="16" font-weight="800" fill="#2f5d46">서도 쉼터</text>
-                <!-- Ribbon bow -->
-                <ellipse cx="186" cy="36" rx="13" ry="8" fill="${rCol}" stroke="#224534" stroke-width="1.6"/>
-                <ellipse cx="214" cy="36" rx="13" ry="8" fill="${rCol}" stroke="#224534" stroke-width="1.6"/>
-                <circle cx="200" cy="38" r="6.5" fill="${rCol}" stroke="#224534" stroke-width="1.6"/>
-                <!-- Stamp -->
-                <rect x="166" y="94" width="68" height="17" rx="7" fill="#fff9e6" stroke="#b9821f" stroke-width="1.8" stroke-dasharray="3,2"/>
-                <text x="200" y="106" text-anchor="middle" font-size="9" font-weight="800" fill="#6b4704">${stampLabels[deco.stamp]}</text>
+                <defs><pattern id="soliWood" patternUnits="userSpaceOnUse" x="70" y="14" width="260" height="140"><image href="codex-art/soli-sign.webp" width="260" height="140" preserveAspectRatio="xMidYMid slice"/></pattern></defs>
+                <polygon points="${shapePolys[deco.shape]}" fill="url(#soliWood)" stroke="#2f5d46" stroke-width="3.5" stroke-linejoin="round"/>
+                <text x="200" y="88" text-anchor="middle" font-size="16" font-weight="800" fill="#fffaf0" stroke="#4a2a10" stroke-width="3" paint-order="stroke">서도 쉼터</text>
+                <!-- Codex ribbon and stamp props -->
+                <image href="codex-art/soli-ribbon-${({green:1,coral:2,sky:3})[deco.ribbon]||1}.webp" x="176" y="16" width="48" height="40"/>
+                <image href="codex-art/soli-stamp-${({seodo:1,fox:2,star:3})[deco.stamp]||1}.webp" x="182" y="94" width="36" height="36"/>
               </svg>`;
       }
       function renderStage4() {
@@ -2686,17 +2687,17 @@
               <div class="deco-group">
                 <div class="deco-label">🎀 리본 3종</div>
                 <div class="deco-options">
-                  <button type="button" class="deco-pill ${state.deco.ribbon === 'green' ? 'selected' : ''}" data-ribbon="green"><span class="color-dot" style="background:#4b7b57"></span>숲초록</button>
-                  <button type="button" class="deco-pill ${state.deco.ribbon === 'coral' ? 'selected' : ''}" data-ribbon="coral"><span class="color-dot" style="background:#d45b4e"></span>산호</button>
-                  <button type="button" class="deco-pill ${state.deco.ribbon === 'sky' ? 'selected' : ''}" data-ribbon="sky"><span class="color-dot" style="background:#4a86c5"></span>바다</button>
+                  <button type="button" class="deco-pill ${state.deco.ribbon === 'green' ? 'selected' : ''}" data-ribbon="green"><img class="deco-img" src="codex-art/soli-ribbon-1.webp" alt="">숲초록</button>
+                  <button type="button" class="deco-pill ${state.deco.ribbon === 'coral' ? 'selected' : ''}" data-ribbon="coral"><img class="deco-img" src="codex-art/soli-ribbon-2.webp" alt="">산호</button>
+                  <button type="button" class="deco-pill ${state.deco.ribbon === 'sky' ? 'selected' : ''}" data-ribbon="sky"><img class="deco-img" src="codex-art/soli-ribbon-3.webp" alt="">바다</button>
                 </div>
               </div>
               <div class="deco-group">
                 <div class="deco-label">📮 우표 3종</div>
                 <div class="deco-options">
-                  <button type="button" class="deco-pill ${state.deco.stamp === 'seodo' ? 'selected' : ''}" data-stamp="seodo">🏝️ 서도</button>
-                  <button type="button" class="deco-pill ${state.deco.stamp === 'fox' ? 'selected' : ''}" data-stamp="fox">🦊 솔이</button>
-                  <button type="button" class="deco-pill ${state.deco.stamp === 'star' ? 'selected' : ''}" data-stamp="star">⭐ 별빛</button>
+                  <button type="button" class="deco-pill ${state.deco.stamp === 'seodo' ? 'selected' : ''}" data-stamp="seodo"><img class="deco-img" src="codex-art/soli-stamp-1.webp" alt="">서도</button>
+                  <button type="button" class="deco-pill ${state.deco.stamp === 'fox' ? 'selected' : ''}" data-stamp="fox"><img class="deco-img" src="codex-art/soli-stamp-2.webp" alt="">솔이</button>
+                  <button type="button" class="deco-pill ${state.deco.stamp === 'star' ? 'selected' : ''}" data-stamp="star"><img class="deco-img" src="codex-art/soli-stamp-3.webp" alt="">별빛</button>
                 </div>
               </div>
             </div>
@@ -2714,26 +2715,7 @@
 
           els.mat.innerHTML = `
             <div class="intro-wrap">
-              <svg width="280" height="145" viewBox="0 0 280 145" aria-label="표지판을 세우고 반기는 서도 쉼터 친구">
-                <rect x="4" y="4" width="272" height="137" rx="16" fill="#e1f2fc" stroke="#b9d6e8" stroke-width="2"/>
-                <path d="M4,112 Q140,94 276,112 L276,141 L4,141 Z" fill="#9cc28d"/>
-                <!-- Signboard planted -->
-                <g transform="translate(154, 24) scale(0.42)">
-                  <rect x="192" y="122" width="16" height="80" rx="4" fill="#9c6838" stroke="#5b391a" stroke-width="3"/>
-                  <polygon points="${shapePolys[state.deco.shape]}" fill="#f2c66d" stroke="#2f5d46" stroke-width="5"/>
-                  <text x="200" y="88" text-anchor="middle" font-size="22" font-weight="800" fill="#2f5d46">서도 쉼터</text>
-                </g>
-                <!-- Seodo friend (cute rabbit) -->
-                <g transform="translate(88, 52)">
-                  <ellipse cx="14" cy="-8" rx="6" ry="18" fill="#ffffff" stroke="#8a7c6e" stroke-width="2"/>
-                  <ellipse cx="32" cy="-8" rx="6" ry="18" fill="#ffffff" stroke="#8a7c6e" stroke-width="2"/>
-                  <ellipse cx="23" cy="48" rx="18" ry="18" fill="#6fa8dc" stroke="#2f5d46" stroke-width="2"/>
-                  <circle cx="23" cy="18" r="20" fill="#ffffff" stroke="#8a7c6e" stroke-width="2"/>
-                  <circle cx="16" cy="16" r="2.6" fill="#2b1e16"/>
-                  <circle cx="30" cy="16" r="2.6" fill="#2b1e16"/>
-                  <path d="M19,23 Q23,27 27,23" fill="none" stroke="#2b1e16" stroke-width="1.8" stroke-linecap="round"/>
-                </g>
-              </svg>
+              <img class="soli-reward-art" src="codex-art/soli-reward.webp" width="960" height="420" alt="독도 서도 바위 계단 쉼터 입구에 새 사각 표지판이 세워지고 친구들이 반기는 장면">
               <div class="speech-bubble" style="background:#fffdf7; border-color:var(--accent-honey-dark);">
                 <div style="font-size:0.85rem; color:var(--primary); margin-bottom:5px;">
                   ${stampLabels[state.deco.stamp]} · 최종 점수 <strong>${state.score}점</strong>

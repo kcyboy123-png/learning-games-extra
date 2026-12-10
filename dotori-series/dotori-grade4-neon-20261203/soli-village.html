@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="ko"><head><meta charset="utf-8"><script src="../graphics-help.js"></script><meta name="viewport" content="width=device-width,initial-scale=1">
 <base href="../dokdo-post-game/"><link rel="stylesheet" href="post.css"><title>솔이의 사각 표지판</title><style>
 
 #blankSign:not([hidden]){float:right;position:relative;display:grid;place-items:center;width:76px;height:52px;margin:3px 3px 10px 8px;transform:rotate(-6deg);background:repeating-linear-gradient(2deg,#97654322 0 1px,transparent 1px 7px),linear-gradient(160deg,#f4d190,#d09c60);color:#4e432a;border:2px solid #956f48;box-shadow:0 3px 0 #9c784e;border-radius:5px;font-size:14px;font-weight:bold}
@@ -12,7 +12,7 @@
 </head>
 <body><canvas id="world" aria-label="독도 솔이의 사각 표지판"></canvas>
 <header><div class="brand"><b>솔이의 사각 표지판</b></div><nav><button id="back">작업대로</button></nav></header>
-<div id="fieldPad" hidden><span></span></div><div id="movement"><button id="stick" aria-label="자유 걷기"><span id="stickKnob">✦</span></button></div>
+<div id="fieldPad" hidden><span></span></div><div id="movement"><button id="stick" aria-label="자유 걷기"><span id="stickKnob"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;pointer-events:none"><path d="m12 3 2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2Z"/></svg></span></button></div>
 <aside id="task"><div id="blankSign" aria-hidden="true" hidden><svg class="sign-sample" viewBox="0 0 110 82"><path d="M52 33v44h9V30" fill="#906340"/><path d="M18 15h66l17 19-17 19H18q-5 0-5-5V20q0-5 5-5" fill="#a16e42"/><path d="M17 10h67l16 20-16 18H17q-5 0-5-5V16q0-6 5-6" fill="#f0ce92" stroke="#a67746" stroke-width="2"/><path d="M16 39q15-4 25 0t29 0m-29-23q15 3 26-1" fill="none" stroke="#b9864f" opacity=".68"/><circle cx="21" cy="20" r="2.3" fill="#866440"/><path fill="#54745c" d="m43 33 6-11 6 11zm13 0 5-9 7 9z"/><path d="M75 30h10m-4-4 4 4-4 4" fill="none" stroke="#48664f" stroke-width="2.8" stroke-linejoin="round"/></svg></div><h1 id="title" aria-live="polite">솔이를 만나요</h1><div id="actions"><button id="hand" disabled>준비 중</button><button id="inspectArtwork" hidden>표지판 크게 보기</button></div></aside>
 <style>
 #inspectArtwork[hidden]{display:none}

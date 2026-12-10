@@ -77,9 +77,6 @@ function draw(result) {
    fabric.fillStyle = overlap ? '#436b68' :
     col<result.horizCols ? '#f0c96a' : row<result.vertRows ? '#a4c8b0' : '#fff1c8';
    fabric.fillRect(col*100,row*100,100,100);
-   fabric.strokeStyle = '#fff5db';
-   fabric.lineWidth = 2;
-   fabric.strokeRect(col*100,row*100,100,100);
    if (overlap) {
     shade.fillStyle = '#263d4277';
     shade.fillRect(col*100,row*100,100,100);
@@ -89,6 +86,13 @@ function draw(result) {
    }
   }
  }
+ for(let row=0;row<4;row++){
+  for(let col=0;col<3;col++){
+   fabric.strokeStyle=selected.has(col+','+row)?'#e9f1d5':'#657458';
+   fabric.lineWidth=4;
+   fabric.strokeRect(col*100+2,row*100+2,96,96);
+  }
+ }
  // Repeat the workbench's stitched corner on the finished fabric; the ground shadow stays untouched.
  const stitchX=result.horizCols*100, stitchY=result.vertRows*100;
  fabric.beginPath();
@@ -96,26 +100,31 @@ function draw(result) {
  fabric.lineCap='round';fabric.lineJoin='round';
  fabric.strokeStyle='#35473d';fabric.lineWidth=11;fabric.stroke();
  fabric.strokeStyle='#fff4cc';fabric.lineWidth=5;fabric.stroke();
- ctx.drawImage(face,60,105,330,412);
- ctx.fillStyle = '#3e5844';
- ctx.font = 'bold 37px sans-serif';
- ctx.fillText(result.num12+'/'+result.den12+' = '+result.numSimple+'/'+result.denSimple,225,578);
+ // Keep the twelve cells square even on the finished portrait card.
+ ctx.drawImage(face,69,96,312,416);
+ ctx.fillStyle = '#fff9e9';
+ ctx.beginPath();
+ ctx.roundRect(63,535,324,72,18);
+ ctx.fill();
+ ctx.fillStyle = '#263d35';
+ ctx.font = 'bold 52px sans-serif';
+ ctx.fillText(result.num12+'/'+result.den12+' = '+result.numSimple+'/'+result.denSimple,225,590);
  return {face,card:canvas,light};
 }
 
 export default {
  key:'dotori-choroki-soli-village:v1',unit:'5-2 분수의 곱셈',title:'솔이의 두 겹 햇빛천',
- resident:'솔이',portrait:'../dokdo-post-game/assets/resident-3.png',home:'r3',homeName:'솔이의 집 앞',
+ resident:'솔이',portrait:'../dotori-choroki-neon/assets/badge-soli.webp',home:'r3',homeName:'솔이의 집 앞',
  homeApproach:[0,1.4],
  object:'햇빛에 바랜 그림',risk:'그림 앞에 천 두 장을 겹쳐요.',
- askImage:'../dotori-choroki-neon/suncloth-first.webp',
+ askImage:'../dotori-choroki-neon/assets/suncloth-request-v2.webp',rewardImage:'../dotori-choroki-neon/assets/reward-suncloth.webp',rewardAlt:'두 겹 햇빛천이 걸린 창으로 노을빛이 들고 솔이와 초록이가 바라보는 장면',
  objectArt:'<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="10" y="10" width="80" height="80" rx="8" fill="#eed69c"/><path d="M20 74 43 47l12 14 15-20 13 33Z" fill="#85a88a"/><circle cx="34" cy="32" r="9" fill="#fff8db"/></svg>',
  request:'그림이 햇빛에 바랬어. 천 두 장으로 그늘을 만들어 줄래?',chorokiLine:'두 천이 겹치는 자리를 찾아볼게!',
  workTitle:'두 겹 그늘을 만들어요',workPlace:'햇빛천 작업대',sealButton:'그늘 완성하기',
  sealed:'두 천이 겹치는 자리에 그늘을 만들었어요.',
  steps:[{title:'햇빛천을 겹쳐요',run:openCloth}],
  showTitle:'창에 만든 그늘을 살펴봐요',
- helper:{name:'초록이',portrait:'assets/choroki.webp',line:'두 겹이 된 여섯 칸은 창 전체의 반이야.'},
+ helper:{name:'초록이',portrait:'assets/badge-choroki.webp',line:'두 겹이 된 여섯 칸은 창 전체의 반이야.'},
  reply:'이제 그림 앞에 그늘이 생겼어. 고마워!',chorokiReply:'두 천이 겹친 곳만 셌어!',
  doneTitle:'솔이의 햇빛천을 완성했어요',resultAlt:'두 천이 겹친 여섯 칸이 전체 열두 칸의 절반인 결과',
  notes:['창 전체를 1로 봐요.','두 천이 겹친 6칸은 전체 12칸의 절반이에요.'],

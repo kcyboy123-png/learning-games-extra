@@ -268,7 +268,7 @@ function pointStep(ui){
 const SAMPLES=[
  {name:'연',shape:[[2.5,.4],[3.8,2],[2.5,4.6],[1.2,2]],kind:'line'},
  {name:'평행사변형',shape:[[.6,1.4],[3.4,1.4],[4.4,3.6],[1.6,3.6]],kind:'point'},
- {name:'사다리꼴',shape:[[1.6,1.4],[3.4,1.4],[4.3,3.6],[.7,3.6]],kind:'line'}
+ {name:'좌우가 같은 사다리꼴',shape:[[1.6,1.4],[3.4,1.4],[4.3,3.6],[.7,3.6]],kind:'line'}
 ];
 function sortStep(ui){
  const answers=ui.saved.answers&&typeof ui.saved.answers==='object'?{...ui.saved.answers}:{};
@@ -350,9 +350,9 @@ function draw(r){
 export default {
  resumeFirstStep:true,touchWorkbenchClose:true,
  key:'dotori-choroki-window:v1',unit:'5-2 합동과 대칭',title:'초록이의 나비 창문',
- resident:'모모',portrait:'assets/momo.png',home:'r0',homeName:'모모의 집 앞',
+ resident:'모모',portrait:'assets/badge-momo.webp',home:'r0',homeName:'모모의 집 앞',
  object:'깨진 나비 색유리 창',risk:'나비 한쪽 날개가 비었어요.',
- askImage:'assets/butterfly-window-first.webp',
+ askImage:'assets/request-momo-window.webp',deskImage:'assets/window-desk-bg.webp',rewardImage:'assets/reward-butterfly-window.webp',rewardAlt:'완성한 나비 창문으로 노을빛이 들고 모모와 초록이가 바라보는 장면',
  objectArt:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" aria-hidden="true"><rect x="16" y="10" width="88" height="100" rx="4" fill="#fdf1d8" stroke="#8a6a3f" stroke-width="5"/><path d="M60 40L44 34L26 34L32 58L60 58L40 74L46 86L60 80Z" fill="#f39a5c" stroke="#5a3f26" stroke-width="3"/><path d="M60 40L76 34L94 34L88 58L60 58L80 74L74 86L60 80" fill="none" stroke="#b9a380" stroke-width="2" stroke-dasharray="4 3"/><line x1="60" y1="36" x2="60" y2="84" stroke="#5a3f26" stroke-width="4"/></svg>',
  request:'나비 창에 빈 날개가 있어. 유리 조각을 골라 빈 창틀에 포개 줄래?',chorokiLine:'빈 창틀에 꼭 맞는 조각을 찾아볼게!',
  workTitle:'나비 창문을 고쳐요',workPlace:'나비 창문 공방',sealButton:'창문 끼우기',sealed:'나비 날개와 바람개비를 다 맞춰 창문에 끼웠어요.',
@@ -363,7 +363,7 @@ export default {
   {title:'선대칭도형일까 점대칭도형일까',run:sortStep},
   {title:'창문 유리 색을 골라요',run:colourStep}
  ],
- showTitle:'노을빛이 돌길에 비쳐요',helper:{name:'초록이',portrait:'assets/choroki.webp',line:'노을이 창을 지나니까 내가 맞춘 날개가 돌길에 앉았어!'},
+ showTitle:'노을빛이 돌길에 비쳐요',helper:{name:'초록이',portrait:'assets/badge-choroki.webp',line:'노을이 창을 지나니까 내가 맞춘 날개가 돌길에 앉았어!'},
  reply:'나비가 다시 날개를 폈네! 돌길에 나비가 앉은 것 같아.',chorokiReply:'대칭축으로 접어 보니까 짝점이 딱 맞았어.',
  doneTitle:'나비 창문이 강가를 비춰요',resultAlt:'학생이 완성한 나비 날개와 바람개비 색유리',
  notes:['합동: 모양과 크기가 같아서 포개었을 때 완전히 겹치는 두 도형','선대칭도형: 한 직선을 따라 접었을 때 완전히 겹치는 도형. 그 직선이 대칭축이에요.','선대칭도형에서 대응점을 이은 선분은 대칭축과 수직으로 만나고 대칭축이 그 선분을 똑같이 둘로 나눠요.','점대칭도형: 한 점을 중심으로 180° 돌렸을 때 처음 도형과 완전히 겹치는 도형. 그 점이 대칭의 중심이에요.','점대칭도형에서 대칭의 중심은 대응점을 이은 선분을 똑같이 둘로 나눠요.'],

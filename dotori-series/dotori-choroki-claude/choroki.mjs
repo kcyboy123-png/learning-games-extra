@@ -120,7 +120,10 @@ export function start(ep){
   const s=ep.steps[state.step],last=state.step===ep.steps.length-1;
   state.work[state.step]??={};const saved=state.work[state.step];
   heading(ep.workPlace+' · '+(state.step+1)+'/'+ep.steps.length,s.title);
-  const stage=make('div','stage'),controls=make('div','controls'),message=make('p','message'),nextButton=button(last?ep.sealButton:'다음',()=>{
+  const stage=make('div','stage');
+  // Optional workshop picture behind the board; the veil keeps lines and labels readable.
+  if(ep.deskImage)stage.style.background=`linear-gradient(#fffdf399,#fffdf3b3),url("${ep.deskImage}") center/cover`;
+  const controls=make('div','controls'),message=make('p','message'),nextButton=button(last?ep.sealButton:'다음',()=>{
    if(!last){state.step++;save();renderStep();return;}
    const result=ep.result(state.work);
    if(!ep.check(result)){message.textContent='앞 단계를 다시 확인해요.';return;}
@@ -171,12 +174,15 @@ export function start(ep){
    img.src=src; img.alt=name;
    return img;
   };
-  const giftPortrait = {r0:'assets/gift-r0.webp', r2:'assets/gift-r2.webp'}[ep.home] || ep.portrait;
-  stage.append(portrait('assets/presentation-cat.webp','초록이'),resultImage('gift-work'),portrait(giftPortrait,ep.resident));
+  // gift-r2.webp is a cat, not 여울 the deer, so r2 falls back to the resident's own badge.
+  const giftPortrait = {r0:'assets/gift-r0.webp'}[ep.home] || ep.portrait;
+  stage.append(portrait('assets/badge-choroki.webp','초록이'),resultImage('gift-work'),portrait(giftPortrait,ep.resident));
   const speech=make('div','gift-speech');
   for(const [who,text] of [[ep.resident,ep.reply],['초록이',ep.chorokiReply]]){
    const row=make('p');row.append(make('strong','',who),document.createTextNode(text));speech.append(row);
   }
+  const reward=ep.rewardImage&&make('img','reward-art');
+  if(reward){reward.src=ep.rewardImage;reward.alt=ep.rewardAlt||'';reward.onerror=()=>reward.remove();panel.append(reward);}
   panel.append(stage,speech,button('마치기',()=>{next();chime();renderDone();},true));
  }
  function renderDone(){

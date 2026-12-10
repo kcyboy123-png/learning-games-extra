@@ -212,7 +212,7 @@ const RENDERERS = {
         }else if(step.mode==='pairs')ctx.onGuide?.(view.state.pending?'pair-second':c.pairs===step.count?'ready':'pairs');
         else ctx.onGuide?.(Number.isInteger(step.count)&&c[kind]===step.count?'ready':kind);
       }
-      if(ctx.postal&&step.mode==='all')for(const [k,label,total]of [['faces','면',6],['edges','모서리',12],['vertices','꼭짓점',8]]){const b=kinds.querySelector(`[data-kind="${k}"]`);b.querySelector('span:last-child').textContent=`${c[k]===total?'✓ ':''}${label} ${c[k]} / ${total}`;}
+      if(ctx.postal&&step.mode==='all')for(const [k,label,total]of [['faces','면',6],['edges','모서리',12],['vertices','꼭짓점',8]]){const b=kinds.querySelector(`[data-kind="${k}"]`);b.querySelector('span:last-child').textContent=`${c[k]===total?'✓ ':''}${label} ${c[k]}\u00a0/\u00a0${total}`;}
       if (step.mode === 'all') counter.textContent = `면 ${c.faces}/6 · 모서리 ${c.edges}/12 · 꼭짓점 ${c.vertices}/8`;
       else if (step.mode === 'pairs') counter.textContent = `${step.counterLabel} ${c.pairs} / ${step.count}`;
       else if(step.mode==='faces'&&!Number.isInteger(step.count))counter.textContent=`고른 면 ${c.faces}개`;

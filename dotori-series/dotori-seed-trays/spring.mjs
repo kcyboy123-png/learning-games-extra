@@ -172,6 +172,7 @@ function renderReport(){
  const tag=make('div','spring-result-tag');
  const prop=make('img');prop.src='assets/seed-story-seeds.webp';prop.alt='';
  tag.append(prop,make('b','','내가 만든 결과'));
+ const reward=make('img','reward-art');reward.src='assets/reward-seed-trays.webp';reward.alt='봄꽃 화단 앞에서 몽실이와 꽃비가 새싹 모판을 돌보는 그림';reward.onerror=()=>reward.remove();exhibit.append(reward);
  exhibit.append(tag);
  const card=make('div','reply-card'),art=make('div','summary-art');art.append(GAME.summary(state.work));
  card.append(art,make('p','stamp',GAME.stamp));exhibit.append(card);panel.append(exhibit);

@@ -1724,24 +1724,21 @@
           : '눈금 버튼을 눌러 천 리본을 끝선에 맞춰요';
         let fbCls = 'neutral', fbMsg = firstOrder ? '' : '아래 눈금 자 버튼을 눌러 천 리본을 펼치고 끝선에 맞춰 보세요.';
         if (!untouched && !aligned) {
-          fbCls = 'err'; fbMsg = `${bs.div}등분 눈금은 리본 끝선과 어긋났어요. 다른 눈금 버튼을 눌러 보세요.`;
+          fbCls = 'err'; fbMsg = '끝선과 어긋나요. 다른 눈금을 골라요.';
         } else if (!untouched && isTargetDiv) {
-          fbCls = 'ok'; fbMsg = `딱 맞아요! 천 리본 끝선에 맞는 가장 적은 눈금(${targetD}등분)을 찾았어요.`;
+          fbCls = 'ok'; fbMsg = '가장 적은 눈금을 찾았어요.';
         } else if (!untouched) {
-          fbCls = 'warn'; fbMsg = firstOrder ? '리본 길이는 그대로예요. 더 적은 눈금으로 맞춰요.' : `${bs.div}등분 눈금이 끝선에 맞아요! 눈금 수를 더 적게 줄여 볼까요?`;
+          fbCls = 'warn'; fbMsg = '끝선에 맞아요. 눈금을 더 줄여 봐요.';
         }
 
         const edgePct = (origN / origD) * 100;
         const edgeTagCls = untouched ? '' : (isTargetDiv ? 'ok' : (!aligned ? 'err' : 'warn'));
         const edgeTagText = untouched
           ? (firstOrder ? '▼ 여기까지 펼쳐요' : '▼ 놓을 끝선')
-          : (isTargetDiv ? `▼ ${bs.div}등분 끝선 딱 맞음!` : (!aligned ? `▼ ${bs.div}등분 끝선 어긋남!` : '▼ 끝선 맞음 · 더 줄이기'));
+          : '▼ 리본 끝선';
         const statePillText = untouched
           ? '말아 둔 천 리본'
-          : `선택: ${bs.div}등분 · ${isTargetDiv ? '가장 간단한 눈금!' : (aligned ? '끝선 맞음' : '끝선 어긋남')}`;
-        const guideHintText = untouched
-          ? '끝선에 리본을 펼쳐요'
-          : (isTargetDiv ? '' : '눈금만 바뀌어요. 리본 끝은 그대로예요.');
+          : `${bs.div}등분 자`;
 
         const trackInner = untouched && firstOrder
           ? `
@@ -1780,7 +1777,6 @@
                 <span>천 리본 눈금판</span>
                 <span class="band-state-pill ${!untouched ? 'pill-emphasized' : ''}">${statePillText}</span>
               </div>
-              ${guideHintText && !(firstOrder && untouched) ? `<span class="touch-guide-hint">${guideHintText}</span>` : ''}
             </div>
             <div class="ribbon-ruler with-edge-tag">
               <div class="edge-pointer ${edgeTagCls}" style="left:${edgePct}%;">${edgeTagText}</div>
@@ -1789,7 +1785,7 @@
               </div>
               <div class="ruler-ends"><span>0${firstOrder ? '' : ' (천 리본 시작)'}</span><span>1 (${firstOrder ? '자 전체' : '리본 전체'})</span></div>
             </div>
-            <div class="div-btn-row" ${untouched && firstOrder ? 'hidden' : ''}>
+            <div class="div-btn-row reduce-options" ${untouched && firstOrder ? 'hidden' : ''}>
               ${divOptions.map(d => {
                 const isSelected = !untouched && bs.div === d;
                 const selTone = isSelected ? (isTargetDiv ? 'picked-ok' : (!aligned ? 'picked-err' : 'picked-warn')) : '';

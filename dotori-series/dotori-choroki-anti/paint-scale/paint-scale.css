@@ -356,3 +356,9 @@
 }
 .ps-ruler-pigment { fill: #397dc5; filter: drop-shadow(0 1px 1px #324f6266); }
 .ps-ruler-svg { border-radius: 8px; background: linear-gradient(180deg, #fdf6e6, #f1e3c3); }
+/* Draggable weights only: the decorative paint blocks keep their size so 0.1 and 0.01 stay in scale with the red blocks. */
+button.ps-piece.one{width:52px;height:40px;font-size:12px}
+button.ps-piece.tenth{width:32px;height:40px;font-size:12px}
+button.ps-piece.hundredth{width:30px;height:30px;font-size:10px}
+/* Workshop desk picture behind the scales; a light veil keeps the numbers readable. */
+.ps-wrap{background:linear-gradient(#fff8ea99,#fff8eab3),url("assets/paint-desk-bg.webp") center/cover;border-radius:14px}

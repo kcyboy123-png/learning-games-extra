@@ -8,7 +8,7 @@ body {
   --sprout-green: #719568;
   --sprout-dark: #355f49;
   --sprout-light: #e6eed7;
-  background: #b97f4b url("../dokdo-post-game/math/assets/post-desk-v2.webp") center / cover no-repeat;
+  background: #b97f4b url("assets/codex/ribbon-desk-bg.webp") center / cover no-repeat;
 }
 .topbar, .instruction-strip { background: #fff9ebf5; border-color: #e0cc9c; }
 .topbar { align-self: stretch; padding: 6px 10px; }
@@ -68,6 +68,8 @@ body:not(.integrated) #app { padding-bottom: 48px; }
 .first-measure-track .ribbon-edge-marker { width: 0; border-left: 3px dashed #3c614b; background: transparent; }
 .first-measure-track .cloth-spool-pin { bottom: 52%; }
 .div-btn-row[hidden]{display:none}
+.reduce-options:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:8px}
+.reduce-options .ruler-option{min-height:52px}
 .workbench-body:has(.first-measure-track) { flex: 0 0 auto; }
 .workbench-body:has(.first-measure-track) > :is(:first-child,:last-child) { margin-block: 0; }
 @media (min-width: 901px) and (max-height: 700px) {

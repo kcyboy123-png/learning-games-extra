@@ -184,16 +184,16 @@ function prepareScene(scene){
 export default {
  resumeFirstStep:true,
  key:'dotori-choroki-tori-village:v1',unit:'6-2 비례식과 비례배분',title:'토리의 노을빛 등불 다리',
- resident:'토리',portrait,home:'r5',homeName:'토리의 다리 입구',
- object:'두 색의 등불이 빛나는 다리',askImage:'../dotori-choroki-proportion/assets/tori-bridge-first.webp',
+ resident:'토리',portrait:'../dotori-choroki-proportion/assets/badge-tori.webp',home:'r5',homeName:'토리의 다리 입구',
+ object:'두 색의 등불이 빛나는 다리',askImage:'../dotori-choroki-proportion/assets/tori-bridge-request-v2.webp',deskImage:'../dotori-choroki-proportion/assets/lantern-desk-bg.webp',rewardImage:'../dotori-choroki-proportion/assets/reward-lantern-bridge.webp',rewardAlt:'두 줄 등불이 켜진 강가 다리를 토리와 초록이가 바라보는 장면',
  request:'다리 양쪽에 등불을 2 : 3으로 나눠 달아 줄래?',
  workTitle:'다리에 걸 등불을 나눠요',workPlace:'등불 작업대',sealButton:'등불 걸기 완료',
  sealed:'따뜻한빛 12개와 달빛 18개가 준비됐어요.',
  steps:[{title:'견본과 같은 비를 골라요',run:sameRatio},{title:'비례식의 빈칸을 채워요',run:equation},{title:'등불 30개를 2 : 3으로 나눠 걸어요',run:distribute}],
- showTitle:'강가 다리에 두 줄 등불이 켜졌어요',helper:{name:'토리',portrait:'../dotori-tripo-cast/models-preview/tori.webp',line:'두 빛이 같은 비로 이어져 다리가 환해졌어!'},
+ showTitle:'강가 다리에 두 줄 등불이 켜졌어요',helper:{name:'토리',portrait:'../dotori-choroki-proportion/assets/badge-tori.webp',line:'두 빛이 같은 비로 이어져 다리가 환해졌어!'},
  reply:'덕분에 오늘도 다리를 밝힐 수 있어.',chorokiReply:'모두 다섯 몫이어서 한 몫에 등불이 여섯 개였어.',
  doneTitle:'노을빛 등불 다리를 완성했어요',resultAlt:'따뜻한빛 등불 12개와 달빛 등불 18개',
- notes:['비의 두 수를 같은 수로 곱하면 같은 비예요.','비의 두 항을 더한 뒤 전체를 나누면 한 몫의 양을 구할 수 있어요.'],
+ notes:['비의 두 수에 0이 아닌 같은 수를 곱해도 비율은 같아요.','전체를 비의 두 항의 합으로 나누면 한 몫의 양을 구할 수 있어요.'],
  result:work=>({left:work[2]?.amounts?.[0],right:work[2]?.amounts?.[1],total:30}),check:matches,
  draw,createExhibit,prepareScene,exhibitSpot:[8.9,16.9],exhibitKind:'lanterns',landscape:[]
 };

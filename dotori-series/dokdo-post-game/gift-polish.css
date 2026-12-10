@@ -11,6 +11,8 @@
 .cup-placed .practice-seal{opacity:1}.cup-placed .practice-cup{translate:308px -20px;scale:.58;z-index:3}
 .practice-arrow{left:32%;top:100px;color:#527352}.practice-cup img{object-fit:contain}
 .story-art img{filter:drop-shadow(0 8px 5px #69503328)}
+.story-art>img.request-scene{display:block;width:100%;height:auto;max-height:300px;aspect-ratio:16/9;object-fit:cover;border-radius:18px;filter:none}
+.story-art:has(.request-scene){padding:10px;gap:10px;height:auto}
 .story-art img:nth-child(2){width:170px;height:180px;object-fit:contain}
 .story-welcome .story-art img:nth-child(2){width:200px;height:200px}
 /* Round 2: separate feedback, controls and one-field questions. */

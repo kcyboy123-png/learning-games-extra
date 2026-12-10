@@ -86,7 +86,10 @@ button{touch-action:manipulation}
 .basket-tag.diff{background:#ede6f6;color:#524073}
 
 .harvest-board,.ring-workbench{
- background:repeating-linear-gradient(2deg,#77422308 0 1px,transparent 2px 9px),linear-gradient(155deg,#e5c696,#c09263);
+ background:#d6aa75 linear-gradient(#fff1d226,#ab6f3f20);
+ background-image:linear-gradient(#fff1d226,#ab6f3f20),url(assets/mission-wood-gpt.webp);
+ background-position:center,center 64%;
+ background-size:cover;
  border:1px solid #ad7f50;
  box-shadow:inset 0 2px 4px #fff2d586;
 }
@@ -283,7 +286,7 @@ button{touch-action:manipulation}
  @keyframes light-up{from{opacity:.75;transform:scale(.96)}to{opacity:1;transform:none}}
  @keyframes nut-hop{from{transform:translateY(-8px) scale(1.06)}to{transform:none}}
 }
-#task.first-fair::before{content:"";display:block;height:42px;margin:-4px 0 6px;border-radius:9px;background:#e9e6c6 url("assets/four-house-fair.svg") center / 100% 100% no-repeat}
+#task.first-fair::before{content:"";display:block;height:42px;margin:-4px 0 6px;border-radius:9px;background:#e9e6c6 url("assets/banner-four-houses.webp") center 58% / cover no-repeat}
 .sample-stack{position:relative}
 #storySample[data-moved=true] .sample-stack::after{content:"";position:absolute;width:clamp(38px,9vw,92px);bottom:41px;border-top:2px dashed #3e8062;pointer-events:none}
 #storySample .sample-rim{height:13px;border-radius:4px 4px 14px 14px;background:repeating-linear-gradient(115deg,transparent 0 6px,#77543555 7px 8px),linear-gradient(#dab077,#a5774c)}
@@ -294,3 +297,7 @@ button{touch-action:manipulation}
 .acorn-story:not(.compact){grid-template-columns:minmax(0,53%) 1fr}
 .acorn-story:not(.compact) img{height:auto;aspect-ratio:1.76;object-position:48% 53%}
 @media(max-width:600px){.acorn-story:not(.compact) img{aspect-ratio:1.35}}
+/* 미션 상단 이야기 그림. 낮은 화면에서 답 입력 칸이 밀려나지 않게 높이를 줄인다. */
+.mission-art{display:block;width:100%;height:clamp(84px,14dvh,130px);object-fit:cover;border:1px solid #c9b182;border-radius:14px;margin:6px 0 8px}
+.mission-art.ending{height:clamp(120px,24dvh,220px)}
+@media(max-height:800px){.mission-art.tight{height:54px}.mission-art.ending{height:150px}}

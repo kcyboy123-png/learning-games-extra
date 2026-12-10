@@ -76,7 +76,18 @@ function button(label,handler,{primary=false,disabled=false,touch=true,cls=''}={
 }
 
 const stop=()=>stops[state.stage];
-const scene=createScene(worldCanvas,renderWorld);
+// 3D를 못 여는 기기에서 '준비하고 있어요'로 끝없이 멈추지 않게 안내와 다시 연결 버튼을 보여 준다.
+function sceneOrExplain(){
+ try{return createScene(worldCanvas,renderWorld);}
+ catch(error){
+  $('title').textContent='마을을 불러오지 못했어요';
+  $('hint').textContent='이 기기에서 3D 마을을 열 수 없어요. 다시 연결해 보세요.';
+  $('saved').textContent='마을 연결 안 됨';
+  $('actions').replaceChildren(button('다시 연결',()=>location.reload(),{primary:true}));
+  throw error;
+ }
+}
+const scene=sceneOrExplain();
 // A single instanced display keeps the four families' portions visible by Momo.
 const fairBaskets=new T.Group();
 const basketSpot=scene.point('r0');
@@ -137,7 +148,7 @@ let message='',storyMoved=false,lastMove=null,basketTouched=state.baskets.some((
 const dragNut=make('span','nut drag-nut');dragNut.hidden=true;dialog.append(dragNut);
 
 function renderPin(destination,near){
- const seal=make('span','pin-seal',near?'✓':'⚑');seal.setAttribute('aria-hidden','true');
+ const seal=make('span','pin-seal');seal.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="'+(near?'m4 12 5 5 11-12':'M5 21V3h13l-3 4 3 4H5')+'"/></svg>';seal.setAttribute('aria-hidden','true');
  const label=make('span','pin-label',places[destination]);
  label.append(make('small','',near?'눌러서 활동 열기':'눌러서 걸어가기'));
  pin.replaceChildren(seal,label);
@@ -308,6 +319,19 @@ function buildStorySample(){
  return sample;
 }
 
+// 미션 상단 이야기 그림(2026-12-08 코덱스 제작). 그림 안에는 글자·숫자가 없다. [파일, 대체 글, 세로 위치]
+const STORY_ART={
+ 3:['story-rings.webp','모모가 작업대에서 바구니 네 개와 나무 고리를 정리하는 그림','38%'],
+ 4:['story-teams.webp','잔치 마당에서 두 팀 친구들이 고리 던지기를 하는 그림','40%'],
+ 5:['story-lantern-record.webp','비 갠 선착장에 켜진 등불 셋과 꺼진 등불 하나가 있는 그림','25%'],
+ 7:['ending-festival.webp','선착장에 등불 네 개가 켜지고 친구들이 함께 기뻐하는 그림','62%']
+};
+function storyArt(stage){
+ const [file,alt,pos]=STORY_ART[stage],art=make('img','mission-art'+(stage===7?' ending':stage===5?' tight':''));
+ art.src='assets/'+file;art.alt=alt;art.style.objectPosition='center '+pos;
+ art.addEventListener('error',()=>art.remove());
+ panel.append(art);
+}
 function renderPanel(){
  const stage=state.stage;
  const prevInput=stage===5?panel.querySelector('.answer-row input'):null;
@@ -315,6 +339,7 @@ function renderPanel(){
  const caret=keepFocus?(prevInput.selectionStart??prevInput.value.length):0;
  panel.replaceChildren(make('p','panel-kicker',places[stop()]),make('h2','',titles[stage]));
  panel.lastChild.id='panelTitle';
+ if(STORY_ART[stage])storyArt(stage);
  if(stage===0){
   panel.append(acornStory('“네 집이 함께 먹을 거야. 도토리를 고르게 나눠 줄래?”'),buildStorySample());
   actions(button('모모의 부탁 받기',()=>advance(1),{primary:true}));
@@ -339,7 +364,7 @@ function renderPanel(){
    img.src='assets/gift-polish/lantern.webp';img.alt='';
    col.append(img,make('b','',(i+1)+'번 집 · '+cnt+'개'));lanterns.append(col);
   });
-  view.append(momoFrame('ending-momo'),lanterns);
+  view.append(lanterns);
   panel.append(view,buildPostcard());
   explain('모모 “네 집의 불빛을 모두 찾았어. 이제 잔치를 열자!”');
   actions(button('마을에서 등불 보기',()=>dialog.close(),{primary:true}),button('처음부터 다시 하기',confirmRestart));
@@ -511,6 +536,8 @@ function renderRings(){
  }
 }
 
+// 정답을 고른 직후 확인 문구를 보여 준 뒤 다음 장소로 넘어간다(저장하지 않는 화면 상태).
+let teamRight=false;
 function renderTeams(){
  explain('“한 명당 평균 점수가 더 높은 팀은?” 참가 인원수가 다른 두 팀의 점수를 공평하게 비교해요.');
  const area=board('teams');
@@ -529,9 +556,11 @@ function renderTeams(){
   }else box.append(button('한 명 몫 보기',()=>{state.compared.push(i);update(state.compared.length===2?'두 팀의 한 사람 몫(평균) 막대 길이를 비교해 골라요.':'다른 팀의 한 명 몫도 확인해요.');}));
   area.append(box);
  });
+ if(state.compared.length<2)teamRight=false;
+ if(teamRight){actions(button('바다 선착장으로 가기',()=>{teamRight=false;advance(5);},{primary:true}));return;}
  if(state.compared.length===2){
   actions(...teams.map((team,i)=>button(team.name,()=>{
-   if(i===0){state.teamHint=false;advance(5);}
+   if(i===0){state.teamHint=false;teamRight=true;update('맞았어요! 참나무 팀은 한 명당 8점, 단풍나무 팀은 한 명당 7점이에요.');}
    else{state.teamHint=true;update('단풍나무 팀은 참가 인원수가 4명이라 총점이 28점이에요. 참가자 카드 수와 한 사람 몫 막대 8점·7점을 다시 비교해요.');}
   },{primary:false})));
  }

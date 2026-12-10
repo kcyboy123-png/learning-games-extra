@@ -156,9 +156,9 @@ function renderSceneFrame(ctx, w, h, { anglePart, motionPart, progress = 1, ligh
    pose = k > 0.45 ? (motionPart.finale === 'flip' ? 'flipH' : 'cw90') : 'base';
   }
   if (!lightOnly && mProg > 0.15) {
-   drawBirdCanvas(ctx, midX, startY, 34, 'base', motionPart.palette, 0.22);
+   drawBirdCanvas(ctx, w * 0.33, startY, 36, 'base', motionPart.palette, 0.4);
   }
-  drawBirdCanvas(ctx, bx, by, lightOnly ? 44 : 42, pose, motionPart.palette, lightOnly ? 0.85 : 1);
+  drawBirdCanvas(ctx, bx, by, lightOnly ? 44 : 50, pose, motionPart.palette, lightOnly ? 0.85 : 1);
  } else if (anglePart) {
   const mid = (baseRad + topRad) / 2;
   const bx = vx + Math.cos(mid) * (w * 0.42);
@@ -179,10 +179,10 @@ function renderSceneFrame(ctx, w, h, { anglePart, motionPart, progress = 1, ligh
   ctx.fillStyle = '#3b2820';
   ctx.fillRect(8, h - 36, w - 16, 30);
   ctx.fillStyle = '#ffe9bd';
-  ctx.font = 'bold 16px system-ui, sans-serif';
+  ctx.font = 'bold 22px system-ui, sans-serif';
   ctx.textAlign = 'center';
   const label = both
-   ? `제1·2장 연결 공연 · 조명 ${anglePart.beamAngle}° (${tint.name}) + 새 인형 ${motionPart.finale === 'flip' ? '밀기·뒤집기' : '밀기·돌리기'}`
+   ? '제1·2장 연결 공연'
    : anglePart
     ? `제1장 노을 조명 공연 · ${tint.name} ${anglePart.beamAngle}°`
     : `제2장 새 인형 그림자 공연 · ${motionPart?.finale === 'flip' ? '오른쪽 밀기 후 뒤집기' : '오른쪽 밀기 후 90° 돌리기'}`;

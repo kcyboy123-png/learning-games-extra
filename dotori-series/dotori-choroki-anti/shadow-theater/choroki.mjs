@@ -307,6 +307,8 @@ export function start(ep) {
   const saved = state.work[state.step];
   heading(ep.workPlace + ' · ' + (state.step + 1) + '/' + ep.steps.length, s.title);
   const stage = make('div', 'stage'), controls = make('div', 'controls'), message = make('p', 'message');
+  // Theatre frame picture behind the board; the veil keeps lines and labels readable.
+  stage.style.background = 'linear-gradient(#fffdf399,#fffdf3b3),url("assets/theater-desk-frame.webp") center/cover';
   const nextButton = button(last ? ep.sealButton : '다음 단계', () => {
    if (!last) { state.step++; save(); renderStep(); return; }
    const result = ep.result(state.work);
@@ -361,13 +363,21 @@ export function start(ep) {
    return img;
   };
   const finalFrame=ep.draw(state.result);
-  const work=make('img','gift-work');work.src=finalFrame.card.toDataURL();work.alt=ep.resultAlt;
-  stage.append(portrait('assets/presentation-cat.webp','초록이'),work,portrait('assets/gift-porong.webp',ep.resident));
+  const direction=finalFrame.both?(finalFrame.motionPart.finale==='flip'?'밀기·뒤집기':'밀기·90° 돌리기'):'';
+  const work=make('img','gift-work');work.src=finalFrame.card.toDataURL();
+  work.alt=finalFrame.both?'노을 조명 아래로 이동한 새 인형의 그림자':ep.resultAlt;
+  const reward=make('img','reward-art');reward.src='assets/reward-shadow-show.webp';reward.alt='강가 노을 아래 포롱이·초록이·포리가 그림자극 무대를 둘러싸고 보는 장면';reward.onerror=()=>reward.remove();panel.append(reward);
+  stage.append(portrait('assets/badge-choroki.webp','초록이'),work,portrait('assets/gift-porong.webp',ep.resident));
   const speech=make('div','gift-speech');
-  for(const [who,text] of [[ep.resident,ep.reply],['초록이',ep.chorokiReply]]){
+  const reply=finalFrame.both?'네가 맞춘 노을 조명 아래에 새 인형이 등장했어. 두 장면이 이어져 한 편의 공연이 됐네!':ep.reply;
+  for(const [who,text] of [[ep.resident,reply],['초록이',ep.chorokiReply]]){
    const row=make('p');row.append(make('strong','',who),document.createTextNode(text));speech.append(row);
   }
-  panel.append(stage,speech,button('마치기',()=>{next();chime();renderDone();},true));
+  panel.append(stage);
+  if(finalFrame.both){
+   panel.append(make('p','perf-badge',`조명 ${finalFrame.anglePart.beamAngle}° · 새 인형 ${direction}`));
+  }
+  panel.append(speech,button('마치기',()=>{next();chime();renderDone();},true));
  }
 
  function renderDone() {

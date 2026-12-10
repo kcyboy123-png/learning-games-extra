@@ -221,16 +221,19 @@ function stampStep(ui){
  const b=board(ui.stage,W,H,{grid:0,label:'15 cm × 10 cm 엽서. 톡 누른 곳에 빗방울 도장을 찍어요.'});
  b.el('rect',{x:0,y:0,width:W,height:H,rx:.3,class:'card'});
  const g=b.layer(),warn=b.layer();let stamps=stampsOf(ui.saved.stamps);
+ const notice=make('p','message');notice.setAttribute('role','status');notice.hidden=true;
+ const tell=text=>{notice.textContent=text;notice.hidden=!text;};
+ const stamped=()=>ui.done(stamps.length<3?'도장을 찍었어요. 엽서 한 장에 최대 3개까지 찍을 수 있어요.':'도장 3개를 찍었어요. 바꾸려면 마지막 도장을 지워요.');
  const draw=()=>{g.replaceChildren();for(const s of stamps){b.el('circle',{cx:s[0],cy:s[1],r:R,class:'stamp'},g);b.el('circle',{cx:s[0],cy:s[1],r:R2,class:'stamp'},g);}undo.disabled=stamps.length<2;};
- const undo=button('마지막 도장 지우기',()=>{stamps.pop();ui.keep({stamps});draw();});
+ const undo=button('마지막 도장 지우기',()=>{stamps.pop();ui.keep({stamps});warn.replaceChildren();tell('');draw();stamped();});
  b.svg.addEventListener('pointerdown',e=>{
   const p=b.snap(b.at(e));warn.replaceChildren();
-  if(!fits(p)){b.el('circle',{cx:p[0],cy:p[1],r:R,class:'stamp bad'},warn);ui.say('도장이 엽서 밖으로 나가요. 조금 더 안쪽을 눌러요.');return;}
-  if(stamps.length>=3){ui.say('세 번까지 찍을 수 있어요. 바꾸려면 마지막 도장을 지워요.');return;}
-  stamps.push(p);ui.keep({stamps});draw();ui.done('엽서에 빗방울 도장을 찍었어요. 세 번까지 더 찍어도 좋아요.');
+  if(!fits(p)){b.el('circle',{cx:p[0],cy:p[1],r:R,class:'stamp bad'},warn);tell('도장이 엽서 밖으로 나가요. 조금 더 안쪽을 눌러요.');return;}
+  if(stamps.length>=3){tell('도장은 3개까지예요. 바꾸려면 마지막 도장을 지워요.');return;}
+  tell('');stamps.push(p);ui.keep({stamps});draw();stamped();
  });
- ui.controls.append(undo);ui.say('엽서에서 도장을 찍을 곳을 톡 눌러요.');draw();
- if(stamps.length)ui.done('엽서에 빗방울 도장을 찍었어요. 세 번까지 더 찍어도 좋아요.');
+ ui.controls.append(undo,notice);ui.say('엽서에서 도장을 찍을 곳을 톡 눌러요.');draw();
+ if(stamps.length)stamped();
 }
 
 function result(work){return {stamps:stampsOf(work[6]?.stamps),radii:[R,radius(work[3]?.r2)]};}
@@ -249,9 +252,9 @@ function draw(r){
 export default {
  resumeFirstStep:true,touchWorkbenchClose:true,
  key:'dotori-choroki-print:v1',unit:'3-2 원',title:'여울의 빗방울 인쇄소',
- resident:'여울',portrait:'assets/yeoul.png',home:'r2',homeName:'여울의 집 앞',
+ resident:'여울',portrait:'assets/badge-yeoul.webp',home:'r2',homeName:'여울의 집 앞',
  object:'빗물에 번진 엽서',risk:'번지기 전 동그라미 윤곽이 흐리게 남아 있어요.',
- askImage:'assets/rainprint-first.webp',
+ askImage:'assets/request-yeoul-print.webp',deskImage:'assets/print-desk-bg.webp',rewardImage:'assets/reward-print-riverside.webp',rewardAlt:'강가 건조대에 빗방울 엽서가 걸리고 여울과 초록이가 바라보는 장면',
  objectArt:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" aria-hidden="true"><rect x="10" y="22" width="100" height="72" rx="5" fill="#fbf3df" stroke="#d8c9a0" stroke-width="3"/><circle cx="58" cy="58" r="27" fill="#9cc1e3" opacity=".45"/><circle cx="58" cy="58" r="22" fill="none" stroke="#6f97c0" stroke-width="2" stroke-dasharray="4 3"/><path d="M84 34q5 8 0 12q-5-4 0-12z" fill="#7fb0d8"/></svg>',
  request:'빗물에 도장이 번졌어. 이 동그라미를 다시 찍어 줄래?',chorokiLine:'한가운데에 핀을 꽂고 줄을 돌려 볼게!',
  workTitle:'빗방울 도장을 만들어요',workPlace:'빗방울 인쇄소',sealButton:'엽서 완성',sealed:'반지름 3 cm와 2 cm 빗방울 도장으로 엽서를 찍었어요.',
@@ -264,8 +267,8 @@ export default {
   {title:'지름은 몇 cm일까요',run:lengthStep},
   {title:'엽서에 빗방울 도장을 찍어요',run:stampStep}
  ],
- showTitle:'강가 건조대에 엽서를 걸어요',helper:{name:'포리',portrait:'assets/pori.webp',line:'초록이가 찍은 엽서, 강바람에 잘 마르겠다!'},
- reply:'번지기 전 빗방울이랑 똑같아! 강가에서 다들 엽서를 보고 있어.',chorokiReply:'반지름만큼 줄을 당겨서 돌리니까 똑같은 원이 됐어.',
+ showTitle:'강가 건조대에 엽서를 걸어요',helper:{name:'포리',portrait:'assets/badge-pori.webp',line:'초록이가 찍은 엽서, 강바람에 잘 마르겠다!'},
+ reply:'번지기 전 빗방울이랑 똑같아! 강가에서 다들 엽서를 보고 있어.',chorokiReply:'같은 중심에 반지름 2 cm와 3 cm인 원을 그렸어. 큰 원의 지름은 6 cm야.',
  doneTitle:'빗방울 엽서가 강가에 걸렸어요',resultAlt:'학생이 찍은 빗방울 도장 엽서',
  notes:['원의 중심: 원을 그릴 때 핀을 꽂은 한가운데 점','반지름: 원의 중심과 원 위의 한 점을 이은 선분','지름: 원의 중심을 지나고 양 끝이 원 위에 있는 선분','지름은 반지름의 2배예요.','컴퍼스는 침과 연필 사이를 반지름만큼 벌려서 원을 그려요.'],
  exhibitKind:'rack',exhibitSpot:[8.2,16.2],

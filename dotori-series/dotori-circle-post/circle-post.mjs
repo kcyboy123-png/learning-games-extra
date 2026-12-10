@@ -287,7 +287,18 @@ const perfMetrics = {
 };
 
 // 3D 마을 장면 생성 (기존 지형·길·주민·카메라·충돌 그대로 유지)
-const scene = createScene(worldCanvas, renderWorldHud);
+// 3D를 못 여는 기기에서 '준비하고 있어요'로 끝없이 멈추지 않게 안내와 다시 연결 버튼을 보여 준다.
+function sceneOrExplain() {
+  try { return createScene(worldCanvas, renderWorldHud); }
+  catch (error) {
+    $('title').textContent = '마을을 불러오지 못했어요';
+    $('hint').textContent = '이 기기에서 3D 마을을 열 수 없어요. 다시 연결해 보세요.';
+    $('saved').textContent = '마을 연결 안 됨';
+    $('actions').replaceChildren(button('다시 연결', () => location.reload(), {primary: true}));
+    throw error;
+  }
+}
+const scene = sceneOrExplain();
 perfMetrics.sceneBuildMs = Math.round(performance.now() - bootT0);
 Promise.resolve()
   .then(() => scene.world.renderer.compileAsync?.(scene.world.scene, scene.world.camera))
@@ -709,12 +720,15 @@ function buildHeader(stepBadge, titleText, dialogueText, propSrc = '') {
   h2.id = 'panelTitle';
 
   const bar = make('div', 'dialogue-bar');
-  if (state.stage === 0 || (state.stage === 1 && state.sub === 0)) {
+  // Codex story pictures for the first screen of each activity; other screens keep the face icon.
+  const STORY={1:['story-wheel-v2.jpg','토끼가 모모의 짐수레 바퀴에 띠를 대어 보아요.'],2:['story-two-bands.jpg','모모와 토끼가 크기가 다른 두 수레바퀴 옆에 띠를 나란히 펼쳐 보아요.'],3:['story-soli-cloth.jpg','솔이가 풀밭 작업대에서 둥근 등불 천과 나무틀을 펼쳐요.'],5:['story-harbor-lantern.jpg','꼬미가 선착장에서 둥근 창이 난 등불 틀을 들고 와요.']};
+  const story=state.stage===0?STORY[1]:state.sub===0&&STORY[state.stage];
+  if (story) {
     bar.classList.add('cart-story');
     bar.classList.toggle('first-request', state.stage === 0);
     const image=make('img','cart-story-art');
-    image.src='assets/circle-art/story-wheel.jpg';
-    image.alt='토끼가 모모의 짐수레 바퀴에 띠를 대어 보아요.';
+    image.src='assets/circle-art/'+story[0];
+    image.alt=story[1];
     const dialogue=make('p','',dialogueText);
     dialogue.prepend(make('strong','cart-speaker',sp.name));
     bar.append(image,dialogue);
@@ -982,14 +996,6 @@ function renderStage0Intro() {
   } else {
     tray.append(make('span', 'place-chip', '원의 둘레 = 원주! 바퀴 한 바퀴를 따라 감았어요.'));
   }
-  const introUndoChip = button('↺ 되돌리기', undoLastAction, {
-    disabled: state.undoStack.length === 0,
-    cls: 'token-btn intro-undo-btn'
-  });
-  introUndoChip.id = 'introUndoBtn';
-  introUndoChip.dataset.role = 'undo-btn';
-  introUndoChip.dataset.wheelUndo = 'tray';
-  tray.append(introUndoChip);
   wb.append(tray);
 
   const introGrid = make('div', 'postcard-box intro-story-strip');
@@ -1071,14 +1077,6 @@ function renderStage1WheelBand() {
     } else {
       tray.append(make('span', 'place-chip', '원의 둘레 = 원주! 한 바퀴를 모두 감았어요.'));
     }
-    const stage1UndoChip = button('↺ 되돌리기', undoLastAction, {
-      disabled: state.undoStack.length === 0,
-      cls: 'token-btn intro-undo-btn'
-    });
-    stage1UndoChip.id = 'stage1UndoBtn';
-    stage1UndoChip.dataset.role = 'undo-btn';
-    stage1UndoChip.dataset.wheelUndo = 'tray';
-    tray.append(stage1UndoChip);
     wb.append(tray);
     panel.append(wb);
 
@@ -1201,8 +1199,8 @@ function renderStage2PiCompare() {
       const shelf = make('details','strip-tap-shelf');
       shelf.open = tapShelfOpen;
       shelf.addEventListener('toggle',()=>{if(shelf.isConnected)tapShelfOpen=shelf.open;});
-      const summary=make('summary','','두 번 눌러 펼치기');
-      shelf.append(summary,tray);
+      const summary=make('summary','','끌기 대신 눌러서 펼치기');
+      shelf.append(summary,make('p','','띠를 고르고 같은 바퀴를 눌러요.'),tray);
       wb.append(shelf);
       panel.append(wb);
       appendToolbar([], []);
@@ -1429,7 +1427,7 @@ function renderStage3AreaEst() {
         sound.sfx.success();
         advanceStage(4, {
           stayOpen: true,
-          feedbackMsg: '어림 성공! 50 cm²보다 넓고 100 cm²보다 좁아요. 이제 공터 작업대에서 정확한 넓이를 구해요!'
+          feedbackMsg: '50 cm²와 100 cm² 사이예요. 원 조각을 위아래로 번갈아 놓아 봐요.'
         });
         return;
       }
@@ -1790,13 +1788,11 @@ function renderStage7LanternReward() {
   );
 
   const stageBox = make('div', 'reward-stage');
-  if (harborBackdropUrl) {
-    const bg = make('img', 'reward-backdrop');
-    bg.src = harborBackdropUrl;
-    bg.alt = '도토리마을 선착장 실제 배경';
-    stageBox.append(bg);
-  }
-  stageBox.append(make('div', 'reward-dusk-tint'));
+  const bg = make('img', 'reward-backdrop');
+  bg.src = 'assets/circle-art/ending-harbor.jpg';
+  bg.alt = '노을빛 선착장 부두의 나무 등불 네 개에 불빛이 켜지는 장면';
+  bg.onerror = () => { if (harborBackdropUrl) bg.src = harborBackdropUrl; else bg.remove(); };
+  stageBox.append(bg);
 
   const row = make('div', 'reward-lantern-row');
   row.id = 'rewardLanternRow';
@@ -2564,6 +2560,8 @@ function confirmRestartInline() {
   );
   box.append(row);
   panel.append(box);
+  // 완료 화면처럼 내용이 긴 창에서는 확인 상자가 화면 아래로 밀려 안 보이므로 보이는 곳까지 내린다.
+  box.scrollIntoView({block: 'nearest'});
 }
 
 function openMenuDialog() {

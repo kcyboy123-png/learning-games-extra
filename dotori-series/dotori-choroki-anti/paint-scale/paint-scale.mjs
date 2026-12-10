@@ -335,7 +335,7 @@ function weighStep(ui) {
     cleanupDragVisuals();
     activeDrag = null;
     if (announce) {
-      ui.say(`터치가 취소되어 저울 값이 그대로 유지됐어요. (주문 통 ${fmtKg(hund(right))} / 창고 통 ${fmtKg(hund(left))})`);
+      ui.say(`터치가 취소되어 저울 값이 그대로 유지됐어요. (주문 통 ${fmtKg(hund(right))})`);
     }
   }
 
@@ -409,7 +409,7 @@ function weighStep(ui) {
     persist(false);
     render();
     const verb = via === 'drag' ? '끌어 놓았어요' : '옮겼어요';
-    ui.say(`${names[idx]} 1개를 주문 저울에 ${verb}. (주문 통 ${fmtKg(hund(right))} / 창고 통 ${fmtKg(hund(left))})`);
+    ui.say(`${names[idx]} 1개를 주문 저울에 ${verb}. (주문 통 ${fmtKg(hund(right))})`);
   }
 
   function moveToWarehouse(idx, via = 'tap') {
@@ -425,7 +425,7 @@ function weighStep(ui) {
     persist(false);
     render();
     const verb = via === 'drag' ? '창고 저울로 끌어 되돌렸어요' : '창고 저울로 되돌렸어요';
-    ui.say(`${names[idx]} 1개를 ${verb}. (주문 통 ${fmtKg(hund(right))} / 창고 통 ${fmtKg(hund(left))})`);
+    ui.say(`${names[idx]} 1개를 ${verb}. (주문 통 ${fmtKg(hund(right))})`);
   }
 
   function splitUnit(idx) {
@@ -553,8 +553,8 @@ function weighStep(ui) {
     const tray = make('div', 'ps-tray');
     const specs = [
       { idx: 0, label: '1 kg', cls: 'one', text: '1kg' },
-      { idx: 1, label: '0.1 kg', cls: 'tenth', text: '.1' },
-      { idx: 2, label: '0.01 kg', cls: 'hundredth', text: '.01' }
+      { idx: 1, label: '0.1 kg', cls: 'tenth', text: '0.1' },
+      { idx: 2, label: '0.01 kg', cls: 'hundredth', text: '0.01' }
     ];
     for (const sp of specs) {
       const row = make('div', 'ps-piece-group');
@@ -605,7 +605,8 @@ function weighStep(ui) {
     leftPanEl = make('div', 'ps-pan' + (graded ? ' matched' : ''));
     leftPanEl.dataset.dropZone = 'warehouse';
     const leftHead = make('div', 'ps-pan-head');
-    leftHead.append(make('span', '', '창고 통 저울 (남은 양)'), make('strong', '', readout(lH)));
+    // The remaining amount is read from the tub scale, so its number appears only after grading.
+    leftHead.append(make('span', '', '창고 통 저울 (남은 양)'), make('strong', '', graded ? readout(lH) : '눈금을 읽어요'));
     const leftRow = make('div', 'ps-tub-row');
     const warehouseTray=buildPieceTray(left,false);
     if(!firstPlaced){
@@ -1111,7 +1112,7 @@ export default {
   unit: '4-2 소수의 덧셈과 뺄셈',
   title: '동동이의 물감 저울',
   resident: '동동이',
-  portrait: 'assets/dongdong.webp',
+  portrait: 'assets/badge-dongdong.webp',
   home: 'r1',
   homeName: '동동이의 물감방 앞',
   homeApproach: [2.9, 2.4],
@@ -1134,7 +1135,7 @@ export default {
   showTitle: '강가 전시대에 물감 통을 나란히 놓아요',
   helper: {
     name: '포리',
-    portrait: 'assets/pori.webp',
+    portrait: 'assets/badge-pori.webp',
     line: '덜어 낸 0.35 kg 통이랑 남은 0.85 kg 통의 눈금선이 한눈에 딱 보여!'
   },
   reply: '주문 통의 0.35 kg 표시선도 꼭 맞고 창고에 0.85 kg이 남았네! 이제 강가 그림을 칠할 수 있어.',

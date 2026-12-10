@@ -197,7 +197,7 @@ export function start(ep) {
   function renderAsk() {
     heading(PLACES[ep.home], ep.resident + '의 부탁');
     const thing = make('div', 'risk'), pic = make('img', 'first-quest-art');
-    pic.src = 'assets/paint-scale-first.webp';
+    pic.src = 'assets/paint-scale-request-v2.webp';
     pic.alt = ep.object;
     pic.width = 840;
     pic.height = 560;
@@ -279,12 +279,13 @@ export function start(ep) {
    img.src=src; img.alt=name;
    return img;
   };
-  stage.append(portrait('assets/presentation-cat.webp','초록이'),resultImage('gift-work'),portrait('assets/gift-'+ep.home+'.webp',ep.resident));
+  const reward=make('img','reward-art');reward.src='assets/reward-paint-scale.webp';reward.alt='동동이와 초록이가 물감 선반 앞에서 강가 그림을 칠하며 기뻐하는 장면';reward.onerror=()=>reward.remove();
+  stage.append(portrait('assets/badge-choroki.webp','초록이'),resultImage('gift-work'),portrait('assets/gift-'+ep.home+'.webp',ep.resident));
   const speech=make('div','gift-speech');
   for(const [who,text] of [[ep.resident,ep.reply],['초록이',ep.chorokiReply]]){
    const row=make('p');row.append(make('strong','',who),document.createTextNode(text));speech.append(row);
   }
-  panel.append(stage,speech,button('마치기',()=>{next();chime();renderDone();},true));
+  panel.append(reward,stage,speech,button('마치기',()=>{next();chime();renderDone();},true));
  }
 
   function renderDone() {

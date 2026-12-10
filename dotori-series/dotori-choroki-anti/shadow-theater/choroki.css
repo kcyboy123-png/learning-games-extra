@@ -123,7 +123,7 @@ body.sailing #movement,body.postal-entering #movement,body.postal-entering #task
 #task.first-scene{--quest-art:url('assets/theater-first.webp')}
 #task.first-scene::before{content:"";display:block;aspect-ratio:3 / 1;margin:0 0 9px;border-radius:9px;background:#462c41 var(--quest-art) center 53% / cover no-repeat}
 .risk:has(.first-quest-art){padding:0;overflow:hidden;background:#503745}
-.first-quest-art{display:block;width:100%;height:min(29dvh,240px);object-fit:cover;object-position:center 49%}
+.first-quest-art{display:block;width:100%;height:min(29dvh,240px);object-fit:cover;object-position:center 22%}
 @media(max-width:540px),(max-height:610px){#task.first-scene::before{display:none}.first-quest-art{height:min(25dvh,185px)}}
 
 .puppet-swatches{display:inline-flex;gap:2px;margin-right:7px;vertical-align:middle}
@@ -162,3 +162,6 @@ body.sailing #movement,body.postal-entering #movement,body.postal-entering #task
 }
 .slide-pose-options[open] > summary { color:#344f44; }
 .slide-pose-options .papers { padding:0 8px 8px; }
+/* Codex celebration picture on the thanks screen. */
+.reward-art{display:block;width:100%;height:clamp(96px,22dvh,190px);object-fit:cover;object-position:center 40%;border-radius:12px;margin:0 0 8px}
+@media(max-height:800px){.reward-art{height:96px}}

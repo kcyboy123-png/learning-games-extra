@@ -183,9 +183,10 @@ function renderReport(){
  const tag=make('div','spring-result-tag');
  const prop=make('img');prop.src='assets/shelf-story-tomato.webp';prop.alt='';
  tag.append(prop,make('b','','내가 만든 결과'));
+ const reward=make('img','reward-art');reward.src='assets/reward-seedling-shelf.webp';reward.alt='모종이 가지런히 놓인 선반 앞에서 단단과 몽실이가 관찰 달력을 보는 그림';reward.onerror=()=>reward.remove();exhibit.append(reward);
  exhibit.append(tag);
  const art=make('div','summary-art');
- const shelves=GAME.summary(state.work);shelves.setAttribute('viewBox','0 0 188 142');
+ const shelves=GAME.summary(state.work);
  art.append(shelves);exhibit.append(art,GAME.shelfTags(state.work));panel.append(exhibit);
  story('“'+GAME.report+'”');
  panel.append(button(GAME.text.afterReport,()=>{next();visiting=true;care.restore();leave(GAME.yard.stop);},true));

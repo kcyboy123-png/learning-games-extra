@@ -1,6 +1,6 @@
 import {createScene} from './scene.mjs?v=evening-path-20261207';
 import {placePin} from './pin-layout.mjs';
-import {JOBS,NOTES,GIFT_ART,USE_ART,USE_ART_SVG,make,button,villageLamp} from './lessons.mjs?v=craft-materials-20261207';
+import {JOBS,NOTES,GIFT_ART,USE_ART,REQUEST_ART,USE_ART_SVG,make,button,villageLamp} from './lessons.mjs?v=craft-materials-20261207';
 import {dockLights} from './dock-lights.mjs?v=evening-path-20261207';
 
 const $=id=>document.getElementById(id);
@@ -74,7 +74,7 @@ function worldText(){
  const l=leg(),where=PLACES[l.stop];
  if(l.kind==='ask'&&l.job===0)return ['모모의 부탁','달무늬 종이등','우편함 옆 모모에게 가요.','부탁 듣기'];
  if(l.kind==='ask')return [job().name+'의 부탁',job().name+'에게 가요',where+'에서 기다리고 있어요.','부탁 듣기'];
- if(l.kind==='work')return [job().solid+' 포장',job().gift+'을 포장해요','우체국 작업대에서 '+job().solid+'을 살펴봐요.',state.step?'포장 이어하기':'작업대 열기'];
+ if(l.kind==='work')return [job().solid+' 포장',job().gift+'을 포장해요','우체국 작업대에서 '+job().solid+(job().solid==='구'?'를':'을')+' 살펴봐요.',state.step?'포장 이어하기':'작업대 열기'];
  if(l.kind==='sail')return l.to==='mist'?['배송 출발','소포를 싣고 독도로','선착장에서 배를 타요.','배 타기']:['귀환','마을로 돌아가요','도착 부두에서 배를 타요.','배 타기'];
  if(l.kind==='deliver')return [job().name+'의 소포',job().to+'에게 전해요',where+'에서 기다리고 있어요.','소포 건네기'];
  return ['배송 완료','세 불빛이 모두 켜졌어요','선착장에서 엽서를 받아요.','엽서 보기'];
@@ -138,7 +138,7 @@ function renderAsk(){
   panel.append(scene,make('p','lamp-ask-line','“독도 친구의 벤치를 밝힐 등이야. 구겨지지 않게 감싸 줄래?”'));
  }else{
  const risk=make('div','risk gift-preview'),art=make('span','request-setting');
- art.innerHTML=USE_ART[leg().job];art.firstChild.addEventListener('error',()=>{art.innerHTML=GIFT_ART[leg().job];});
+ art.innerHTML=REQUEST_ART[leg().job]||USE_ART[leg().job];art.firstChild.addEventListener('error',()=>{art.innerHTML=GIFT_ART[leg().job];});
  risk.append(art,make('b','',j.gift));panel.append(risk);
  story('assets/resident-'+leg().job+'.png','“'+j.request+'”','');
  }
@@ -182,7 +182,7 @@ function renderDelivery(){
 }
 function renderPostcard(){
  heading('바다 선착장','비 그친 밤의 엽서');
- const card=make('img','postcard');card.src='assets/postcard.webp';card.alt='선착장 탁자 위에 종이등, 고깔을 쓴 안내등, 받침 위 유리등이 켜져 있고 토끼와 곰이 바라보는 그림';
+ const card=make('img','postcard');card.src='assets/postcard-v2.webp';card.alt='선착장 탁자 위에 달무늬 종이등, 고깔을 쓴 안내등, 받침 위 유리등이 켜져 있고 토끼와 곰이 바라보는 그림';
  panel.append(card,make('p','','종이등과 고깔 안내등과 유리등. 세 불빛이 모두 켜졌어요.'),button('도형 수첩 보기',renderBook,true),button('독도 부두 불빛 다시 보기',()=>{visiting=true;lit=0;clearTimeout(lightTimer);lightTimer=null;scene.setIsland('mist','A');dialog.close();}),button('닫기',()=>dialog.close()));
 }
 function renderBook(){

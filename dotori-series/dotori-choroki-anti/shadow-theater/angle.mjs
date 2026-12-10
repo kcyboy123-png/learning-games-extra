@@ -220,7 +220,7 @@ function measure60Step(ui) {
 
  const WHY = {
   30: '30°는 실제 위쪽 조명 줄기보다 절반밖에 올라가지 않은 눈금이에요. 위쪽 빛줄기가 지나는 눈금을 다시 봐요.',
-  120: '반대쪽(왼쪽) 0에서 시작한 바깥 눈금 120°를 읽었어요! 실제 조명 두 줄을 그대로 두었으니, 밑금이 닿은 오른쪽 0 눈금(빨간 숫자)부터 따라 올라가 다시 재어 봐요.',
+  120: '반대쪽(왼쪽) 0에서 시작한 안쪽 눈금 120°를 읽었어요! 실제 조명 두 줄을 그대로 두었으니, 밑금이 닿은 오른쪽 0 눈금(빨간 숫자)부터 따라 올라가 다시 재어 봐요.',
   150: '150°는 직각(90°)보다 훨씬 큰 둔각이에요. 두 빛줄기는 직각보다 작게 벌어져 있어요.'
  };
 
@@ -577,11 +577,11 @@ export default {
  unit: '4-1 ② 각도',
  title: '포롱이의 노을 그림자극 · 각도 편',
  resident: '포롱이',
- portrait: 'assets/porong.webp',
+ portrait: 'assets/badge-porong.webp',
  home: 'r1',
  homeName: '포롱이의 무대 천막 앞',
  homeApproach: [1.4, 0],
- askArt: 'assets/theater-angle-request.webp',
+ askArt: 'assets/theater-angle-request-v2.webp',
  object: '한 점에서 두 빛줄기가 벌어지는 노을 무대 조명',
  risk: '첫 장면을 비출 조명 각도가 아직 맞지 않았어요.',
  objectArt: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" aria-hidden="true"><rect x="12" y="16" width="96" height="84" rx="10" fill="#3d2740" stroke="#8a6843" stroke-width="4"/><path d="M28 84 L96 84 A68 68 0 0 0 62 25 Z" fill="#ffb85c" opacity=".75"/><line x1="28" y1="84" x2="96" y2="84" stroke="#ffdf8e" stroke-width="4"/><line x1="28" y1="84" x2="62" y2="25" stroke="#ffdf8e" stroke-width="4"/><circle cx="28" cy="84" r="6" fill="#d9532f"/></svg>',
@@ -593,13 +593,13 @@ export default {
  sealed: '내가 정한 노을 조명 각도와 빛깔로 그림자극 무대를 밝혔어요.',
  steps: [
   { title: '가장 크게 벌어진 조명을 골라요', run: compareStep },
-  { title: '각도기 중심·밑금을 맞추고 60°를 읽어요', run: measure60Step },
+  { title: '각도기의 중심과 밑금을 맞추고 각도를 읽어요', run: measure60Step },
   { title: '조명 각도를 어림한 뒤 각도기로 실측해요', run: estimateMeasureStep },
   { title: '두 번 돌린 조명 회전각을 합쳐요 (45° + 35°)', run: sumAnglesStep },
   { title: '첫 공연을 비출 나만의 조명 각도를 정해요', run: customShowBeamStep }
  ],
  showTitle: '내가 맞춘 노을 조명으로 첫 공연이 열려요',
- helper: { name: '포리', portrait: 'assets/pori.webp', line: '우와, 초록이가 맞춘 각도대로 노을빛이 무대 한가운데를 환하게 비춰!' },
+ helper: { name: '포리', portrait: 'assets/badge-pori.webp', line: '우와, 초록이가 맞춘 각도대로 노을빛이 무대 한가운데를 환하게 비춰!' },
  reply: '네가 맞춘 각도 덕분에 첫 장면 조명이 꼭 들어맞았어! 이동 편도 마치면 새 인형까지 이어서 공연할 수 있어.',
  chorokiReply: '각도기 중심과 밑금을 맞추고 0 눈금부터 읽으니까 정확했어!',
  doneTitle: '포롱이의 노을 조명이 강가 무대를 밝혀요',
