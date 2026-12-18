@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="referrer" content="origin-when-cross-origin" />
-  <title>한반도 3D 항공 탐사대 v52 · 한반도 탐사 지도</title>
+  <title>한반도 3D 항공 탐사대 v53 · 한반도 탐사 지도</title>
 <style>
 #study47{position:fixed;left:17px;z-index:9;max-width:min(65vw,390px);color:white;background:#102637eb;border:1px solid #ffffff38;border-radius:24px;box-shadow:0 3px 12px #041e3026;padding:6px 12px;font:600 13px/1.45 system-ui;pointer-events:none;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 #study47 span{color:#8ef3e1;margin-left:10px;font-variant-numeric:tabular-nums}
@@ -1750,7 +1750,7 @@ body.tod-night #vworld-atmo-grade {
 
   
 
-<div id="credit46" hidden>Esri · AWS · OpenFreeMap © OpenMapTiles · © OpenStreetMap</div>
+<div id="credit46" hidden><span id=source53></span>Esri · AWS · VWorld · OpenFreeMap © OpenMapTiles · © OpenStreetMap contributors</div>
 <div id="modal-api-map" class="hidden" role="dialog" aria-modal="true" aria-labelledby="v44-title">
  <div class="m44-card">
   <div class="m44-head">
@@ -1781,9 +1781,9 @@ body.tod-night #vworld-atmo-grade {
 <nav><button data-ground="vw">브이월드 실사</button><button data-ground="sat">위성 비행</button><button data-ground="topo">지형도 비행</button><button data-ground="base">내장 지형</button></nav>
 <label style="display:flex;align-items:center;justify-content:space-between;font-size:13px">브이월드 건물<select id="model49" style="color:white;background:#1c4258;border:1px solid #54839a;padding:6px;border-radius:9px;height:44px;max-width:64%"><option value="auto">공식 LoD3 + LoD4</option><option value="4">공식 LoD4</option><option value="3">공식 LoD3</option><option value="2">공식 LoD2</option><option value="estimate">추정 모형만 보기</option></select></label>
 <dl aria-live="polite"><div><dt><button id="border46" aria-pressed="false">시군구 경계</button></dt><dd id="src46-wms"></dd></div><div><dt>브이월드</dt><dd id="src46-vw"></dd></div><div><dt>AWS 표고</dt><dd id="src46-dem"></dd></div><div><dt>Esri 지도</dt><dd id="src46-esri"></dd></div><div><dt>OSM 건물·도로</dt><dd id="src46-osm"></dd></div><div><dt>위키백과</dt><dd id="src46-wiki"></dd></div><div><dt>현재 날씨</dt><dd id="src46-wx"></dd></div></dl>
-<p>시군구 경계는 평면 지도에 표시돼요. 위성·지형도 비행에서는 기체 주변의 땅에 사진이나 지도를 입혀요. 공식 건물은 지역마다 다르게 보여요. 추정 모형을 고르면 공식 건물을 끄고 건물 윤곽과 층수로 그려요. 연결이 끊기면 내장 지형으로 탐사할 수 있어요.</p>
+<p>시군구 경계는 평면 지도에 표시돼요. 위성·지형도 비행에서는 기체 주변의 땅에 사진이나 지도를 입혀요. 건물 위치와 바닥 모양은 브이월드 WFS와 OSM 자료를 사용해요. 높이는 자료가 없으면 추정해요. 자료가 없는 곳은 비워 둬요. <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a> 추정 모형을 고르면 공식 건물을 끄고 건물 윤곽과 층수로 그려요. 연결이 끊기면 내장 지형으로 탐사할 수 있어요.</p>
 <p>Esri 및 기여자 · Mapzen / AWS<br> <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> · <a href="https://openmaptiles.org" target="_blank" rel="noopener">© OpenMapTiles</a> · <a style="text-decoration:underline;display:inline-flex;min-height:44px;align-items:center" target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">© OpenStreetMap 기여자</a></p>
-<label style="display:flex;align-items:center;min-height:44px;gap:10px;font-size:13px"><input id="auto51" type="checkbox" checked style="width:22px;height:22px;accent-color:#39d7ac">전국 농촌 빈 구역에 학습 모형 표시</label><button id="rural50"  style="width:100%;margin-top:8px;min-height:44px;background:#245344;color:#ceffe8">주변 농촌 탐사 · 학습 모형</button><button id="api46-back">비행 화면으로</button></dialog>
+<label style="display:flex;align-items:center;min-height:44px;gap:10px;font-size:13px"><input id="auto51" type="checkbox" checked style="width:22px;height:22px;accent-color:#39d7ac">건물 윤곽이 확인된 곳만 입체로 표시</label><button id="rural50"  style="width:100%;margin-top:8px;min-height:44px;background:#245344;color:#ceffe8">주변 농촌 탐사 · 학습 모형</button><button id="api46-back">비행 화면으로</button></dialog>
 
   <div class="m44-tools">
    <div class="m44-layers" role="group" aria-label="배경 지도">
@@ -21019,7 +21019,7 @@ if (state.walkMode===true && !state.walkOnWaterDeck && (flight.x!==prevX || flig
         const hoverDamp = isInNearCity ? 0.45 : 1.0;
         const hoverBob = Math.sin(t * 2.2) * 0.036 * hoverDamp * nearScale * (window.__vworldOverlayActive ? 0.35 : 1.0);
         const vwLowerScreenOffset = (window.__vworldOverlayActive && vwCraftFactor > 0.01) ? (-0.26 * nearScale) : 0.0;
-        craftGroup.scale.setScalar(Math.max(0.001, 0.62 * nearScale * vwCraftFactor * (state.rural50 ? .26 : 1)));
+        craftGroup.scale.setScalar(Math.max(0.001, 0.62 * nearScale * vwCraftFactor * (state.rural50 ? .26 : patch46 ? .55 : 1)));
         craftGroup.position.set(flight.x, flight.y + hoverBob + vwLowerScreenOffset, flight.z);
         const extraBarrel = tickSurpriseEventsAndPilotingJoy(dt, t, relAlt, nearScale, climbIn, turnIn, fwdIn, isInNearCity) || 0;
         craftGroup.rotation.set(flight.pitch, flight.yaw, flight.roll + extraBarrel);
@@ -21080,7 +21080,7 @@ if (state.walkMode===true && !state.walkOnWaterDeck && (flight.x!==prevX || flig
         }
 
         cineLerp += ((state.investigating ? 1.0 : 0.0) - cineLerp) * 0.12;
-        const wantCamNear = Math.max(0.024, Math.min(0.28, 0.26 * nearScale));
+        const wantCamNear = patch46?.mesh ? .008 : Math.max(0.024, Math.min(0.28, 0.26 * nearScale));
         if (Math.abs(camera.near - wantCamNear) > 0.015) {
           camera.near = wantCamNear;
           camera.updateProjectionMatrix();
@@ -21173,7 +21173,14 @@ if (state.walkMode===true && !state.walkOnWaterDeck && (flight.x!==prevX || flig
           state._camLookSmooth.lerp(normalLook, 1.0 - Math.exp(-dt * 16.0));
         }
         state._lastCamPosRef = (state._lastCamPosRef || new THREE.Vector3()).copy(camera.position);
-        camera.lookAt(lookPastRidge44(state._camLookSmooth,dt,nearScale,cineLerp));
+        if(patch46?.mesh && !state.walkMode && state.camViewMode!=='nose' && !state.investigating && !state.replayActive && !window.__vworldOverlayActive){
+ const z=Math.max(.65,Math.min(2.1,zoomFactor)),angle=Math.max(.32,Math.min(1.48,.46+(state.camOrbitPitch||0)*.86));
+ const back=.195*z,dy=Math.sin(angle+.17)*back,dist=Math.cos(angle+.17)*back;
+ const pos=craftGroup.position;
+ pos.set(flight.x,flight.y+hoverBob*.18,flight.z);craftGroup.scale.setScalar(.0061*z);
+ camera.position.set(flight.x+Math.sin(totalYaw)*dist,pos.y+dy,flight.z+Math.cos(totalYaw)*dist);
+ camera.lookAt(camera.position.x-Math.sin(totalYaw)*Math.cos(angle),camera.position.y-Math.sin(angle),camera.position.z-Math.cos(totalYaw)*Math.cos(angle));
+ }else camera.lookAt(lookPastRidge44(state._camLookSmooth,dt,nearScale,cineLerp));
         const distCamToBeacon = camera.position.distanceTo(beaconPos);
         const curSiteObj = getCurrentSite();
         const isBusanHarbor = curSiteObj && curSiteObj.id === 'metro_busan';
@@ -21427,13 +21434,13 @@ const api46=(()=>{
  function reflect(){
   for(const [k,v] of Object.entries(statuses))say(k,v);
   const vw=window.__VWORLD_BOOT;
-  say('vw',window.__vworldOverlayActive?status49():window.__vworldEngine?.initialized?'인증 완료 · 대기':!navigator.onLine?'오프라인':vw.failed?'연결 실패 · 내장 지형':vw.scriptInjected?'불러오는 중':'인증 설정 필요');
+  say('vw',window.__vworldOverlayActive?status49():window.__vworldEngine?.initialized?'인증 완료 · 대기':!navigator.onLine?'오프라인':vw.failed?'연결 실패 · 대체 지도':vw.scriptInjected?'불러오는 중':'인증 설정 필요');
   dlg.querySelectorAll('[data-ground]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.ground===mode)));
   $('border46').setAttribute('aria-pressed',String(vworldEngine.wmsOn));
   const label={base:'내장',sat:'위성',topo:'지형도',vw:'브이월드'}[mode];
   $('api46-open').textContent='비행 지도 · '+label;
   $('dem-status').textContent=label+' · '+statuses.dem+' · '+statuses.osm;
-  $('credit46').hidden=!patch46;
+  $('credit46').hidden=!patch46&&!window.__vworldOverlayActive;$('source53').textContent=patch46?.source?(patch46.buildings?patch46.source+' 건물 윤곽 · ':'건물 자료 없음 · '):'';
  }
  function onVw(active){if(active&&rural50)exitRural50();
   if(active){release();mode='vw'}
@@ -21444,7 +21451,7 @@ const api46=(()=>{
   const p=patch46;if(!p)return;patch46=null;
   terrainMat.uniforms.uCut46.value.set(0,0,-1,-1);
   scene.remove(p.root);p.root.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.map?.dispose();o.material.dispose()}});
-  if(!window.__vworldOverlayActive)villageRootGroup.visible=!!state.villagesOn;
+  if(!window.__vworldOverlayActive)villageRootGroup.visible=!!state.villagesOn&&mode==='base';
   $('credit46').hidden=true;
  }
  function release(){
@@ -21465,7 +21472,7 @@ const api46=(()=>{
   release();
   if(!!window.__vworldOverlayActive!==(m==='vw'))applyVWorldOverlayVisibility(m==='vw');
   mode=m;
-  if(['sat','topo'].includes(mode)){setTerrainMode(0);state.liveMapSkin=m==='topo'?'topo':'imagery';tick()}
+  if(mode==='base')villageRootGroup.visible=!!state.villagesOn;if(['sat','topo'].includes(mode)){setTerrainMode(0);state.liveMapSkin=m==='topo'?'topo':'imagery';tick()}
   reflect()
  }
  function remember(cache,k,v,n){if(cache.size>=n)cache.delete(cache.keys().next().value);cache.set(k,v);return v}
@@ -21535,6 +21542,14 @@ const api46=(()=>{
    pos.setY(k,Math.max(0,e[k])*.01)
   }
   geo.computeVertexNormals();geo.computeBoundingSphere();
+  // Keep satellite relief close to the horizontal metre scale near the flight path.
+  const anchor=ground44(p,llToW(lat0,lon0).wx,llToW(lat0,lon0).wz);
+  if(anchor>0)for(let j=1;j<w;j++)for(let i=1;i<w;i++){
+    const k=j*(w+1)+i;if(e[k]<=0)continue;
+    const a=Math.max(0,Math.min(1,(16-Math.hypot(i-((llToW(lat0,lon0).wx-p.x)/p.dx),j-((llToW(lat0,lon0).wz-p.z)/p.dz)))/7));
+    e[k]+=(anchor-e[k])*.92*a;pos.setY(k,e[k]*.01);
+  }
+  geo.computeBoundingSphere();
   const texture=new THREE.CanvasTexture(t.tex);texture.anisotropy=2;texture.encoding=THREE.LinearEncoding;
   const mesh=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide}));
   root.add(mesh);root.scale.y=state.exaggeration;p.mesh=mesh;p.demVertices=land;
@@ -21545,7 +21560,109 @@ const api46=(()=>{
   return p
  }
 
- function paint(p,t,ways){
+ // v53. Only closed source footprints are eligible. Keep geometry in WGS84.
+let retryWfs=0,seq53=0;
+const osmCache=new Map();
+function queryWfs53(y,x,signal){
+ const boot=window.__VWORLD_BOOT;
+ if(!boot?.key||Date.now()<retryWfs||signal.aborted)return Promise.resolve([]);
+ return new Promise(resolve=>{
+   const cb='__flightWfs53_'+(++seq53),script=document.createElement('script');
+   let done=false;
+   const abort=()=>finish([],false),timer=setTimeout(()=>finish([],true),6000);
+   function finish(v,bad){
+     if(done)return;done=true;clearTimeout(timer);signal.removeEventListener('abort',abort);
+     script.remove();delete window[cb];
+     if(bad)retryWfs=Date.now()+120000;
+     resolve(v);
+   }
+   window[cb]=data=>{
+     const ways=[];
+     try{
+       for(const f of data.features){
+         const g=f.geometry;
+         const polys=g?.type==='MultiPolygon'?g.coordinates:g?.type==='Polygon'?[g.coordinates]:[];
+         for(const poly of polys){
+           if(poly.length!==1||!Array.isArray(poly[0]))continue;
+           const geometry=poly[0].map(pt=>{const [lon,lat]=projPairToLonLat(+pt[0],+pt[1]);return {lon,lat}});
+           ways.push({tags:{building:true},geometry,props:f.properties||{},source:'WFS'});
+         }
+       }
+       finish(ways,false);
+     }catch{finish([],true)}
+   };
+   signal.addEventListener('abort',abort,{once:true});
+   const bb=[...lonLatTo3857Pair(x-.006,y-.005),...lonLatTo3857Pair(x+.006,y+.005)];
+   script.onerror=()=>finish([],true);
+   script.src='https://api.vworld.kr/req/wfs?'+new URLSearchParams({
+     SERVICE:'WFS',VERSION:'1.1.0',REQUEST:'GetFeature',TYPENAME:'lt_c_bldginfo',SRSNAME:'EPSG:900913',BBOX:bb.join(','),
+     MAXFEATURES:'460',OUTPUT:'text/javascript',format_options:'callback:'+cb,KEY:boot.key,DOMAIN:boot.regUrl||boot.domain||location.origin
+   });
+   document.head.appendChild(script);
+ });
+}
+async function fetch53(y,x,signal){
+ const xs=[...new Set([x-.0058,x+.0058].map(l=>Math.floor(lon2tileFloat(l,14))))],ys=[...new Set([y-.0047,y+.0047].map(l=>Math.floor(lat2tileFloat(l,14))))];
+ const jobs=[];
+ for(const tx of xs)for(const ty of ys){
+   const k=tx+'/'+ty;
+   jobs.push((async()=>{
+     if(osmCache.has(k))return osmCache.get(k);
+     const ways=await vectorTile(lat((ty+.5)/2),lon((tx+.5)/2),signal);
+     if(!signal.aborted)remember(osmCache,k,ways,14);
+     return ways;
+   })().catch(()=>[]))
+ }
+ const [wfs,tiles]=await Promise.all([queryWfs53(y,x,signal),Promise.all(jobs)]);
+ if(signal.aborted)throw Error('cancelled');
+ return filter53(y,x,wfs,tiles.flat());
+}
+function filter53(y,x,wfs,osm){
+ const sx=111320*Math.cos(y*D),sy=111100;
+ const metric=q=>[(q.lon-x)*sx,(q.lat-y)*sy];
+ const bounds=p=>{let l=Infinity,r=-Infinity,t=-Infinity,b=Infinity;for(const [i,j]of p){l=Math.min(l,i);r=Math.max(r,i);b=Math.min(b,j);t=Math.max(t,j)}return [l,b,r,t]};
+ const touches=(a,b)=>a[0]<=b[2]&&a[1]<=b[3]&&a[2]>=b[0]&&a[3]>=b[1];
+ const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+ const inside=(a,p)=>{let hit=false;for(let i=1;i<p.length;i++){const b=p[i-1],c=p[i];if((b[1]>a[1])!==(c[1]>a[1])&&a[0]<(c[0]-b[0])*(a[1]-b[1])/(c[1]-b[1])+b[0])hit=!hit}return hit};
+ function intersects(p,q){
+   if(inside(q[0],p)||q.length>2&&inside(p[0],q))return true;
+   for(let i=1;i<p.length;i++)for(let j=1;j<q.length;j++){
+     const a=p[i-1],b=p[i],c=q[j-1],d=q[j];
+     if(cross(a,b,c)*cross(a,b,d)<0&&cross(c,d,a)*cross(c,d,b)<0)return true;
+   }
+   return false;
+ }
+ const roads=[],accepted=[],stats={wfs:0,osm:0,road:0,duplicate:0,invalid:0};
+ for(const w of osm)if(w.tags.highway){
+   const p=w.geometry.map(metric);
+   for(let j=1;j<p.length;j++){
+     const line=[p[j-1],p[j]],bb=bounds(line);
+     if(touches(bb,[-740,-740,740,740]))roads.push({line,bb});
+   }
+ }
+ for(const w of [...wfs,...osm]){
+   if(!w.tags.building||w.props?.hide_3d||w.props?.render_min_height>0)continue;
+   const g=w.geometry,n=g.length-1;
+   if(n<3||n>200||g[0].lon!==g[n].lon||g[0].lat!==g[n].lat||g.some(q=>!Number.isFinite(q.lon+q.lat))){stats.invalid++;continue}
+   const p=g.map(metric),bb=bounds(p),cx=(bb[0]+bb[2])/2,cy=(bb[1]+bb[3])/2,dist=Math.hypot(cx,cy);
+   if(dist>610)continue;
+   let area=0;
+   for(let i=1;i<=n;i++)area+=p[i-1][0]*p[i][1]-p[i][0]*p[i-1][1];
+   if(Math.abs(area)<18||Math.abs(area)>42000||bb[2]-bb[0]>230||bb[3]-bb[1]>230){stats.invalid++;continue}
+   if(roads.some(r=>touches(bb,r.bb)&&intersects(p,r.line))){stats.road++;continue}
+   if(accepted.some(a=>touches(a.bb,bb)&&(Math.hypot(a.cx-cx,a.cy-cy)<2||intersects(p,a.p)))){stats.duplicate++;continue}
+   const src=w.source==='WFS'?'WFS':'OSM',props=w.props||{};
+   const hh=parseFloat(props.height||props.heit||props.HEIGHT||props.bld_heit),fl=parseInt(props.grnd_flr||props.GRND_FLR||props.flr_cnt,10);
+   const height=hh>=2&&hh<=320?hh:fl>=1&&fl<=85?fl*3.2:props.render_height>=2&&props.render_height<=320?props.render_height:Math.abs(area)>650?6:4.1;
+   accepted.push({render:props.render_height,p,bb,cx,cy,dist,src,geometry:g,height,known:hh>=2&&hh<=320,tags:{building:true,height}});
+   if(src==='WFS')stats.wfs++;else stats.osm++;
+ }
+ accepted.sort((a,b)=>a.dist-b.dist);
+ return {rows:accepted.slice(0,450),stats,roads:osm.filter(w=>w.tags.highway&&w.geometry.some(q=>Math.abs(q.lat-y)<.008&&Math.abs(q.lon-x)<.009))};
+}
+
+
+function paint(p,t,ways){
   const ctx=t.ctx,verts=[],col=[],vec=THREE.Vector2;
   const inside=(x,z)=>x>p.x&&x<p.x2&&z>p.z&&z<p.z2;
   for(const way of ways){
@@ -21561,22 +21678,29 @@ const api46=(()=>{
    const ring=points.slice(0,-1).map(q=>{const {wx,wz}=llToW(q.lat,q.lon);return new vec(wx,wz)});
    if(!ring.every(v=>inside(v.x,v.y)))continue;
    const ys=ring.map(v=>ground44(p,v.x,v.y)*.01);
-   if(Math.min(...ys)<=0)continue;
+   if(Math.min(...ys)<=0||Math.max(...ys)-Math.min(...ys)>.12)continue;
    const levels=parseFloat(tag['building:levels']),height=parseFloat(tag.height);
    const roof=Math.max(...ys)+Math.min(160,Math.max(3,height||levels*3.2||7))*.00081;
-   const tri=(a,b,c,k)=>{verts.push(...a,...b,...c);for(let i=0;i<3;i++)col.push(.96*k,.9*k,.75*k)};
+   let roofTone=[.41,.51,.56];
+ const pic=p.pixels53;
+ if(pic){
+   const c=points.slice(0,-1).reduce((v,q)=>[v[0]+q.lon/ring.length,v[1]+q.lat/ring.length],[0,0]);
+   const x=Math.round((lon2tileFloat(c[0],16)-pic.x)*256+2),y=Math.round((lat2tileFloat(c[1],16)-pic.y)*256+2),o=4*(y*772+x);
+   if(x>0&&x<771&&y>0&&y<771&&pic.image[o+3])roofTone=[0,1,2].map(i=>Math.max(.15,Math.min(.87,pic.image[o+i]/255*.92)));
+ }
+ const tri=(a,b,c,k)=>{verts.push(...a,...b,...c);for(let i=0;i<3;i++)col.push(...(k===1?roofTone:[.97*k,.91*k,.79*k]))};
    const top=ring.map(v=>[v.x,roof,v.y]),bottom=ring.map((v,i)=>[v.x,ys[i]-.002,v.y]);
    const faces=THREE.ShapeUtils.triangulateShape(ring,[]);
-   for(const [a,b,c] of faces)tri(top[a],top[b],top[c],1);
+   if(faces.length<1)continue;for(const [a,b,c] of faces)tri(top[a],top[b],top[c],1);
    for(let i=0;i<ring.length;i++){const j=(i+1)%ring.length,k=.5+.23*Math.abs(ring[j].x-ring[i].x)/Math.max(.00001,ring[j].distanceTo(ring[i]));
     tri(bottom[i],top[i],top[j],k);tri(top[j],bottom[i],bottom[j],k)}
-   p.buildings++
+   if(way.render||way.known)p.mappedHeight=(p.mappedHeight||0)+1;p.anchors.push([top[0][0],roof,top[0][2]]);p.sources[way.src]++;p.buildings++
   }
   p.mesh.material.map.needsUpdate=true;
   if(verts.length){
    const g=new THREE.BufferGeometry();
    g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
-   p.root.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide})))
+   p.bMesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}));p.bMesh.visible=$('auto51').checked;p.root.add(p.bMesh)
   }
  }
 // Minimal MVT decoder. Accept only linework and outer rings, never execute tile properties.
@@ -21592,14 +21716,14 @@ const api46=(()=>{
     else {const len=type===2?num():type===1?8:type===5?4:-1,last=i+len;if(len<0||last>end)throw Error();cb(key,i,last);i=last}
    }
   }
-  function geometry(pos,end,building,extent){
+  function geometry(pos,end,building,extent){const start53=ways.length;
    i=pos;let x=0,y=0,line=[];
    function add(){
     if(line.length<2||ways.length>2400)return;
     if(building){
      if(line.length<3)return;
      let area=0;for(let j=0;j<line.length;j++){const a=line[j],b=line[(j+1)%line.length];area+=(a.x-b.x)*(a.y+b.y)}
-     if(area<=0)return;line.push(line[0])
+     if(area<=0){if(ways.length>start53)ways.pop();return}if(line.some(q=>q.x<=0||q.y<=0||q.x>=extent||q.y>=extent))return;line.push(line[0])
     }
     ways.push({geometry:line,tags:building?{building:true}:{highway:true}})
    }
@@ -21617,10 +21741,27 @@ const api46=(()=>{
   }
   fields(bytes.length,(f,start,end)=>{
    if(f!==3||!end)return;
-   let name='',extent=4096;const feats=[];
-   fields(end,(k,v,last)=>{if(k===1)name=td.decode(bytes.subarray(v,last));if(k===2)feats.push([v,last]);if(k===5)extent=v});
+   let name='',extent=4096;const feats=[],keys53=[],vals53=[];
+   fields(end,(k,v,last)=>{if(k===1)name=td.decode(bytes.subarray(v,last));if(k===2)feats.push([v,last]);if(k===5)extent=v;
+ if(k===3&&last)keys53.push(td.decode(bytes.subarray(v,last)));
+ if(k===4&&last){
+   let val=null;i=v;fields(last,(kind,at,stop)=>{
+    if(!stop)val=kind===6?(at>>>1)^-(at&1):at;
+    else if(kind===2)val=new DataView(buf).getFloat32(at,true);
+    else if(kind===3)val=new DataView(buf).getFloat64(at,true);
+   });vals53.push(val)
+ }});
    if(name!=='building'&&name!=='transportation')return;
-   for(const [a,b]of feats){i=a;let typ=0;fields(b,(k,v,last)=>{if(k===3)typ=v;if(k===4&&typ===(name==='building'?3:2))geometry(v,last,typ===3,extent)})}
+   for(const [a,b]of feats){i=a;let typ=0,geom=null;const props=Object.create(null);
+ fields(b,(k,v,last)=>{
+   if(k===2&&last&&name==='building'){i=v;while(i<last){const label=keys53[num()],value=vals53[num()];if(['render_height','render_min_height','hide_3d'].includes(label))props[label]=value}}
+   if(k===3)typ=v;
+   if(k===4)geom=[v,last]
+ });
+ if(geom&&typ===(name==='building'?3:2)){
+   const start=ways.length;geometry(...geom,typ===3,extent);
+   for(let n=start;n<ways.length;n++)ways[n].props=props
+ }}
   });
   return ways
  }
@@ -21635,37 +21776,62 @@ const api46=(()=>{
   const tile=await request(url,signal,9500);
   return decodeTile(await tile.arrayBuffer(),x,y)
  }
- async function vectors(p,t,signal){
-  const a=+p.lat0.toFixed(3),b=+p.lon0.toFixed(3),key=a+','+b;
-  const bbox=[a-.005,b-.006,a+.005,b+.006].map(v=>v.toFixed(3)).join(',');
-  const q='[out:json][timeout:10];(way["building"]('+bbox+');way["highway"]('+bbox+'););out geom 800;';
-  let ways=features.get(key);
-  if(!ways){
-   const allow=Date.now()>lastOSM+60000;if(allow)lastOSM=Date.now();say('osm','건물·도로 조회 중');
-   if(allow)for(const host of ['overpass-api.de']){
-    try{
-     const res=await request('https://'+host+'/api/interpreter?data='+encodeURIComponent(q),signal,6500);
-     const j=JSON.parse(await res.text());
-     if(!Array.isArray(j.elements)||j.remark)throw Error();
-     ways=remember(features,key,j.elements,5);break
-    }catch{if(signal.aborted)return}
-   }
-  }
-  if(!ways&&!signal.aborted){
-   say('osm','대체 벡터 지도 조회 중');
-   try{ways=await vectorTile(a,b,signal);ways.source='OpenFreeMap';remember(features,key,ways,5)}catch{}
-  }
-  if(signal.aborted||patch46!==p)return;
-  if(!ways){say('osm','응답 없음 · 지형만 표시');return}
-  paint(p,t,ways);p.source=ways.source||'Overpass';say('osm',p.source+' · 건물 '+p.buildings+'동 · 도로 '+p.roads+'구간');reflect()
+ // Extra imagery uses the exact mesh and UV coordinates of the DEM below it.
+async function detail53(p,t,signal){
+ if(p.skin!=='sat')return;
+ const x=Math.floor(lon2tileFloat(p.lon0-.0022*Math.sin(flight.yaw),16))-1,y=Math.floor(lat2tileFloat(p.lat0+.002*Math.cos(flight.yaw),16))-1;
+ const c=document.createElement('canvas');c.width=c.height=772;
+ const ctx=c.getContext('2d'),jobs=[];
+ p.detail=0;
+ for(let j=0;j<3;j++)for(let i=0;i<3;i++)jobs.push(async()=>{
+   try{
+     const tile=await raster('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/16/'+(y+j)+'/'+(x+i),signal);
+     ctx.drawImage(tile,i*256+2,j*256+2);p.detail++;
+   }catch{}
+ });
+ await Promise.all(Array.from({length:4},async()=>{while(jobs.length&&!signal.aborted)await jobs.shift()()}));
+ if(p!==patch46||signal.aborted||!p.detail)return;
+ const geo=p.mesh.geometry.clone(),uv=geo.attributes.uv;
+ for(let i=0;i<uv.count;i++)uv.setXY(i,(((t.x0+12*uv.getX(i))*8-x)*256+2)/772,1-(((t.y0+12*(1-uv.getY(i)))*8-y)*256+2)/772);
+ p.pixels53={x,y,image:ctx.getImageData(0,0,772,772).data};
+ const map=new THREE.CanvasTexture(c);map.anisotropy=4;map.generateMipmaps=false;map.minFilter=THREE.LinearFilter;
+ const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map,alphaTest:.6,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,depthWrite:false}));
+ m.renderOrder=1;p.root.add(m);
+}
+async function vectors(p,t,signal){
+ say('osm','건물 윤곽 확인 중');
+ const extra=detail53(p,t,signal).catch(()=>{});
+ const res=await fetch53(p.lat0+.002*Math.cos(flight.yaw),p.lon0-.0025*Math.sin(flight.yaw),signal);
+ await extra;if(signal.aborted||patch46!==p)return;
+ p.stats=res.stats;p.source=res.stats.wfs?(res.stats.osm?'WFS + OSM':'WFS'):'OSM';
+ p.anchors=[];p.sources={WFS:0,OSM:0};
+ paint(p,t,[...res.roads,...res.rows]);delete p.pixels53;
+ p.drawn=true;
+ say('osm',p.buildings?p.source+' 윤곽 '+p.buildings+'동 · 높이 일부 추정':'확인한 건물 없음 · 지형만 표시');
+ reflect();
+}
+function audit53(){
+ const ll=wToLL(flight.x,flight.z),p=patch46;
+ const result={lat:ll.lat,lon:ll.lon,mode,overlay:!!window.__vworldOverlayActive,ready:!!p?.drawn,
+   mappedHeight:p?.mappedHeight||0,source:p?.source,stats:p?.stats,sources:p?.sources,buildings:p?.buildings,detail:p?.detail,tiles:p?.demCount,enabled:$('auto51').checked,
+   shown:p?.bMesh?.visible?p.buildings:0,visible:0,base:!!villageRootGroup.visible};
+ if(p?.bMesh?.visible)for(const a of p.anchors){
+   const q=new THREE.Vector3(a[0],a[1]*p.root.scale.y,a[2]).project(camera);
+   if(Math.abs(q.x)<1&&Math.abs(q.y)<1&&Math.abs(q.z)<1)result.visible++;
  }
- function tick(){
-  if(mode==='base'||mode==='vw'||!navigator.onLine||window.__vworldOverlayActive||document.hidden)return;
+ return result;
+}
+window.flight53=audit53;
+$('auto51').addEventListener('change',()=>{if(patch46?.bMesh)patch46.bMesh.visible=$('auto51').checked});
+
+function tick(){
+  if(mode==='sat'||mode==='topo')villageRootGroup.visible=false;
+ if(mode==='base'||mode==='vw'||!navigator.onLine||window.__vworldOverlayActive||document.hidden)return;
   const ll=wToLL(flight.x,flight.z),now=Date.now();
   if(patch46){
    const p=patch46;p.root.scale.y=state.exaggeration;villageRootGroup.visible=false;
    if(flight.x<p.x||flight.x>p.x2||flight.z<p.z||flight.z>p.z2){clearMesh();next=0}
-   else if(haversineKm(ll.lat,ll.lon,p.lat0,p.lon0)<1.65)return
+   else if(haversineKm(ll.lat,ll.lon,p.lat0,p.lon0)<.48)return
   }
   if(pending&&haversineKm(ll.lat,ll.lon,pending.lat,pending.lon)<1.8)return;
   if(now<next)return;
@@ -21690,7 +21856,7 @@ const api46=(()=>{
  }
  function drop(){
   if(mode==='vw')applyVWorldOverlayVisibility(false);
-  release();say('esri','내장 지형 사용');reflect()
+  release();mode='base';villageRootGroup.visible=!!state.villagesOn;say('esri','내장 지형 사용');reflect()
  }
  window.addEventListener('offline',drop);window.addEventListener('online',tick);
  $('border46').onclick=()=>{toggleVWorldWmsBoundary(!vworldEngine.wmsOn);reflect();dlg.close()};
@@ -21735,10 +21901,12 @@ let rural50=null;
 
  $('api46-back').onclick=()=>{dlg.close();window.__closeApiTacticalMap()};
  dlg.querySelectorAll('[data-ground]').forEach(b=>b.onclick=()=>choose(b.dataset.ground));
- setInterval(()=>{watchGlobe();tick();if(dlg.open)reflect()},1500);
+ setInterval(()=>{
+    if(mode==='base'&&!touched&&navigator.onLine&&window.__VWORLD_BOOT?.failed&&!window.__vworldOverlayActive){choose('sat');showToast('브이월드 연결을 기다리는 동안 위성 지도로 비행해요.')}
+    watchGlobe();tick();if(dlg.open)reflect()},1500);
  window.flightNetwork46={snapshot:()=>({mode,overlay:!!window.__vworldOverlayActive,states:{...statuses},patch:patch46?{source:patch46.source,tiles:patch46.demCount,vertices:patch46.demVertices,skin:patch46.skin,buildings:patch46.buildings,roads:patch46.roads,attached:patch46.root.parent===scene}:null})};
  reflect();
- return {tick,choose,say,reflect,onVw,allow:()=>!touched&&navigator.onLine}
+ return {fetch53,tick,choose,say,reflect,onVw,allow:()=>!touched&&navigator.onLine}
 })();
 
 
@@ -22035,7 +22203,7 @@ applyVWorldOverlayVisibility(api46.allow());
         const pending=performance.now()-e.change50<1800||model49[e.model49].some(id=>e.map?.getLayerElement?.(id)?._tileset?.tilesLoaded===false);
         return shown.length?'공식 3D · LoD'+shown.join('+')+(pending?' · 갱신 중':''):pending?'공식 3D · 확인 중':'근처 모델 미확인 · 지도에서 농촌 탐사';
       }
-      // v52: retain surveyed village plans, stream additional rural cells by location.
+      // v53: use only geographic footprint outlines for live maps.
 const hybrid51=(()=>{
  const e=vworldEngine,toggle=document.getElementById('auto51'),cells=new Map();
  let sets=[],unbind=[],next=0,reason='off',failed=false,settled=0;
@@ -22046,7 +22214,7 @@ const hybrid51=(()=>{
    for(const g of cell.groups)e.viewer.scene.primitives.remove(g.p);
    cells.delete(key);
  }
- function clear(why){
+ function clear(why){pending53?.ctrl.abort();pending53=null;
    for(const key of cells.keys())drop(key);
    next=settled=0;reason=why;
  }
@@ -22076,167 +22244,85 @@ const hybrid51=(()=>{
      }));
    }
  }
- function rural(y,x,v){
-   if(y<33||y>38.7||x<124.4||x>131.9||!villagePixels)return false;
-   const {wx:a,wz:b}=llToW(y,x);
-   if(isNorthKoreaAt(a,b)||sampleCoastSdf(a,b)<.15||sampleYardMaskAtWorld(a,b)>.18||
-     sampleRoadMaskAtWorld(a,b)>.28||sampleRiverMaskAtWorld(a,b)>.04||isOnMajorArterialW(a,b,.07))return false;
-   const farm=sampleFieldMaskAtWorld(a,b)>.15;
-   const heights=[[0,0],[.00062,0],[-.00062,0],[0,.00075],[0,-.00075]].map(([dy,dx])=>v.scene.globe.getHeight(Cesium.Cartographic.fromDegrees(x+dx,y+dy)));
-   const h=Math.max(...heights),l=Math.min(...heights);
-   return l>2&&h<(farm?800:170)&&h-l<(farm?8:3.6);
+let pending53=null;
+function make(cell,C,v){
+ const groups=new Map();
+ for(const row of cell.rows){
+   const ring=row.geometry.slice(0,-1),ys=ring.map(q=>v.scene.globe.getHeight(C.Cartographic.fromDegrees(q.lon,q.lat)));
+   const hi=Math.max(...ys),lo=Math.min(...ys);
+   if(!(lo>.1&&hi-lo<6))continue;
+   const x=(row.bb[0]+row.bb[2])/2,y=(row.bb[1]+row.bb[3])/2;
+   const lon=cell.lon+x/(111320*Math.cos(cell.lat*Math.PI/180)),lat=cell.lat+y/111100,h=(hi+row.height+lo)/2;
+   const pos=C.Cartesian3.fromDegrees(lon,lat,h);
+   const r=Math.max(...ring.map(q=>Math.hypot((q.lon-lon)*111320*Math.cos(lat*Math.PI/180),(q.lat-lat)*111100,(hi+row.height-lo)/2)))+3;
+   const geometry=C.PolygonGeometry.fromPositions({positions:ring.map(q=>C.Cartesian3.fromDegrees(q.lon,q.lat)),height:hi+row.height,extrudedHeight:lo-.7,vertexFormat:C.PerInstanceColorAppearance.VERTEX_FORMAT});
+   const color=C.Color.fromBytes(220,212,192);
+   const key=Math.floor(x/55)+'/'+Math.floor(y/55);
+   if(!groups.has(key))groups.set(key,{homes:[],inst:[]});
+   const g=groups.get(key);
+   g.inst.push(new C.GeometryInstance({geometry,attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(color)}}));
+   g.homes.push({x:lon,y:lat,pos,r,top:h-3,src:row.src,ground:hi});
  }
- function candidates(c,v){
-   const y=c.latitude*180/Math.PI,x=c.longitude*180/Math.PI,dx=111320*Math.cos(c.latitude);
-   const dist=a=>Math.hypot((a[0]-y)*111100,(a[1]-x)*dx);
-   const out=[],old=ruralSites51.filter(a=>dist(a)<1950);
-   for(const a of old)if(dist(a)<1350)out.push({a,k:'v'+a[0]+'/'+a[1],score:dist(a)-1000});
-   // Grid spacing ~445m, independent of view direction and level of detail.
-   const heading=v.camera.heading;const iy=Math.round(y*250),ix=Math.round(x*200);
-   for(let i=iy-3;i<=iy+3;i++)for(let j=ix-3;j<=ix+3;j++){
-     const a=[i/250,j/200,'plain_agri',false,'grid'],k=i+'/'+j,d=dist(a);
-     if(d>1120||old.some(o=>Math.hypot((o[0]-a[0])*111100,(o[1]-a[1])*dx)<480))continue;
-     if(!cells.has(k)&&!rural(a[0],a[1],v))continue;
-     const along=(a[0]-y)*111100*Math.cos(heading)+(a[1]-x)*dx*Math.sin(heading);
-     const side=Math.abs((a[1]-x)*dx*Math.cos(heading)-(a[0]-y)*111100*Math.sin(heading));
-     if(along< -85||side>along*.65+150)continue;
-     out.push({a,k,score:d-along*.56+side*.5-(cells.has(k)?85:0)});
+ for(const {homes,inst} of groups.values()){
+   const p=v.scene.primitives.add(new C.Primitive({geometryInstances:inst,appearance:new C.PerInstanceColorAppearance({closed:true,translucent:false}),asynchronous:false,allowPicking:false,show:false}));
+   cell.groups.push({p,homes,until:0});
+ }
+ v.scene.requestRender?.();
+}
+function run(){
+ const v=e.viewer,now=performance.now();
+ if(!v||!ready()){if(cells.size||pending53)clear('off');return}
+ if(now<next)return;
+ next=now+350;
+ const c=v.camera.positionCartographic,lat=c.latitude*180/Math.PI,lon=c.longitude*180/Math.PI;
+ if(c.height>1650||lat<33||lat>38.7||lon<124.4||lon>131.9){clear('outside');return}
+ const layers=model49.auto.map(id=>e.map.getLayerElement(id)?._tileset);
+ if(!layers.every(t=>t?.show&&Array.isArray(t._selectedTiles))){clear('waiting');return}
+ if(layers.some((t,i)=>t!==sets[i]))bind(layers);
+ if(!sets.every(t=>t.tilesLoaded))settled=0;else if(!settled)settled=now;
+ const tiles=sets.flatMap(t=>t._selectedTiles);
+ const y=lat+Math.cos(v.camera.heading)*.0026,x=lon+Math.sin(v.camera.heading)*.0032;
+ const old=cells.get('active')||pending53;
+ if(old&&haversineKm(old.lat,old.lon,y,x)>.42)clear('moving');
+ const ll=llToW(y,x);
+ if(sampleYardMaskAtWorld(ll.wx,ll.wz)>.42&&tiles.length>18){if(cells.size||pending53)clear('city');return}
+ const stable=settled&&now-settled>1600;
+ if(stable&&!pending53&&!cells.size){
+   const ctrl=new AbortController(),job=pending53={ctrl,lat:y,lon:x};
+   api46.fetch53(y,x,ctrl.signal).then(data=>{
+     if(pending53!==job||!ready())return;
+     cells.set('active',{lat:y,lon:x,rows:data.rows,groups:[],check:0});
+   }).catch(()=>{}).finally(()=>{if(pending53===job)pending53=null});
+ }
+ const cell=cells.get('active');
+ if(!cell)return;
+ if(stable&&now-cell.check>3500){
+   cell.check=now;
+   if(!cell.groups.length||cell.groups.some(g=>g.homes.some(o=>{
+     const h=v.scene.globe.getHeight(Cesium.Cartographic.fromDegrees(o.x,o.y));return Number.isFinite(h)&&Math.abs(h-o.ground)>2;
+   }))){
+     for(const g of cell.groups)v.scene.primitives.remove(g.p);
+     cell.groups=[];make(cell,Cesium,v);
    }
-   return out.sort((a,b)=>a.score-b.score).slice(0,5);
  }
+ reason='empty';
+ for(const g of cell.groups){
+   if(tiles.some(t=>blocked(g,t)))hold(g,now);
+   else if(stable&&now>=g.until)g.p.show=true;
+   if(g.p.show)reason='hybrid';
+ }
+}
 
- // Local metre offsets checked against the overhead view. They are teaching approximations.
- const plans={
-   '36.1285':{homes:[ [86,17,.04],[75,9,1.57],[-65,10,-.35],[-45,-31,.15],[13,-40,.18],[109,-39,.38] ],
-     glass:[[-88,-1,.12],[-56,-4,-.35],[-3,1,.23],[10,1,.23],[24,5,.21],[57,-22,-1.36],[23,-36,-1.30]]},
-   '35.8':{homes:[[ -35,94,.05],[-14,72,.1],[51,103,-.45],[20,130,-.55],[-16,147,-.58],[94,-26,-.16],[120,-33,-.35],[98,-64,-.25],[128,-47,-.38],[148,-22,-.5],[174,-32,-.6],[193,-10,-.56],[210,-20,-.55],[192,-94,1.48],[112,-113,.7]],
-     glass:[[32,-70,1.12],[26,-82,1.12],[45,-59,1.12],[-66,-104,1.46],[-67,-119,1.46],[-68,-134,1.46]]},
-   '36.1665':{homes:[[-49,-46,.59],[-19,-68,.92],[-83,-79,.25],[-41,-94,.55],[-79,-91,.3],[-34,-120,.17],[-6,-124,.2],[21,-169,.25],[40,-142,.66],[61,-66,.55],[110,-77,.61],[130,-69,.1],[140,-38,.46],[194,36,.36],[203,12,.45]],
-     glass:[[160,-139,.38],[174,-133,.38],[188,-127,.38],[223,-28,.35],[235,-23,.35]]}
- };
- function make(a,v,C,key){
-   const [lat,lon,vType]=a, origin=llToW(lat,lon),out=[],inst=[];
-   const xyz=(x,y,h)=>C.Cartesian3.fromDegrees(x,y,h);
-   const height=(x,y)=>v.scene.globe.getHeight(C.Cartographic.fromDegrees(x,y));
-   const at=(x,y)=>height(lon+x/(111320*Math.cos(lat*Math.PI/180)),lat+y/111100);
-   const grid=!!a[4],plan=grid?null:plans[lat];let hi=0,gi=0;const base=at(0,0);
-   if(!(base>2&&base<950))return;
-   const col=n=>C.Color.fromBytes(n>>16,(n>>8)&255,n&255);
-   const M=C.Matrix4,R=C.Matrix3;
-   const boxGeom=C.BoxGeometry.fromDimensions({dimensions:new C.Cartesian3(1,1,1),vertexFormat:C.PerInstanceColorAppearance.VERTEX_FORMAT});
-   buildDetailedKoreanVillageAt({...origin,vType,yaw:grid?Math.sin(lat*4401+lon*733)*.65:0,seed:Math.round(lat*10000+(grid?lon*10000:0)),hasSchool:false,hybrid:true,plan:!!plan},b=>{
-     const first=inst.length;const gh=b.shape==='greenhouse';
-     if(!gh&&b.useCat!==0)return;
-     if(grid){
-       if(gh?gi++>=3:![1,2,3,4,9,11,13].includes(hi++))return;
-       b.floors=1;
-     }
-     const slot=plan?(gh?plan.glass[gi++]:plan.homes[hi++]):null;
-     if(plan&&!slot)return;
-     if(slot)b.yaw=slot[2];
-     const east=slot?slot[0]:(b.wx-origin.wx)*(grid?138:190),north=slot?slot[1]:(origin.wz-b.wz)*(grid?138:190);
-     const x=lon+east/(111320*Math.cos(lat*Math.PI/180)),y=lat+north/111100;
-     const ll=llToW(y,x);
-     if(grid&&(sampleYardMaskAtWorld(ll.wx,ll.wz)>.18||sampleRoadMaskAtWorld(ll.wx,ll.wz)>.22))return;
-     if(sampleCoastSdf(ll.wx,ll.wz)<.08||(!plan&&(sampleRiverMaskAtWorld(ll.wx,ll.wz)>.045||isOnMajorArterialW(ll.wx,ll.wz,.025))))return;
-     const w=gh?8:b.w*95,d=gh?21:b.d*94,h=gh?2.6:3.25*b.floors;
-     const heights=[[0,0],[-1,-1],[1,-1],[-1,1],[1,1]].map(([u,z])=>at(east+u*(Math.abs(Math.cos(b.yaw))*w+Math.abs(Math.sin(b.yaw))*d)*.5,north+z*(Math.abs(Math.sin(b.yaw))*w+Math.abs(Math.cos(b.yaw))*d)*.5));
-     const top=Math.max(...heights),low=Math.min(...heights);
-     if(!(low>2&&top-low<1.6&&Math.abs(top-base)<(plan?28:14)))return;
-     const r=Math.hypot(w,d)*.5+.7;
-     if(out.some(o=>Math.hypot(o.east-east,o.north-north)<o.r+r))return;
-     const root=C.Transforms.eastNorthUpToFixedFrame(xyz(x,y,top));
-     M.multiplyByMatrix3(root,R.fromRotationZ(b.yaw),root);
-     const part=(u,z,t,A,B,H,color,angle=0)=>{
-       const m=M.multiplyByTranslation(root,new C.Cartesian3(u,z,t),new M());
-       if(angle)M.multiplyByMatrix3(m,R.fromRotationX(angle),m);
-       M.multiplyByScale(m,new C.Cartesian3(A,B,H),m);
-       inst.push(new C.GeometryInstance({geometry:boxGeom,modelMatrix:m,attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(col(color))}}));
-     };
-     const sink=top-low+.45;
-     part(0,0,(h-sink)/2,w,d,h+sink,b.wallHex);
-     part(0,0,-sink/2+.16,w+.38,d+.38,sink+.34,0x786f63);
-     if(gh){
-       for(let i=-2;i<=2;i++)part(i*w/5,0,h+[1.35,1,.32][Math.abs(i)],w/5+.03,d+.2,.72,0xc3d5d8);
-       for(let i=-2;i<=2;i++)part(0,i*d/5,h+1.75,w/5,.12,.12,0x82969d);
-     }else{
-       for(const side of [-1,1]){
-         for(const u of [-.32,.32])for(let f=0;f<b.floors;f++)part(w*u,side*d/2,1.85+3.2*f,1.9,.12,1.45,0x314858);
-         part(0,side*d/2,1.13,1.28,.15,2.26,0x624731);
-         for(const u of [-.27,.27])for(let f=0;f<b.floors;f++){
-           part(side*w/2,u*d,1.84+f*3.2,.14,1.75,1.46,0x32455b);
-           part(side*w/2,u*d,1.12+f*3.2,.29,2,.13,0xf3eee2);
-         }
-         if(b.pitched)part(0,side*d*.25,h+d*.08,w+1.35,d*.54+1,.42,b.roofHex,-side*.31);
-       }
-       if(!b.pitched)part(0,0,h,w+.45,d+.45,.48,b.roofHex);
-       else part(0,0,h+d*.16,w+1.45,.46,.43,b.roofHex);
-     }
-     out.push({x,y,east,north,r:r+3,top,ground:heights[0],gh,pos:xyz(x,y,top+3),parts:inst.splice(first)});
-   });
-   const groups=new Map();
-   for(const o of out){
-     const k=Math.floor(o.east/85)+'/'+Math.floor(o.north/85);
-     if(!groups.has(k))groups.set(k,[]);
-     groups.get(k).push(o);
-   }
-   const cell=cells.get(key);
-   for(const homes of groups.values()){
-     const p=v.scene.primitives.add(new C.Primitive({geometryInstances:homes.flatMap(o=>o.parts),appearance:new C.PerInstanceColorAppearance({closed:true,translucent:false}),asynchronous:false,allowPicking:false,show:false}));
-     for(const o of homes)delete o.parts;
-     cell.groups.push({p,homes,until:0});
-   }
-   v.scene.requestRender?.();
- }
- function run(){
-   const v=e.viewer,now=performance.now();
-   if(!v||!ready()){if(cells.size)clear('off');return}
-   if(now<next)return;
-   next=now+350;
-   const c=v.camera.positionCartographic;
-   if(c.height>=1600){if(cells.size)clear('altitude');return}
-   const layers=model49.auto.map(id=>e.map.getLayerElement(id)?._tileset);
-   if(!layers.every(t=>t?.show&&Array.isArray(t._selectedTiles))){clear('waiting');return}
-   if(layers.some((t,i)=>t!==sets[i]))bind(layers);
-   const complete=sets.every(t=>t.tilesLoaded);
-   if(!complete)settled=0;else if(!settled)settled=now;
-   const targets=candidates(c,v),tiles=sets.flatMap(t=>t._selectedTiles);
-   for(const [key,cell] of cells){
-     if(!targets.some(t=>t.k===key)){drop(key);continue}
-     if(now-cell.check>2400){
-       cell.check=now;
-       if(!cell.groups.length||cell.groups.some(g=>g.homes.some(o=>{
-          const h=v.scene.globe.getHeight(Cesium.Cartographic.fromDegrees(o.x,o.y));
-          return !Number.isFinite(h)||Math.abs(h-o.ground)>.6;
-       }))){drop(key);continue}
-     }
-   }
-   const add=complete&&now-settled>1500;
-   if(add){
-     for(const {a,k} of targets){
-       if(cells.has(k))continue;
-       cells.set(k,{a,groups:[],check:now});
-       make(a,v,Cesium,k);
-       break;
-     }
-   }
-   reason=!targets.length?'outside':!add?'checking':'empty';
-   for(const {groups} of cells.values())for(const g of groups){
-     if(tiles.some(t=>blocked(g,t)))hold(g,now);
-     else if(add&&now>=g.until)g.p.show=true;
-     if(g.p.show)reason='hybrid';
-   }
- }
  function tick(){try{run()}catch(err){failed=true;clear('error');console.warn('농촌 모형 중지',err.name)}}
  function read(detail=false){
-   let count=0,glass=0,grid=0,excluded=0,ready=false,homes=[];
+   let wfs=0,osm=0,count=0,glass=0,grid=0,excluded=0,ready=false,homes=[];
    for(const {a,groups} of cells.values())for(const g of groups){
      if(!g.p.show){excluded+=g.homes.length;continue}
      ready=ready||g.p.ready;count+=g.homes.length;
-     if(a[4])grid+=g.homes.length;
-     for(const o of g.homes){if(o.gh)glass++;if(detail)homes.push([o.x,o.y,o.top+3,o.r,!!a[4]])}
+     
+     for(const o of g.homes){if(o.src==="WFS")wfs++;else osm++;if(detail)homes.push([o.x,o.y,o.top+3,o.r,false])}
    }
-   return {state:count?'hybrid':reason,enabled:toggle.checked,count,glass,grid,excluded,ready,cells:cells.size,homes};
+   return {state:count?'hybrid':reason,enabled:toggle.checked,count,wfs,osm,excluded,ready,cells:cells.size,homes};
  }
  return {tick,clear,read};
 })();
@@ -22244,7 +22330,7 @@ window.ruralStatus51=hybrid51.read;
 
 function update49(){
         const e=vworldEngine;
-        const msg=e.overlayActive?(hybrid51.read().count?'실사 지형 · 농촌 학습 모형 '+hybrid51.read().count+'동':status49()):'브이월드 선택 시 적용';
+        const msg=e.overlayActive?(hybrid51.read().count?'건물 윤곽 · 높이 추정 '+hybrid51.read().count+'동':status49()):'브이월드 선택 시 적용';
         const tag=document.getElementById('tag49'),sel=document.getElementById('model49');
         if(tag&&tag.textContent!==msg)tag.textContent=msg;
         if(sel)sel.value=e.model49;
@@ -23453,7 +23539,7 @@ showToast(vworldEngine.wmsOn?'탐사 지도에서 시군구 경계를 확인하�
             } else if (sp === 'nongso') {
               window.__flyToLL(36.1267, 128.165, .61, 36.1325, 128.165, .46, true);
               scheduleWfsRuralBuildingStream(true);
-              showToast('농소면 상공이에요. 공식 건물이 없는 곳에서는 농촌 학습 모형이 나타나요.');
+              showToast('농소면 상공이에요. 지도에 등록된 건물만 표시해요.');
             } else if (sp === 'ind') {
               window.__flyToLL(36.1610, 128.1260, 0.14 + (170.0 - 18.0) / 180.0, 36.1685, 128.1285, p, true);
               scheduleWfsRuralBuildingStream(true);
@@ -26669,7 +26755,7 @@ setInterval(()=>{
       requestAnimationFrame(animate);
     })();
   </script>
-<script type="text/plain" id="v44-data-credits">한반도 3D 항공 탐사대 v52 · 자료와 출처
+<script type="text/plain" id="v44-data-credits">한반도 3D 항공 탐사대 v53 · 자료와 출처
 
 학교 위치 · 한국교육시설안전원, 전국초중등학교위치표준데이터 2026-10-01. 학교명·도로명과 지번·좌표를 발췌하여 검색 색인으로 가공. https://www.data.go.kr/data/15021148/standard.do
 

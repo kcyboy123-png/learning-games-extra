@@ -1,0 +1,325 @@
+{
+  "version": "v53",
+  "sourceSha256": "58ab14742f8f365ff3d303cb30c07501ab0ab4383368e526af074ef9afdac55f",
+  "totalWebpAssets": 60,
+  "assets": [
+    {
+      "path": "assets/archaeo/arch_01_amsa.webp",
+      "bytes": 45884,
+      "sha256": "92a14c3a49b863bb81c4f0cae34ee641ab85f568473836a4610487e8473f8a1d"
+    },
+    {
+      "path": "assets/archaeo/arch_02_dolmen.webp",
+      "bytes": 43660,
+      "sha256": "fb67689ae3068a340422e6de598c29e3352d7d4bdf51486ed4a63201fefdbb91"
+    },
+    {
+      "path": "assets/archaeo/arch_03_gongju.webp",
+      "bytes": 55912,
+      "sha256": "f186a253ee270aab470136d8847803e42be8d60cbf80cdb3298dca8ce7ab79bc"
+    },
+    {
+      "path": "assets/archaeo/arch_04_buyeo.webp",
+      "bytes": 29122,
+      "sha256": "dd80a7c318eb7f3e6962bb1eb2d8fbfa7d7297010db9d820756c48144ea39255"
+    },
+    {
+      "path": "assets/archaeo/arch_05_iksan.webp",
+      "bytes": 33584,
+      "sha256": "7ec21131350db9b2e057d9904dc47b0014b114361922c0deb6c09dadd76695a0"
+    },
+    {
+      "path": "assets/archaeo/arch_06_gimhae.webp",
+      "bytes": 33496,
+      "sha256": "fb6aaaa24c5e1e068c6e5711450d733a21941c65150f05f8db931f89e30a854a"
+    },
+    {
+      "path": "assets/archaeo/arch_07_gyeongju.webp",
+      "bytes": 38580,
+      "sha256": "9fcefa786892890805d5a760a76fc3aad6f99ff0c49852bd89ebf7480f641cbe"
+    },
+    {
+      "path": "assets/archaeo/arch_08_bulguksa.webp",
+      "bytes": 41708,
+      "sha256": "3ffdbbecb439614dc4fac67cf84a7d2e762ada3ee1e335f9cf94b8b99e9abecc"
+    },
+    {
+      "path": "assets/archaeo/arch_09_gangjin.webp",
+      "bytes": 29730,
+      "sha256": "5d9c9bbe67ae92b4929622c927614966db429033572ae7312a6223c2e9685b38"
+    },
+    {
+      "path": "assets/archaeo/arch_10_ganghwa.webp",
+      "bytes": 42686,
+      "sha256": "0ea753d996da9536ba51f7d2107b1db82697ac965d8a06950e531e1cb0c0c33c"
+    },
+    {
+      "path": "assets/archaeo/arch_11_gyeongbok.webp",
+      "bytes": 27496,
+      "sha256": "c41ab88750007bd2c8ca62a705edfc54e4a0079f6bfe192b42776c471d4e418b"
+    },
+    {
+      "path": "assets/archaeo/arch_12_suwon.webp",
+      "bytes": 51994,
+      "sha256": "63ed8d2135803e6d42f4ce39c55bb6e0098e4177ab2b87b91de50053eec7af28"
+    },
+    {
+      "path": "assets/cards/pm_amsadong.webp",
+      "bytes": 51192,
+      "sha256": "f37233f07f144ce4a64ad1990eedbff2409a07139bf55d378dceb146fa937d2e"
+    },
+    {
+      "path": "assets/cards/pm_bangudae.webp",
+      "bytes": 46256,
+      "sha256": "8b311c18cac9b6f6523c82bc6daba492b1b3abeef5f7358977a55c5773a91753"
+    },
+    {
+      "path": "assets/cards/pm_boryeong_mud.webp",
+      "bytes": 36790,
+      "sha256": "82de11bccf1c0c08248c690968480543d7243d2d1a8e4a9e2efdb9ec3122d9f6"
+    },
+    {
+      "path": "assets/cards/pm_busan.webp",
+      "bytes": 49640,
+      "sha256": "4eb555fe3af02ce1a3f6e26225fa58e042ba5023861937f29c254e524c714450"
+    },
+    {
+      "path": "assets/cards/pm_celadon.webp",
+      "bytes": 52444,
+      "sha256": "b50feb0975a9627932b78cbc495d5f0a0cfb0b6e1cbeae712a9d875d52374b32"
+    },
+    {
+      "path": "assets/cards/pm_daegwallyeong.webp",
+      "bytes": 38268,
+      "sha256": "164da917690c052b3de81813ee2251664441e73b4828123713012794b78cd044"
+    },
+    {
+      "path": "assets/cards/pm_dokdo.webp",
+      "bytes": 37660,
+      "sha256": "250bcba12c23eac52292dfbaa311328e8dcd68de3aa0e1cc7fcdfe919d1d48a7"
+    },
+    {
+      "path": "assets/cards/pm_dumulmeori.webp",
+      "bytes": 28316,
+      "sha256": "f11db85bcd3038c72c6467a77d2136300ea90fdd955fe5054936f764717c6ca2"
+    },
+    {
+      "path": "assets/cards/pm_gimcheon.webp",
+      "bytes": 50962,
+      "sha256": "f4b715dec0233cd623aa1ebaf726397736d4dd3e97cf20dc1319835b88758b12"
+    },
+    {
+      "path": "assets/cards/pm_gimhae_delta.webp",
+      "bytes": 46456,
+      "sha256": "8043c319ccd8705c40aa13d35d58e9f920f94eec1d843abe5d4b7f4c3ce214b9"
+    },
+    {
+      "path": "assets/cards/pm_gimje_plain.webp",
+      "bytes": 37758,
+      "sha256": "78d27156f1e7c186bf29acae72e92809a9d8fc12b06dfde99a5c39d22ce6e3fb"
+    },
+    {
+      "path": "assets/cards/pm_gwanghallu.webp",
+      "bytes": 57456,
+      "sha256": "1b52e922e18a2dda160c73bcb02996845e3baf01baac906d6a928845a3b2adab"
+    },
+    {
+      "path": "assets/cards/pm_gyeongju.webp",
+      "bytes": 41546,
+      "sha256": "f13a0be9db1452f85c294db85e93ad85ffa02b5dbe96d55aea7b5ad98f6a9edf"
+    },
+    {
+      "path": "assets/cards/pm_hansanmosi.webp",
+      "bytes": 61946,
+      "sha256": "0367e85c81272982b38ae5a88bd04d6ec6d31f447f7da4bf5838af623f13d317"
+    },
+    {
+      "path": "assets/cards/pm_incheon.webp",
+      "bytes": 42148,
+      "sha256": "d09e5b9f3cdbb1be6bc17408774e28afa84815c36f43d167fec7a843b02108fe"
+    },
+    {
+      "path": "assets/cards/pm_jukdo_beach.webp",
+      "bytes": 42008,
+      "sha256": "3d6426faa4a86bbb139837ee3299def177f4bed97fdcf04e8b09fbb95e2957f0"
+    },
+    {
+      "path": "assets/cards/pm_lottetower.webp",
+      "bytes": 41998,
+      "sha256": "68a0f7c8be62251f697a821a1b17190a3a364f031a3f0d8aa373116d8f16ddf9"
+    },
+    {
+      "path": "assets/cards/pm_mireuksaji.webp",
+      "bytes": 43496,
+      "sha256": "2cec3eeec03e8f0da2e0e80544156238118b678802807f572743c04594beae44"
+    },
+    {
+      "path": "assets/cards/pm_munsusan.webp",
+      "bytes": 44108,
+      "sha256": "f7fab9f767f7460a326016b91fc69533a63d6e1d53b518e07c50c65af4080acc"
+    },
+    {
+      "path": "assets/cards/pm_nakdong.webp",
+      "bytes": 49242,
+      "sha256": "9b7aaab318840e3c2ff7745ba1a212a664f83f1aa8dd6519de677b21b3ab8fd3"
+    },
+    {
+      "path": "assets/cards/pm_sejong.webp",
+      "bytes": 54768,
+      "sha256": "4d3ef3473663c1ad14e1fe56ee2ad3a296554086864d631bcc759a305c72c373"
+    },
+    {
+      "path": "assets/cards/pm_seongsan.webp",
+      "bytes": 37002,
+      "sha256": "674d13db36a606f52b2b247c7c61482680e0cc04967fe1880596376c961e1eaa"
+    },
+    {
+      "path": "assets/cards/pm_seoraksan.webp",
+      "bytes": 49486,
+      "sha256": "470828c3eb2cd2bea7568e00264cb07a2ade896c20ab76ae53e8b10632932416"
+    },
+    {
+      "path": "assets/cards/pm_seoul.webp",
+      "bytes": 54972,
+      "sha256": "7cf7cf3ad0fb33c39f1eccdda0a747b4d36eb181f3a85afc98269d65e4bc73a2"
+    },
+    {
+      "path": "assets/cards/pm_sinan.webp",
+      "bytes": 41576,
+      "sha256": "e71c22c5134685e63914a06847907196cedd2bf77d30ed0b5e746d03b2b81a30"
+    },
+    {
+      "path": "assets/cards/pm_suncheonman.webp",
+      "bytes": 32864,
+      "sha256": "30d0ad78f233c99c890e222d58daf789250e17ea21066fe9fd2ccb20b5793bb4"
+    },
+    {
+      "path": "assets/cards/pm_suwon.webp",
+      "bytes": 47962,
+      "sha256": "a71274c59e281513bc1e12ff382383d427e60cdf9a9528bbb93a3d0484f92691"
+    },
+    {
+      "path": "assets/cards/pm_uldolmok.webp",
+      "bytes": 42010,
+      "sha256": "41038716233d97a1dc8876f0b0fabc41c52b05c136896e30cb904daefa687ebc"
+    },
+    {
+      "path": "assets/cards/pm_ulleungdo.webp",
+      "bytes": 44770,
+      "sha256": "46f8f97c112a0ae62815e56141f52a36a7b21a074cd8b2ae38af1df71f14f648"
+    },
+    {
+      "path": "assets/cards/pm_yeongwol.webp",
+      "bytes": 40590,
+      "sha256": "654ebd9427a40182dd1ab860154bd00327f4747cb516b82174acedae94fc56a2"
+    },
+    {
+      "path": "assets/cards/pm_yugwansun.webp",
+      "bytes": 60956,
+      "sha256": "66c856bf74b0dd7e29bcec2b30ddeee717ad819e2fa3e29ef4d7db523dd8978f"
+    },
+    {
+      "path": "assets/story/badge_busan.webp",
+      "bytes": 21210,
+      "sha256": "0ec723bc1182d432a0c061515cfceaa627a5bc75503ee2d7c71e3f0248251cc7"
+    },
+    {
+      "path": "assets/story/badge_daegu.webp",
+      "bytes": 20896,
+      "sha256": "d9073862b171d3e277f3d6313360c4658a427538f07d8847c407b326e585f488"
+    },
+    {
+      "path": "assets/story/badge_daejeon.webp",
+      "bytes": 19862,
+      "sha256": "676f2c4f7bf3126a35f6cbf0a7072faa467358e906c0f2944d7ca2a72aa4b8dd"
+    },
+    {
+      "path": "assets/story/badge_dokdo_master.webp",
+      "bytes": 22364,
+      "sha256": "06a02939aab2d426fc80eac08f78575dbb30299924f7dcacdd6ff8de6ed3dfb3"
+    },
+    {
+      "path": "assets/story/badge_seoul.webp",
+      "bytes": 21132,
+      "sha256": "0155536e4fd45f0386fc7e46c7f332159db0c21a0394c11b3238dff8e330a06a"
+    },
+    {
+      "path": "assets/story/base_busan.webp",
+      "bytes": 142518,
+      "sha256": "0b0525e3ad1cab6f08ac06d0f2d3494872f3986062d08c52e4bebcaaa8d2dddb"
+    },
+    {
+      "path": "assets/story/base_daegu.webp",
+      "bytes": 140342,
+      "sha256": "6c41c7eea5b233e0a9ab46835ca5c1ef365fd17004154588bcf6a47ecdc166b7"
+    },
+    {
+      "path": "assets/story/base_daejeon.webp",
+      "bytes": 158022,
+      "sha256": "92cebd6e05af832ff10e13503f775e188d209250982bbf1e63482d9188c8fff4"
+    },
+    {
+      "path": "assets/story/base_seoul.webp",
+      "bytes": 153372,
+      "sha256": "ca1f5b78c4adaea03007b3b035c163ab515a56a94ab3b2a4aeb812f505f4d036"
+    },
+    {
+      "path": "assets/story/narae_explain.webp",
+      "bytes": 46658,
+      "sha256": "887d26884455d3b094952e8d06e66c1ee774329f489e6e02ef29987334735e38"
+    },
+    {
+      "path": "assets/story/narae_greet.webp",
+      "bytes": 57588,
+      "sha256": "3bbb72fd7065da712e704c953784e81a817370e458686d7d337c040ca93f2229"
+    },
+    {
+      "path": "assets/story/narae_praise.webp",
+      "bytes": 52400,
+      "sha256": "a478e4f2771f19501ac1c9f76b5c055b6236303216a6e75abbeae8f7c806505a"
+    },
+    {
+      "path": "assets/story/narae_surprise.webp",
+      "bytes": 51060,
+      "sha256": "15391a97192d564170ede421ed8bed4b7b7c322217484a26cdce20719126d24a"
+    },
+    {
+      "path": "assets/story/narae_urgent.webp",
+      "bytes": 55402,
+      "sha256": "c0004c64031172c99b7ec23b76bef21bea1a5e851c8b9c09601b60019e8eb70e"
+    },
+    {
+      "path": "assets/story/nb_archaeo_stratum.webp",
+      "bytes": 59390,
+      "sha256": "c142dc47a54ca31e49504a672af679c1cf8b2cfd307dc522195024e853b32ead"
+    },
+    {
+      "path": "assets/story/nb_pilot_crest.webp",
+      "bytes": 15830,
+      "sha256": "b16e2dff9c121f5336ac9919de62a023f34f210e4600f7e8c39994a697b3e36c"
+    },
+    {
+      "path": "assets/story/nb_sunset_dokdo.webp",
+      "bytes": 42806,
+      "sha256": "64f5cf29d26f8bbd3ae1e3afb69844c26716946a1863902c04db7ac109fa37cc"
+    }
+  ],
+  "schoolRows": 12004,
+  "schoolDate": "2026-10-01",
+  "terrainTileCount": 116,
+  "checksums": {
+    "korea-3d-flight.html": "c0e60b05c8c2011755f8ea0dd34e2c254d1aefead27c104263a69281e454c828",
+    "korea-3d-flight-v53/CREDITS.txt": "de8dccd3f90e0dffbc84ea0a7454965962c044abbcba0d01b7d3e1e9eafa8ad5"
+  },
+  "base": "../",
+  "entry": "korea-3d-flight.html",
+  "remoteFlightLayers": [
+    "VWorld",
+    "AWS Terrarium",
+    "Esri",
+    "OSM Overpass",
+    "OpenFreeMap",
+    "Wikipedia",
+    "Open-Meteo"
+  ]
+}
