@@ -20778,7 +20778,7 @@ if (v37) v37.takeoff();
         const boostMult = (state.boosterOn ? 2.60 : 1.0) * state.speedMult * ringMult * altPaceFactor * autoCruiseTransitMult;
 
         const BASE_EXPLORE_SPD = 1.92;
-        const vwLive = !!window.__vworldOverlayActive;
+        const vwLive = !!window.__vworldOverlayActive || !!patch46;
         const vwAglNowM = 18.0 + Math.max(0.0, relAlt - 0.14) * 180.0;
         let targetYawRate, targetFwdSpd, targetClimbSpd;
         // 근경 비행(저고도)에서는 실측 45~52km/h 유람 드론 속도로 부드럽게 감속되어 건물과 명소를 정밀 감상·촬영!
@@ -21236,7 +21236,7 @@ if (state.walkMode===true && !state.walkOnWaterDeck && (flight.x!==prevX || flig
             : (relAlt < 1.2 ? ('지상 ' + Math.max(10, Math.round(relAlt * 71.5))) : String(Math.max(20, Math.round(flight.y * 71.5))));
           const spdEl = document.getElementById('lbl-airspeed');
           if (spdEl) {
-            const kmh = state.investigating ? 0 : (window.__vworldOverlayActive
+            const kmh = state.investigating ? 0 : ((window.__vworldOverlayActive || patch46)
               ? Math.round(Math.abs(flight.velFwd) * 1323.0 * 3.6)
               : Math.round(Math.abs(flight.velFwd) * 38.0));
             spdEl.textContent = String(kmh);
@@ -21252,7 +21252,7 @@ if (state.walkMode===true && !state.walkOnWaterDeck && (flight.x!==prevX || flig
             const dirs8 = ['북(N)', '북동(NE)', '동(E)', '남동(SE)', '남(S)', '남서(SW)', '서(W)', '북서(NW)'];
             const dLbl = dirs8[Math.round(hdgDeg / 45) % 8];
             const dispAltM = window.__vworldOverlayActive ? vwTrueAglM : Math.max(10, Math.round(relAlt * 71.5));
-            const dispKmh = state.investigating ? 0 : (window.__vworldOverlayActive
+            const dispKmh = state.investigating ? 0 : ((window.__vworldOverlayActive || patch46)
               ? Math.round(Math.abs(flight.velFwd) * 1323.0 * 3.6)
               : Math.round(Math.abs(flight.velFwd) * 38.0));
             topTelEl.textContent = dLbl + ' ' + String(hdgDeg).padStart(3, '0') + '° · ' + dispAltM + 'm · ' + dispKmh + 'km/h';
@@ -21685,8 +21685,8 @@ function paint(p,t,ways){
  const pic=p.pixels53;
  if(pic){
    const c=points.slice(0,-1).reduce((v,q)=>[v[0]+q.lon/ring.length,v[1]+q.lat/ring.length],[0,0]);
-   const x=Math.round((lon2tileFloat(c[0],16)-pic.x)*256+2),y=Math.round((lat2tileFloat(c[1],16)-pic.y)*256+2),o=4*(y*772+x);
-   if(x>0&&x<771&&y>0&&y<771&&pic.image[o+3])roofTone=[0,1,2].map(i=>Math.max(.15,Math.min(.87,pic.image[o+i]/255*.92)));
+   const x=Math.round((lon2tileFloat(c[0],16)-pic.x)*256+2),y=Math.round((lat2tileFloat(c[1],16)-pic.y)*256+2),o=4*(y*1028+x);
+   if(x>0&&x<1027&&y>0&&y<1027&&pic.image[o+3])roofTone=[0,1,2].map(i=>Math.max(.15,Math.min(.87,pic.image[o+i]/255*.92)));
  }
  const tri=(a,b,c,k)=>{verts.push(...a,...b,...c);for(let i=0;i<3;i++)col.push(...(k===1?roofTone:[.97*k,.91*k,.79*k]))};
    const top=ring.map(v=>[v.x,roof,v.y]),bottom=ring.map((v,i)=>[v.x,ys[i]-.002,v.y]);
@@ -21779,11 +21779,11 @@ function paint(p,t,ways){
  // Extra imagery uses the exact mesh and UV coordinates of the DEM below it.
 async function detail53(p,t,signal){
  if(p.skin!=='sat')return;
- const x=Math.floor(lon2tileFloat(p.lon0-.0022*Math.sin(flight.yaw),16))-1,y=Math.floor(lat2tileFloat(p.lat0+.002*Math.cos(flight.yaw),16))-1;
- const c=document.createElement('canvas');c.width=c.height=772;
+ const x=Math.round(lon2tileFloat(p.lon0-.0022*Math.sin(flight.yaw),16))-2,y=Math.round(lat2tileFloat(p.lat0+.002*Math.cos(flight.yaw),16))-2;
+ const c=document.createElement('canvas');c.width=c.height=1028;
  const ctx=c.getContext('2d'),jobs=[];
  p.detail=0;
- for(let j=0;j<3;j++)for(let i=0;i<3;i++)jobs.push(async()=>{
+ for(let j=0;j<4;j++)for(let i=0;i<4;i++)jobs.push(async()=>{
    try{
      const tile=await raster('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/16/'+(y+j)+'/'+(x+i),signal);
      ctx.drawImage(tile,i*256+2,j*256+2);p.detail++;
@@ -21792,7 +21792,7 @@ async function detail53(p,t,signal){
  await Promise.all(Array.from({length:4},async()=>{while(jobs.length&&!signal.aborted)await jobs.shift()()}));
  if(p!==patch46||signal.aborted||!p.detail)return;
  const geo=p.mesh.geometry.clone(),uv=geo.attributes.uv;
- for(let i=0;i<uv.count;i++)uv.setXY(i,(((t.x0+12*uv.getX(i))*8-x)*256+2)/772,1-(((t.y0+12*(1-uv.getY(i)))*8-y)*256+2)/772);
+ for(let i=0;i<uv.count;i++)uv.setXY(i,(((t.x0+12*uv.getX(i))*8-x )*256+2)/1028,1-(((t.y0+12*(1-uv.getY(i)))*8-y )*256+2)/1028);
  p.pixels53={x,y,image:ctx.getImageData(0,0,772,772).data};
  const map=new THREE.CanvasTexture(c);map.anisotropy=4;map.generateMipmaps=false;map.minFilter=THREE.LinearFilter;
  const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map,alphaTest:.6,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,depthWrite:false}));

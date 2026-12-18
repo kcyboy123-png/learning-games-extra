@@ -1,6 +1,6 @@
 {
   "version": "v53",
-  "sourceSha256": "58ab14742f8f365ff3d303cb30c07501ab0ab4383368e526af074ef9afdac55f",
+  "sourceSha256": "c0e60b05c8c2011755f8ea0dd34e2c254d1aefead27c104263a69281e454c828",
   "totalWebpAssets": 60,
   "assets": [
     {
@@ -308,7 +308,7 @@
   "schoolDate": "2026-10-01",
   "terrainTileCount": 116,
   "checksums": {
-    "korea-3d-flight.html": "c0e60b05c8c2011755f8ea0dd34e2c254d1aefead27c104263a69281e454c828",
+    "korea-3d-flight.html": "fe57d39f19a41b50eb146e07af05790cbf99b45c3232d694b0bee9cb8cab9836",
     "korea-3d-flight-v53/CREDITS.txt": "de8dccd3f90e0dffbc84ea0a7454965962c044abbcba0d01b7d3e1e9eafa8ad5"
   },
   "base": "../",
