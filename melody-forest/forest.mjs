@@ -1,14 +1,15 @@
+import {createBackdrop} from './forest-backdrop.mjs?v=20261208-lag10';
 import {forestQuality} from './forest-quality.mjs';
 // '햇살이 머무는 숲' — a real-time three.js stage that follows the app; it never owns the song or the sound.
 // Illustrated cutouts live in a real 3D woodland; vegetation is instanced to keep draw calls low.
 import {pianoPressure} from './performance-motion.mjs';
 import {loadChristmasTree,loadChristmasLantern,loadChristmasArch,loadDistantChristmasTree} from './christmas-tree.mjs?v=20261124-carol';
 import * as THREE from './lib/three.module.min.js';
-import {loadFriendArt,createForestFriends,companionSpace} from './forest-friends.mjs?v=20261120-opt48';
+import {loadFriendArt,createForestFriends,companionSpace} from './forest-friends.mjs?v=20261208-lag10';
 import {loadGarden} from './forest-garden.mjs?v=20261120-opt48';
 import {pianoKey, WHITE_KEYS, BLACK_KEY_STEPS, loadForestArt, forestCamera, forestCharacter, forestMapId, forestAtPiano, forestOpeningShot, FOREST_OPENING_SECONDS} from './forest-state.mjs?v=20261120-opt48';
-import {PALETTES,buildLandmarks} from './forest-landmarks.mjs?v=20261124-carol';
-import {createStorybookChild,backingKey} from './forest-character.mjs?v=20261120-opt48';
+import {PALETTES,buildLandmarks} from './forest-landmarks.mjs?v=20261208-lag10';
+import {createStorybookChild,backingKey} from './forest-character.mjs?v=20261208-lag10';
 import {forestInput, forestStep, forestOrbit, forestRoute, forestLook, forestEye, forestTurnToward} from './forest-controls.mjs?v=20261120-opt48';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), C = h => new THREE.Color(h);
@@ -22,23 +23,38 @@ const mat = (m = {}) => new THREE.Matrix4().compose(m.p || V(0, 0, 0), new THREE
 
 // Merge parts into one vertex-coloured geometry: [geometry, transform, colour, shade(y,normal)->factor].
 function merge(parts) {
-  const pos = [], nor = [], col = [], c = new THREE.Color();
-  for (const [g0, m, hex = 0xffffff, shade] of parts) {
-    const g = g0.index ? g0.toNonIndexed() : g0.clone();
-    if (m) g.applyMatrix4(m);
-    const p = g.attributes.position, n = g.attributes.normal, vc = g.attributes.color;
-    c.set(hex);
-    for (let i = 0; i < p.count; i++) {
-      pos.push(p.getX(i), p.getY(i), p.getZ(i)); nor.push(n.getX(i), n.getY(i), n.getZ(i));
-      const k = shade ? shade(p.getY(i), n.getY(i)) : 1;
-      col.push((vc ? vc.getX(i) : 1) * c.r * k, (vc ? vc.getY(i) : 1) * c.g * k, (vc ? vc.getZ(i) : 1) * c.b * k);
-    }
-    g.dispose();
+  // Keep shared vertices and allocate the final arrays once.
+  let vertices=0,elements=0;
+  for(const [g] of parts){
+    vertices+=g.attributes.position.count;
+    elements+=g.index?.count??g.attributes.position.count;
   }
-  const out = new THREE.BufferGeometry();
-  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  const pos=new Float32Array(vertices*3),nor=new Float32Array(vertices*3),col=new Float32Array(vertices*3);
+  const indices=vertices>65535?new Uint32Array(elements):new Uint16Array(elements);
+  const c=new THREE.Color(),point=new THREE.Vector3(),normal=new THREE.Vector3(),normalMatrix=new THREE.Matrix3();
+  let vertex=0,element=0;
+  for(const [g,m,hex=0xffffff,shade] of parts){
+    const {position:p,normal:n,color:vc}=g.attributes;
+    if(m)normalMatrix.getNormalMatrix(m);
+    c.set(hex);
+    const count=g.index?.count??p.count;
+    for(let k=0;k<count;k++)indices[element++]=vertex+(g.index?g.index.getX(k):k);
+    for(let i=0;i<p.count;i++,vertex++){
+      const offset=3*vertex;
+      point.fromBufferAttribute(p,i);normal.fromBufferAttribute(n,i);
+      if(m){point.applyMatrix4(m);normal.applyNormalMatrix(normalMatrix);}
+      point.toArray(pos,offset);normal.toArray(nor,offset);
+      const k=shade?shade(pos[offset+1],nor[offset+1]):1;
+      col[offset]=(vc?vc.getX(i):1)*c.r*k;
+      col[offset+1]=(vc?vc.getY(i):1)*c.g*k;
+      col[offset+2]=(vc?vc.getZ(i):1)*c.b*k;
+    }
+  }
+  const out=new THREE.BufferGeometry();
+  out.setIndex(new THREE.BufferAttribute(indices,1));
+  out.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  out.setAttribute('normal',new THREE.BufferAttribute(nor,3));
+  out.setAttribute('color',new THREE.BufferAttribute(col,3));
   return out;
 }
 // Displace by a smooth function of direction so shared vertices stay welded.
@@ -80,7 +96,6 @@ const groundY = (x, z) => {
 };
 
 function freezeTransforms(root){root.traverse(o=>{o.updateMatrix();o.matrixAutoUpdate=false;});}
-function buildScenery(...args){const steps=scenerySteps(...args);let part;do{part=steps.next();}while(!part.done);return part.value;}
 async function prepareScenery(...args){const steps=scenerySteps(...args);for(;;){const part=steps.next();if(part.done)return part.value;await prepareYield();}}
 function* scenerySteps(scene, R, leafTexture, theme=PALETTES.basic) {
   const dryGround=(x,z)=>(theme!==PALETTES.moon&&!theme.lake)||Math.hypot((x+5.2)/3.15,(z+3.6)/4.05)>1;
@@ -438,6 +453,7 @@ function buildPiano(scene) {
     if(changed){white.instanceMatrix.needsUpdate = true; white.instanceColor.needsUpdate = true;}
   }
   drawKeys();
+  g.traverse(o=>{if(o.isMesh&&o!==white)o.userData.staticPiano=true;});
   return {group: g, press, drawKeys, woodMap, keyWorld: i => V(keyX(i), .73, .14 + g.position.z)};
 }
 
@@ -447,6 +463,8 @@ function buildGirl(scene, atlas, seatedGirl, seatedBoy, posesGirl, posesBoy, pup
 // ---------- stage ----------
 const prepareYield=()=>new Promise(resolve=>setTimeout(resolve,0));
 export async function createForest(host, {onEvent = () => {}, audioTime = () => 0,initialMap='basic'} = {}) {
+  initialMap=forestMapId(initialMap);
+  let qualityMode='auto';
   const gardenReady=loadGarden(initialMap);
   const christmasTreeReady=loadChristmasTree();
   const christmasLanternReady=loadChristmasLantern();
@@ -461,7 +479,7 @@ export async function createForest(host, {onEvent = () => {}, audioTime = () => 
   try { renderer = new THREE.WebGLRenderer({canvas, antialias: true, powerPreference: 'high-performance'}); }
   catch (e) { art.forEach(t=>t.dispose());throw new Error('WebGL unavailable', {cause: e}); }
   host.append(canvas);
-  const textureDetail=Math.min(8,renderer.capabilities.getMaxAnisotropy());for(const texture of art)texture.anisotropy=textureDetail;
+  const textureDetail=Math.min(matchMedia('(pointer:coarse)').matches?4:8,renderer.capabilities.getMaxAnisotropy());for(const texture of art)texture.anisotropy=textureDetail;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene(), R = rng(20261021);
@@ -475,7 +493,7 @@ export async function createForest(host, {onEvent = () => {}, audioTime = () => 
   const fill = new THREE.DirectionalLight(0xd7e6ed, .3); fill.position.set(4, 3, 6); scene.add(fill);
   const pianoRim=new THREE.SpotLight(0xc9dfff,0,10,Math.PI/4,1,2);
   pianoRim.position.set(2.5,3.8,-1.5);pianoRim.target.position.set(0,.7,-.6);scene.add(pianoRim,pianoRim.target);
-  let mapId='basic',theme=PALETTES.basic,scenery=new THREE.Group();scene.add(scenery);
+  let mapId=initialMap,theme=PALETTES[mapId],scenery=new THREE.Group();scene.add(scenery);
   const garden=await gardenReady;
   const christmasTree=await christmasTreeReady;
   const christmasLantern=await christmasLanternReady;
@@ -489,7 +507,7 @@ export async function createForest(host, {onEvent = () => {}, audioTime = () => 
   let landmarks=buildLandmarks(scenery,mapId,groundY,leafTexture,piano.woodMap,world.glow,christmasTree,christmasLantern,christmasArch,distantTree);
   world.colliders.push(...landmarks.colliders);
   await prepareYield();
-  world.colliders.push(...garden.build(scenery,groundY));
+  world.colliders.push(...garden.build(scenery,groundY,mapId));
   await prepareYield();
   const girl=buildGirl(scene,girlAtlas,seatedGirl,seatedBoy,posesGirl,posesBoy,puppetGirl,puppetBoy);
   girl.setEnvironment(theme.character || 0xf9f5ea);
@@ -504,6 +522,21 @@ export async function createForest(host, {onEvent = () => {}, audioTime = () => 
   for(const texture of friendArt.filter(Boolean)){texture.anisotropy=textureDetail;renderer.initTexture(texture);await prepareYield();}
   if(friendArt.some(texture=>!texture))onEvent('friends-unavailable');
   // Image-based light from the scene's own sky, so ivory lacquer and gold read as real materials.
+  function applyLighting(){
+    const id=mapId;
+    scene.fog.color.set(theme.fog);scene.fog.near=id==='journey'?35:18;scene.fog.far=id==='journey'?100:60;scene.background.set(theme.horizon);
+    ambient.intensity=theme.ambient*.94;sun.color.set(theme.sun);sun.intensity=theme.power;sun.position.set(...theme.light);
+    ambient.color.set(theme.character ? 0xc7d6f5 : 0xe7eef0);
+    ambient.groundColor.set(theme.winter?0x899bb4:theme.character ? 0x394d65 : 0x69735e);
+    fill.color.set(theme.character ? 0xd7e1ff : 0xd7e6ed);
+    pianoRim.intensity=theme.winter?10:theme.character?16:0;
+    girl.setEnvironment(theme.character || 0xf9f5ea);friends.setEnvironment(theme.character || 0xf9f5ea);
+    renderer.toneMappingExposure=theme.exposure;world.shaftMat.uniforms.opacity.value=theme.shafts;world.shaftMat.uniforms.color.value.set(theme.sun);
+    // Characters have independent contact shadows. Static scenery needs one sun pass.
+    renderer.shadowMap.autoUpdate=false;
+    renderer.shadowMap.needsUpdate=true;
+  }
+  applyLighting();
   let env;
   const environmentCache=new Map(),pmrem=new THREE.PMREMGenerator(renderer);
   function refreshEnvironment(){
@@ -512,8 +545,8 @@ export async function createForest(host, {onEvent = () => {}, audioTime = () => 
     envScene.add(world.sky.clone());
     const ground=new THREE.Mesh(new THREE.CircleGeometry(60,24).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:theme.ground}));
     ground.position.y=-1;envScene.add(ground);
-    const next=pmrem.fromScene(envScene,.04);scene.environment=next.texture;env=next;environmentCache.set(mapId,next);
-    if(environmentCache.size>3){const oldest=environmentCache.keys().next().value;environmentCache.get(oldest).dispose();environmentCache.delete(oldest);}
+    const next=pmrem.fromScene(envScene,.04);renderer.shadowMap.needsUpdate=true;scene.environment=next.texture;env=next;environmentCache.set(mapId,next);
+    if(environmentCache.size>(qualityMode==='smooth'||navigator.maxTouchPoints>0?1:3)){const oldest=environmentCache.keys().next().value;environmentCache.get(oldest).dispose();environmentCache.delete(oldest);}
     ground.geometry.dispose();ground.material.dispose();
   }
   await prepareYield();
@@ -524,28 +557,42 @@ export async function createForest(host, {onEvent = () => {}, audioTime = () => 
     group.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)geometries.add(o.geometry);for(const m of [].concat(o.material||[],o.customDepthMaterial||[])){materials.add(m);for(const v of Object.values(m))if(v?.isTexture&&v!==leafTexture)textures.add(v);}});
     textures.forEach(t=>t.dispose());materials.forEach(m=>m.dispose());geometries.forEach(g=>g.dispose());
   }
-  let requestedMap=null;
-  function setMap(id){
-    id=forestMapId(id);
-    if(!garden.ready(id)){
-      if(requestedMap!==id){requestedMap=id;onEvent('map-loading');garden.ensure(id).then(()=>{if(!state.dead&&requestedMap===id)setMap(id);});}
-      return;
-    }
-    requestedMap=id;if(id===mapId)return;
+  const backdrop=createBackdrop(renderer,scene,camera);
+  let requestedMap=mapId,revision=0;
+  function setMap(value){
+    const id=forestMapId(value);
+    if(requestedMap===id)return;
+    requestedMap=id;
+    const request=++revision;
+    if(id===mapId)return;
+    if(!garden.ready(id))onEvent('map-loading');
+    void switchScenery(id,request).catch(error=>{
+      if(state.dead||revision!==request)return;
+      console.warn('Could not build scene',error);onEvent('fail');
+    });
+  }
+  async function switchScenery(id,request){
+    const stale=()=>state.dead||revision!==request;
+    if(!garden.ready(id))await garden.ensure(id);
+    if(stale())return;
     const nextTheme=PALETTES[id],next=new THREE.Group();
     let nextWorld,nextLandmarks;
-    try{nextWorld=buildScenery(next,rng(20261021),leafTexture,nextTheme);nextLandmarks=buildLandmarks(next,id,groundY,leafTexture,piano.woodMap,nextWorld.glow,christmasTree,christmasLantern,christmasArch,distantTree);nextWorld.colliders.push(...garden.build(next,groundY,id));}
-    catch(error){releaseScenery(next);throw error;}
-    scene.remove(scenery);releaseScenery(scenery);scenery=next;scene.add(scenery);
-    mapId=id;theme=nextTheme;renderer.shadowMap.autoUpdate=id!=='christmas';renderer.shadowMap.needsUpdate=true;world=nextWorld;landmarks=nextLandmarks;world.colliders.push(...landmarks.colliders);
-    scene.fog.color.set(theme.fog);scene.fog.near=id==='journey'?35:18;scene.fog.far=id==='journey'?100:60;scene.background.set(theme.horizon);
-    ambient.intensity=theme.ambient*.94;sun.color.set(theme.sun);sun.intensity=theme.power;sun.position.set(...theme.light);
-    ambient.color.set(theme.character ? 0xc7d6f5 : 0xe7eef0);
-    ambient.groundColor.set(theme.winter?0x899bb4:theme.character ? 0x394d65 : 0x69735e);
-    fill.color.set(theme.character ? 0xd7e1ff : 0xd7e6ed);
-    pianoRim.intensity=theme.winter?10:theme.character?16:0;
-    girl.setEnvironment(theme.character || 0xf9f5ea);friends.setEnvironment(theme.character || 0xf9f5ea);
-    renderer.toneMappingExposure=theme.exposure;world.shaftMat.uniforms.opacity.value=theme.shafts;world.shaftMat.uniforms.color.value.set(theme.sun);
+    try{
+      const steps=scenerySteps(next,rng(20261021),leafTexture,nextTheme);
+      for(;;){
+        if(stale()){releaseScenery(next);return;}
+        const part=steps.next();
+        if(part.done){nextWorld=part.value;break;}
+        await prepareYield();
+      }
+      nextLandmarks=buildLandmarks(next,id,groundY,leafTexture,piano.woodMap,nextWorld.glow,christmasTree,christmasLantern,christmasArch,distantTree);
+      await prepareYield();
+      if(stale()){releaseScenery(next);return;}
+      nextWorld.colliders.push(...garden.build(next,groundY,id));
+    }catch(error){releaseScenery(next);throw error;}
+    backdrop.release();scene.remove(scenery);releaseScenery(scenery);scenery=next;scene.add(scenery);
+    mapId=id;theme=nextTheme;world=nextWorld;landmarks=nextLandmarks;world.colliders.push(...landmarks.colliders);
+    applyLighting();
     input={x:0,z:0};state.moving=false;route=[];routeIndex=0;state.hands.forEach(h=>{h.hit=0;h.end=0;});
     if(forestCamera(state.phase)!=='seated'){placeOnPath(WALK_FROM);view={...FIRST_VIEW};state.openingT=motion.matches?1:0;shotFor(state.phase==='opening'?'opening':'arrive');camPos.copy(goalPos);camLook.copy(goalLook);}
     piano.press.fill(0);piano.drawKeys();refreshEnvironment();resize();
@@ -557,7 +604,7 @@ export async function createForest(host, {onEvent = () => {}, audioTime = () => 
   // `view` is the first-person look while exploring; `orbit` is the optional free view around the seated child.
   let input = {x:0,z:0}, view = {...FIRST_VIEW}, orbit = {...SEATED_ORBIT}, orbitChanged = false, route = [], routeIndex = 0;
   const camPos = V(2.6, 2.1, 12.8), camLook = V(0, 1, 2), goalPos = V(), goalLook = V();
-  let raf = 0, last = 0, frame = 0;
+  let raf = 0, last = 0;
   let notebookBand = null;
   const projectedTop=V(),projectedBottom=V();
   function measureNotebook() {
@@ -565,10 +612,11 @@ export async function createForest(host, {onEvent = () => {}, audioTime = () => 
     notebookBand=header&&book?{top:header.getBoundingClientRect().bottom+scrollY+12,bottom:book.getBoundingClientRect().top+scrollY-54}:null;
   }
 
-  let lastWidth=0,lastHeight=0,lastRatio=0,qualityMode='auto',qualityScenery=null,qualityParticles=null;
-  function applyQuality(){
-    const q=forestQuality(qualityMode,{touch:navigator.maxTouchPoints>0&&matchMedia('(pointer: coarse)').matches,width:host.clientWidth||innerWidth,height:host.clientHeight||innerHeight,dpr:devicePixelRatio||1});
-    if(sun.shadow.mapSize.x!==q.shadow){sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.mapSize.set(q.shadow,q.shadow);sun.shadow.needsUpdate=true;}
+  let smoothMode=false,slowFrames=0,underLoad=false,settled=false;
+  let lastWidth=0,lastHeight=0,lastRatio=0,qualityScenery=null,qualityParticles=null;
+  function applyQuality(w,h){
+    const q=forestQuality(qualityMode==='auto'&&underLoad?'smooth':qualityMode,{touch:navigator.maxTouchPoints>0&&matchMedia('(pointer: coarse)').matches,width:w,height:h,dpr:devicePixelRatio||1});
+    if(sun.shadow.mapSize.x!==q.shadow){sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.mapSize.set(q.shadow,q.shadow);sun.shadow.needsUpdate=true;renderer.shadowMap.needsUpdate=true;}
     if(qualityScenery!==scenery||qualityParticles!==q.particles){
       scenery.traverse(o=>{if(o.name==='winter-snow'||o.name==='winter-snow-near'||o.name==='soft-rain'){const count=o.geometry.attributes.position.count;const step=o.isLineSegments?2:1;o.geometry.setDrawRange(0,Math.floor(count*q.particles/step)*step);}});
       world.motes.geometry.setDrawRange(0,Math.floor(world.motes.geometry.attributes.position.count*q.particles));
@@ -578,10 +626,14 @@ export async function createForest(host, {onEvent = () => {}, audioTime = () => 
   }
   function resize() {
     const w = host.clientWidth || innerWidth, h = host.clientHeight || innerHeight;
-    const quality=applyQuality();
-    const ratio=mapId==='christmas'&&qualityMode!=='clear'?Math.min(quality.ratio,Math.sqrt((quality.smooth?750000:1800000)/(w*h))):quality.ratio;
+    const quality=applyQuality(w,h);
+    smoothMode=quality.smooth;
+    // The UI and score stay at native resolution, even under load.
+    const budget=qualityMode==='clear'?Infinity:underLoad?480000:
+      mapId==='christmas'?(smoothMode?750000:1800000):Infinity;
+    const ratio=Math.min(quality.ratio,Math.sqrt(budget/(w*h)));
     if(w!==lastWidth||h!==lastHeight||ratio!==lastRatio){
-      lastWidth=w;lastHeight=h;lastRatio=ratio;renderer.setDrawingBufferSize(w,h,ratio);camera.aspect=w/h;camera.fov=w/h<.8?52:40;camera.updateProjectionMatrix();
+      backdrop.release();lastWidth=w;lastHeight=h;lastRatio=ratio;renderer.setDrawingBufferSize(w,h,ratio);camera.aspect=w/h;camera.fov=w/h<.8?52:40;camera.updateProjectionMatrix();
     }
     measureNotebook();
   }
@@ -631,11 +683,11 @@ export async function createForest(host, {onEvent = () => {}, audioTime = () => 
     girl.root.visible = girlBlob.visible = shown.visible; girl.setOpacity(shown.opacity);
   }
 
-  function update(dt,t) {
+  function update(dt,t,openingDelta) {
     state.time += dt; const rm = motion.matches;
     state.moving=false;
     if (state.phase === 'opening') {
-      state.openingT=rm?1:Math.min(1,state.openingT+dt/FOREST_OPENING_SECONDS);
+      state.openingT=rm?1:Math.min(1,state.openingT+openingDelta/FOREST_OPENING_SECONDS);
       if(state.openingT>=1)onEvent('opened');
     } else if (state.phase === 'arrive' || state.phase === 'walk') {
       const p=girl.root.position;
@@ -645,9 +697,9 @@ export async function createForest(host, {onEvent = () => {}, audioTime = () => 
         if(!route.length){onEvent('blocked');return false;}
         while(routeIndex<route.length&&Math.hypot(route[routeIndex].x-p.x,route[routeIndex].z-p.z)<.008)routeIndex++;
         if(routeIndex>=route.length){state.walkT=1;onEvent('arrived');direction={x:0,z:0};}
-        else {const target=route[routeIndex],len=Math.hypot(target.x-p.x,target.z-p.z),scale=Math.min(1,len/(1.8*dt));direction={x:(target.x-p.x)/len*scale,z:(target.z-p.z)/len*scale};yaw=0;}
+        else {const target=route[routeIndex],len=Math.hypot(target.x-p.x,target.z-p.z),scale=Math.min(1,len/(1.8*Math.min(dt,.05)));direction={x:(target.x-p.x)/len*scale,z:(target.z-p.z)/len*scale};yaw=0;}
       }
-      const next=forestStep(p,direction,yaw,dt,world.colliders);
+      const next=forestStep(p,direction,yaw,Math.min(dt,.05),world.colliders);
       state.moving=next.moved>1e-5;state.walkDistance+=next.moved;
       if(next.heading!==null){const turn=Math.atan2(Math.sin(next.heading-state.heading),Math.cos(next.heading-state.heading));state.heading+=turn*(1-Math.exp(-dt*8));}
       if(state.phase==='walk'&&state.moving)view=forestTurnToward(view,state.heading,dt);
@@ -660,7 +712,9 @@ export async function createForest(host, {onEvent = () => {}, audioTime = () => 
     }
     if (state.cinema) state.cineT += dt;
     const k = shotFor(state.phase), a = rm || !Number.isFinite(k) ? 1 : 1 - Math.exp(-dt * k);
-    camPos.lerp(goalPos, a); camLook.lerp(goalLook, a);
+    const nearGoal=camPos.distanceToSquared(goalPos)<.00001&&camLook.distanceToSquared(goalLook)<.00001;
+    if(nearGoal){camPos.copy(goalPos);camLook.copy(goalLook);}
+    else {camPos.lerp(goalPos,a);camLook.lerp(goalLook,a);}
     camera.position.copy(camPos); camera.lookAt(camLook);
     // In compose the notebook covers the lower screen, so the shot is framed into the upper band; cinema uses the full frame.
     const notebook=state.phase==='compose'&&!state.cinema,previousZoom=camera.zoom;
@@ -675,6 +729,12 @@ export async function createForest(host, {onEvent = () => {}, audioTime = () => 
     }
     camera.zoom=previousZoom+(zoomGoal-previousZoom)*(rm?1:1-Math.exp(-dt*2.5));
     state.lift += (liftGoal - state.lift) * (rm ? 1 : 1 - Math.exp(-dt * 2.5));
+    // The direct compose shortcut already cuts to the seated camera.
+    // Match the notebook in that same frame, including on a slow GPU.
+    if(state.fitNow){camera.zoom=zoomGoal;state.lift=liftGoal;state.fitNow=false;}
+    const fixed=nearGoal||a===1;
+    settled=fixed&&Math.abs(camera.zoom-zoomGoal)<.001&&Math.abs(state.lift-liftGoal)<.001;
+    if(settled){camera.zoom=zoomGoal;state.lift=liftGoal;}
     const w = renderer.domElement.width, h = renderer.domElement.height;
     if (Math.abs(state.lift) > .001) camera.setViewOffset(w, h, 0, h * state.lift, w, h);
     else if(camera.view?.enabled)camera.clearViewOffset();
@@ -693,20 +753,40 @@ export async function createForest(host, {onEvent = () => {}, audioTime = () => 
     if(!rm){world.moteTime.value=state.time;world.moteActive.value=1;}
     return busy;
   }
-  let lastShadowFrame=-Infinity;
+
+  let due=0,lastTick=0,lastShadow=-Infinity;
   function tick(now) {
     raf = requestAnimationFrame(tick);
     if (document.hidden) { input={x:0,z:0};state.moving=false;last = now; return; }
-    const dt = Math.min(.05, last ? (now - last) / 1000 : .016); last = now; frame++;
-    const t=audioTime();
-    const busy = update(dt,t);
-    // A calm composing view renders at half rate to spare tablet batteries.
-    if (state.phase === 'compose' && !state.cinema && !busy && state.hands.every(h => h.hit <= 0) && !friends.isMoving(t) && frame % 2) return;
-    // Static firs and lamps keep their shadows; refresh moving performers eight times a second.
-    if(mapId==='christmas' && now-lastShadowFrame>=125){renderer.shadowMap.needsUpdate=true;lastShadowFrame=now;}
+    // Measure browser delivery before skipping idle frames, not our own frame cap.
+    if(lastTick&&now-lastTick<1500&&qualityMode==='auto'&&!underLoad){
+      slowFrames=Math.max(0,slowFrames+(now-lastTick>42?1:-1));
+      if(slowFrames>=6){underLoad=true;resize();}
+    }
+    lastTick=now;
+    const t=audioTime(),economy=smoothMode||(qualityMode==='auto'&&underLoad);
+    const composing=state.phase==='compose'&&!state.cinema;
+    const quiet=composing&&settled&&!state.keysDirty&&state.hands.every(h=>!h.hit&&!(h.end>t))&&!friends.isMoving(t);
+    const fps=quiet?(economy?15:30):economy?30:60;
+    const interval=1000/fps;
+    if(now<due-1&&now-last<interval-1)return;
+    due=(due&&Math.abs(now-due)<interval*.5?due:now)+interval;
+    const elapsed=last?(now-last)/1000:.016,dt=Math.min(.12,elapsed);last=now;
+    update(dt,t,Math.min(.4,elapsed));
+    // Only cache after the camera and notebook framing have settled. Full
+    // camera motion, including walking and the opening, stays live.
+    const stableView=(state.phase==='compose'&&(!state.cinema||friends.count||motion.matches))
+      ||(state.phase==='arrive'&&!state.moving);
+    // Moving landmarks still cast updated shadows in live, full-detail views.
+    if(!economy && mapId!=='christmas' && now-lastShadow>=125){
+      renderer.shadowMap.needsUpdate=true;
+      lastShadow=now;
+    }
+    backdrop.prepare(scenery,economy&&stableView&&settled);
     renderer.render(scene, camera);
+    camera.layers.set(0);
   }
-  function start() { if (!raf && !state.dead) { last = 0; resize(); raf = requestAnimationFrame(tick); } }
+  function start() { if (!raf && !state.dead && !state.paused && !document.hidden) { last=lastTick=due=0;resize(); raf = requestAnimationFrame(tick); } }
   function halt() { cancelAnimationFrame(raf); raf = 0; }
   const onVisibility=()=>{if(document.hidden){input={x:0,z:0};state.moving=false;halt();}else if(state.visible)start();};
   document.addEventListener('visibilitychange',onVisibility);
@@ -717,6 +797,7 @@ export async function createForest(host, {onEvent = () => {}, audioTime = () => 
 
   function strikeKey(index, handIndex, strength, start=audioTime(), duration=.25) {
     if (index === null) return;
+    due=0;
     piano.press[index] = Math.max(piano.press[index], strength); state.keysDirty = true;
     const hand = state.hands[handIndex]; hand.nextKey = index; hand.hit = 0;hand.start=start;hand.end=start+duration;
   }
@@ -725,6 +806,10 @@ export async function createForest(host, {onEvent = () => {}, audioTime = () => 
   await prepareYield();
   return {
     get dead() { return state.dead; },
+    pauseView(value) {
+      state.paused=value;
+      if(value)halt();else if(state.visible)start();
+    },
     get nearPiano() {return forestAtPiano(girl.root.position);},
     move(x,z) {input=state.visible&&state.phase==='arrive'?forestInput(x,z):{x:0,z:0};},
     // Exploring drags turn the player's own eyes; seated drags orbit the child. Zoom only exists seated.
@@ -733,9 +818,9 @@ export async function createForest(host, {onEvent = () => {}, audioTime = () => 
     resetControls() {input={x:0,z:0};state.moving=false;},
     // Mirrors the app: phase, visibility and the cinematic flag come from app state, never the other way round.
     setCharacter(value) {girl.setCharacter(value);},
-    sync({phase, visible, cinema,avatar,map,parts=[],quality=qualityMode}) {
+    sync({phase, visible, cinema,avatar,map,parts=[],quality=qualityMode,keepLayout=false}) {
       if (state.dead) return;
-      if(quality!==qualityMode){qualityMode=quality;resize();}
+      if(quality!==qualityMode){backdrop.release();qualityMode=quality;underLoad=false;slowFrames=0;resize();}
       friends.sync(parts);
       if(map)setMap(map);
       if(avatar&&avatar!==state.avatar){girl.setCharacter(avatar);state.avatar=avatar;}
@@ -746,16 +831,17 @@ export async function createForest(host, {onEvent = () => {}, audioTime = () => 
         if (phase === 'arrive' || phase === 'loading') { state.walkT = 0; state.sitT = 0; setSeated(0); if(prev!=='walk'){placeOnPath(WALK_FROM); view = {...FIRST_VIEW};} }
         if (phase === 'walk') { state.walkT = 0; setSeated(0);route=forestRoute(girl.root.position,world.colliders);routeIndex=0; }
         if (phase === 'sit') { state.sitT = 0; takeSeat(); }
-        if (phase === 'compose' && prev !== 'sit') { state.sitT = 1; takeSeat(); shotFor('compose'); camPos.copy(goalPos); camLook.copy(goalLook); }
+        if (phase === 'compose' && prev !== 'sit') { state.fitNow=true;state.sitT = 1; takeSeat(); shotFor('compose'); camPos.copy(goalPos); camLook.copy(goalLook); }
         if ((phase === 'arrive' || phase === 'loading') && prev !== 'loading') { shotFor('arrive'); camPos.copy(goalPos); camLook.copy(goalLook); }
       }
       if (cinema && !state.cinema) {state.cineT = 0;orbitChanged=false;}
       state.cinema = !!cinema;
-      if(phase==='compose'&&!cinema)measureNotebook();
+      if(phase==='compose'&&!cinema&&!keepLayout)measureNotebook();
       if (visible !== state.visible) { state.visible = visible; host.hidden = !visible; if (visible) start(); else {input={x:0,z:0};state.moving=false;halt();} }
     },
     silence(){friends.stop();girl.resetPerformance();state.hands.forEach(h=>{h.hit=0;h.end=0;});state.pianoUntil=0;},
     note(instrument,pitch,start,duration){
+      due=0;
       if(instrument==='flute'||instrument==='guitar'||instrument==='shaker'||instrument==='cello'){friends.note(instrument,pitch,start,instrument==='shaker'?Math.min(.18,duration):duration);return;}
       if(pitch===null)return;state.pianoUntil=Math.max(state.pianoUntil,start+duration);
       const i=pianoKey(pitch);if(i!==null)strikeKey(i,1,1,start,duration);
@@ -768,7 +854,7 @@ export async function createForest(host, {onEvent = () => {}, audioTime = () => 
       if(christmasLantern)releaseScenery(christmasLantern);
       if(christmasArch)releaseScenery(christmasArch);
       if(distantTree)releaseScenery(distantTree);
-      halt(); scene.remove(scenery);releaseScenery(scenery);garden.dispose(); state.dead = true; removeEventListener('resize', onResize); observer.disconnect();document.removeEventListener('visibilitychange',onVisibility);
+      halt();backdrop.dispose();scene.remove(scenery);releaseScenery(scenery);garden.dispose(); state.dead = true; removeEventListener('resize', onResize); observer.disconnect();document.removeEventListener('visibilitychange',onVisibility);
       scene.traverse(o => { o.shadow?.dispose(); o.skeleton?.dispose(); o.geometry?.dispose(); o.customDepthMaterial?.dispose(); [].concat(o.material || []).forEach(m => { m.map?.dispose(); m.dispose(); }); });
       girl.textures.forEach(t=>t.dispose());art.forEach(t=>t.dispose());friendArt.forEach(t=>t?.dispose());for(const target of environmentCache.values())target.dispose();environmentCache.clear();pmrem.dispose(); world.glow.dispose(); renderer.dispose(); canvas.remove(); host.hidden = true;
     }

@@ -50,10 +50,15 @@ function clearEnsembleLoading(){const status=document.querySelector('#toast');if
 function stop(){closeDeviceListen?.();clearEnsembleLoading();if(editViewBeforeListening!==null){view=editViewBeforeListening;editViewBeforeListening=null;}listenWithScore=false;cancelAnimationFrame(playbackFrame);playbackFrame=0;playRequest++;player.stop();forest?.silence();playing=false;audible=false;performanceSong=null;performanceOnly=false;}
 // Every successful edit records one undo step; rejected or cancelled edits never reach commit().
 function change(fn){stop();commit(history,{song,part:activePart});song=editableSong(song);fn();save();render();}
-function apply(result,after){if(result.error){toast(result.error);return false;}stop();commit(history,{song,part:activePart});song=editableSong(result.song);after?.();save();render();return true;}
+function apply(result,after,onInput){if(result.error){toast(result.error);return false;}stop();commit(history,{song,part:activePart});song=editableSong(result.song);after?.();onInput?.();save();render(!!onInput);return true;}
 function preview(m,duration){if(m===null)return;const instrument=activePart;player.preview(m,instrument,duration).then(cue=>{if(cue)forest?.note(instrument,m,cue.start,cue.duration);}).catch(()=>toast('소리 버튼을 다시 눌러 주세요.'));}
 function allowed(m){return allowedPitches(song,bar).some(p=>p.midi===m);}
-function add(m){if(apply(addNote(song,bar,m,ticks,activePart),()=>selected=-1)){if(m!==null){preview(m);}}else render();}
+function add(m){
+ const quick=selected<0&&!playing&&screen==='edit'&&activePart!=='shaker';
+ const cue=()=>preview(m);
+ if(!apply(addNote(song,bar,m,ticks,activePart),()=>selected=-1,quick?cue:null))render();
+ else if(!quick)cue();
+}
 function setPitch(m){if(apply(setNotePitch(song,bar,selected,m,activePart))){preview(m);}else render();}
 // Picking a note shows its length on the one palette, so the palette always tells what the next key will add.
 function pick(i){selected=i;const n=current()[i];if(n)ticks=n.ticks;}
@@ -205,10 +210,10 @@ function chooseMap(id){
 }
 function forestIntro(){const wait=forestPhase==='loading',moving=['opening','walk','sit'].includes(forestPhase);return `<main class="forest-intro">${forestLook()}${wait?btn(ambience.playing?'♫ 숲 소리 재생 중':'♫ 눌러서 숲 소리 듣기','loading-sound','loading-sound',ambience.playing?'disabled':''):''}<details class="forest-settings"><summary aria-label="숲 설정">☰ 숲 설정</summary><div class="forest-settings-panel">${mapChoice()}${qualityChoice()}<label class="forest-sound-choice"><input type="checkbox" id="forest-sound" ${forestSound?'checked':''}> 숲 배경음</label>${forestPhase==='arrive'?avatarChoice():''}<div class="forest-actions">${wait||moving?'':btn('피아노로 자동 이동','forest-walk','outlined')}${btn('바로 작곡하기','forest-skip','outlined')}</div></div></details><p class="forest-status ${wait?'':'sr-only'}" role="status">${wait?'숲길을 준비하고 있어요…':forestPhase==='opening'?'숲을 둘러보고 있어요…':moving?'피아노에 앉고 있어요.':'방향키로 피아노 가까이 가면 작곡이 시작돼요. 화면을 드래그해 둘러보세요.'}</p>${forestPhase==='arrive'?`<div class="forest-start-card"><strong>${forestMapName(forestMap)}</strong><span>숲을 둘러보거나, 바로 내 노래를 만들어요.</span>${forestMap==='christmas'&&!ambience.playing?btn('♫ 캐롤 듣기','loading-sound','outlined entry-sound'):''}${btn(!isEmptySong(song)?'♪ 이어서 작곡하기':'♪ 작곡 시작하기','forest-compose','primary')}${!isEmptySong(song)?`<small>${esc(song.title)} · ${forestMapName(songForestMap(song))}</small>${btn('새 크리스마스 곡','new-christmas','outlined')}`:''}</div><div class="forest-movement" role="group" aria-label="숲에서 이동"><span>방향키 · WASD</span>${[['up','↑','앞으로'],['left','←','왼쪽으로'],['down','↓','뒤로'],['right','→','오른쪽으로']].map(([id,icon,label])=>`<button type="button" data-move="${id}" class="move-${id}" aria-label="${label} 걷기">${icon}</button>`).join('')}</div>`:''}</main>`;}
 const forestBar=()=>`<div class="forest-bar">${mapChoice()}</div>${playing?`<div class="cinema-bar"><span class="cinema-map-name">${forestMapName(forestMap)}</span><span class="playing-harmony" aria-live="off"></span>${btn('악보 보며 듣기','listen-score','outlined')}${btn('■ 멈추고 악보 고치기','stop','primary')}</div>`:''}`;
-function forestSync(){ambienceSync();const v=forestView({phase:forestPhase,screen,playing,audible});if(listenWithScore)v.cinema=false;document.body.classList.toggle('forest-mode',v.visible);document.body.classList.toggle('forest-cinema',v.cinema);forest?.sync({quality:forestQualityMode,phase:forestPhase,visible:v.visible,cinema:v.cinema,avatar:forestAvatar||'girl',map:forestMap,parts:playing&&performanceOnly?[]:songParts(playing&&listening==='part'?song:performanceSong||song)});}
+function forestSync(keepLayout=false){ambienceSync();const v=forestView({phase:forestPhase,screen,playing,audible});if(listenWithScore)v.cinema=false;document.body.classList.toggle('forest-mode',v.visible);document.body.classList.toggle('forest-cinema',v.cinema);forest?.sync({keepLayout,quality:forestQualityMode,phase:forestPhase,visible:v.visible,cinema:v.cinema,avatar:forestAvatar||'girl',map:forestMap,parts:playing&&performanceOnly?[]:songParts(playing&&listening==='part'?song:performanceSong||song)});}
 function forestEvent(ev){if(ev==='map-loading'){toast('새 풍경을 준비하고 있어요…');return;}if(ev==='friends-unavailable'){toast('친구 그림을 불러오지 못했어요. 합주는 그대로 들을 수 있어요.');return;}const next=forestReduce(forestPhase,ev);if(ev==='fail'){forest?.dispose();forest=null;forestLoad=null;document.querySelector('#forest-host').replaceChildren();if(forestPhase)toast('3D 숲을 열지 못해 기본 악보로 작곡해요.');}if(next===forestPhase)return;forestPhase=next;if(next==='compose')welcomeChristmas=false;render();if(next==='compose'&&matchMedia('(max-width:600px)').matches)app.querySelector('.workspace')?.scrollIntoView({block:'start'});const f=next==='compose'?'.key:not(:disabled)':next==='arrive'?'.forest-look':'';if(f)app.querySelector(f)?.focus({preventScroll:true});}
 // Entering never touches the song: no new song, no save, no undo step. Without WebGL the plain editor opens instead.
-function openForest(){stop();screen='edit';selected=-1;view=matchMedia('(max-width:600px)').matches?'focus':'group';if(!webglAvailable()){forestPhase=null;render();toast('이 기기에서는 3D 숲을 열 수 없어 기본 악보로 작곡해요.');return;}forestPhase=forestReduce(forestPhase,'open');render();ambience.unlock();scrollTo(0,0);if(forest&&!forest.dead){forestEvent('ready');forestSync();return;}forestLoad??=import('./forest.mjs?v=20261129-louder').then(m=>m.createForest(document.querySelector('#forest-host'),{onEvent:forestEvent,audioTime:()=>player.outputTime(),initialMap:forestMap}));const loading=forestLoad;loading.then(f=>{if(loading!==forestLoad)return f.dispose();forest=f;forestEvent('ready');forestSync();},()=>{if(loading===forestLoad)forestEvent('fail');});}
+function openForest(){stop();screen='edit';selected=-1;view=matchMedia('(max-width:600px)').matches?'focus':'group';if(!webglAvailable()){forestPhase=null;render();toast('이 기기에서는 3D 숲을 열 수 없어 기본 악보로 작곡해요.');return;}forestPhase=forestReduce(forestPhase,'open');render();ambience.unlock();scrollTo(0,0);if(forest&&!forest.dead){forestEvent('ready');forestSync();return;}forestLoad??=import('./forest.mjs?v=20261208-lag10').then(m=>m.createForest(document.querySelector('#forest-host'),{onEvent:forestEvent,audioTime:()=>player.outputTime(),initialMap:forestMap}));const loading=forestLoad;loading.then(f=>{if(loading!==forestLoad)return f.dispose();forest=f;if(closeDeviceListen)forest.pauseView(true);forestEvent('ready');forestSync();},()=>{if(loading===forestLoad)forestEvent('fail');});}
 let warmTimer, warmedSong;
 function warmEditorAudio(trusted=false){
  if(screen!=='edit'||(forestPhase&&forestPhase!=='compose')||playing||document.hidden||song===warmedSong)return;
@@ -225,7 +230,41 @@ function warmEditorAudio(trusted=false){
  },120);
 }
 document.addEventListener('click',e=>{if(e.isTrusted)warmEditorAudio(true);});
-function render(){playbackSignature=null;playbackSheets=null;playbackGroup=groupStart();const details=app.querySelector('details.more');if(details)moreOpen=details.open;pianoObserver?.disconnect();pianoObserver=null;scoreObserver?.disconnect();scoreObserver=null;clearForestInput();forestMap=welcomeChristmas?'christmas':songForestMap(song);const offsets=Object.fromEntries(Array.from(app.querySelectorAll('[data-scroll]'),e=>[e.dataset.scroll,e.scrollLeft]));app.innerHTML=screen==='home'?home():screen==='finish'?finish():screen==='library'?library():screen==='presentation'?presentation():screen==='classroom'?header()+classroomUI.view():forestPhase&&forestPhase!=='compose'?forestIntro():editor();lastKey=null;app.querySelectorAll('[data-scroll]').forEach(e=>e.scrollLeft=offsets[e.dataset.scroll]||0);const active=app.querySelector('.workspace .bar-bg.active');if(active&&bar!==shownBar){shownBar=bar;const box=active.closest('.staff-scroll'),r=active.getBoundingClientRect(),o=box.getBoundingClientRect();if(r.left<o.left||r.right>o.right)box.scrollLeft+=r.left-o.left-8;}bind();saveNotice();forestSync();warmEditorAudio();}
+// A key press changes the score and available durations, but never the map,
+// keyboard layout, header or sliders. Keep their focus and scroll positions.
+function patchNoteEntry(){
+ const old=app.querySelector('main.workspace');
+ if(!old||view!=='group'||compactScore.matches||!old.querySelector('.piano'))return false;
+ const template=document.createElement('template');
+ template.innerHTML=editor();
+ const next=template.content.querySelector('main.workspace');
+ const keys=old.querySelectorAll('.key'), incoming=next.querySelectorAll('.key');
+ if(keys.length!==incoming.length)return false;
+ for(const name of ['.compose-tools','.view-bar','.compose-context','.score-system','.palette','.duration-help','.transport']){
+   const a=old.querySelector(name),b=next.querySelector(name);
+   if(!a||!b)return false;
+   if(!a.isEqualNode(b))a.replaceWith(b);
+ }
+ keys.forEach((k,i)=>{
+   const n=incoming[i];
+   if(k.className!==n.className)k.className=n.className;
+   if(k.getAttribute('aria-label')!==n.getAttribute('aria-label'))k.setAttribute('aria-label',n.getAttribute('aria-label'));
+ });
+ const panel=old.querySelector('.keyboard-panel'),newPanel=next.querySelector('.keyboard-panel');
+ const warning=panel.querySelector('.harmony-note'),msg=newPanel.querySelector('.harmony-note');
+ if(!warning&&msg)panel.append(msg);
+ if(warning&&!msg)warning.remove();
+ const hint=panel.querySelector('.piano-hint'),text=newPanel.querySelector('.piano-hint').textContent;
+ if(hint.textContent!==text)hint.textContent=text;
+ for(const b of next.querySelectorAll('.more [data-action]')){
+   const button=old.querySelector('.more [data-action="'+b.dataset.action+'"]');
+   if(button&&button.disabled!==b.disabled)button.disabled=b.disabled;
+ }
+ return true;
+}
+function render(noteEntry=false){playbackSignature=null;playbackSheets=null;playbackGroup=groupStart();const details=app.querySelector('details.more');if(details)moreOpen=details.open;if(noteEntry===true&&patchNoteEntry()){
+ lastKey=null;bind(true);saveNotice();forestSync(true);warmEditorAudio();return;
+}pianoObserver?.disconnect();pianoObserver=null;scoreObserver?.disconnect();scoreObserver=null;clearForestInput();forestMap=welcomeChristmas?'christmas':songForestMap(song);const offsets=Object.fromEntries(Array.from(app.querySelectorAll('[data-scroll]'),e=>[e.dataset.scroll,e.scrollLeft]));app.innerHTML=screen==='home'?home():screen==='finish'?finish():screen==='library'?library():screen==='presentation'?presentation():screen==='classroom'?header()+classroomUI.view():forestPhase&&forestPhase!=='compose'?forestIntro():editor();lastKey=null;app.querySelectorAll('[data-scroll]').forEach(e=>e.scrollLeft=offsets[e.dataset.scroll]||0);const active=app.querySelector('.workspace .bar-bg.active');if(active&&bar!==shownBar){shownBar=bar;const box=active.closest('.staff-scroll'),r=active.getBoundingClientRect(),o=box.getBoundingClientRect();if(r.left<o.left||r.right>o.right)box.scrollLeft+=r.left-o.left-8;}bind();saveNotice();forestSync();warmEditorAudio();}
 async function play(target=song,start=0,end=8,only=false){
  if(!only&&!(target.accompaniment??true)&&songParts(target).every(p=>p.bars.slice(start,end).every(b=>b.every(n=>n.pitch===null)))){toast('들을 음표가 아직 없어요. 건반을 눌러 음을 넣거나 반주 함께를 켜 주세요.');return;}
  if(volume===0){toast('음량이 0이에요. 더 보기의 음량을 올린 뒤 다시 들어 주세요.');return;}
@@ -253,6 +292,7 @@ function listenOnDevice(){
  if(volume===0){toast('음량을 올린 뒤 다시 들어 주세요.');return;}
  stop();
  render();
+ forest?.pauseView(true);
  const controller=new AbortController(), dialog=document.createElement('dialog');
  dialog.className='dialog device-listen';
  dialog.setAttribute('aria-labelledby','device-listen-title');
@@ -265,6 +305,7 @@ function listenOnDevice(){
   if(controller.signal.aborted)return;
   controller.abort();
   closeDeviceListen=null;
+  forest?.pauseView(false);
   audio.pause();
   audio.removeAttribute('src');
   if(url)URL.revokeObjectURL(url);
@@ -335,12 +376,12 @@ function action(a){if(a.startsWith('shake-')){if(activePart!=='shaker'||screen!=
  else if(a==='paste-bar'&&clip){if(clipRhythm!==(activePart==='shaker')){toast('셰이커 박자는 셰이커 파트에 붙여 넣어 주세요.');return;}const result=pasteBar(song,bar,clip,activePart);if(result.error){toast(result.error);return;}if(current().length&&!confirm(`${bar+1}마디에 있는 음표를 ${clipFrom+1}마디 복사본으로 바꿀까요?`))return;if(apply(result,()=>selected=-1))toast(`${bar+1}마디에 붙여 넣었어요. ↶ 되돌리기로 취소할 수 있어요.`);}
  else if(a==='finish-next'){const target=completionTarget(song);if(target){stop();activePart=target.instrument;bar=target.bar;selected=-1;view='focus';render();app.querySelector('.focus-card')?.scrollIntoView({block:'start'});app.querySelector('.key:not(:disabled),.rhythm-pad')?.focus({preventScroll:true});}}
  else if(a==='finish'&&complete(song)){stop();screen='finish';render();}}
-function bind(){if(app.querySelector('.mobile-detail'))app.querySelectorAll('.score-book svg.sheet').forEach(svg=>{const overview=document.createElement('div');overview.inert=true;svg.replaceWith(overview);overview.append(svg);});app.querySelectorAll('details').forEach(d=>d.onkeydown=e=>{if(e.key==='Escape'&&d.open){e.preventDefault();d.open=false;d.querySelector('summary')?.focus();}});if(screen==='classroom'){classroomUI.bind(app);classroomUI.init();}bindForestInput();app.querySelectorAll('[data-action]').forEach(el=>el.onclick=e=>{e.preventDefault();const a=el.dataset.action;action(a);if(e.detail===0)app.querySelector(`[data-action="${a}"]`)?.focus();});const title=app.querySelector('.song-title');let titleChanged=false;if(title)title.oninput=e=>{if(!titleChanged){commit(history,{song,part:activePart});titleChanged=true;}stop();song=editableSong(song);song.title=e.target.value.trim()||'나의 첫 멜로디';save();};const on=(id,fn)=>{const e=document.getElementById(id);if(e)e.onchange=fn;};on('forest-quality',e=>{forestQualityMode=e.target.value;try{localStorage.setItem('piano-forest-quality',forestQualityMode);}catch{}forestSync();});on('forest-map',e=>chooseMap(e.target.value));on('free',e=>{const enabled=e.target.checked;change(()=>song.free=enabled);document.getElementById('free')?.focus({preventScroll:true});});on('bpm',e=>{const value=Number(e.target.value);if(value!==song.bpm){change(()=>song.bpm=value);document.getElementById('bpm')?.focus({preventScroll:true});}});on('progression',e=>chooseBacking(e.target.value));on('forest-sound',e=>{forestSound=e.target.checked;ambienceSync();});on('volume',e=>{volume=Number(e.target.value);player.setVolume(volume);ambienceSync();});on('accompaniment',e=>{const enabled=e.target.checked;change(()=>song.accompaniment=enabled);document.getElementById('accompaniment')?.focus({preventScroll:true});});
+function bind(reuse=false){if(app.querySelector('.mobile-detail'))app.querySelectorAll('.score-book svg.sheet').forEach(svg=>{const overview=document.createElement('div');overview.inert=true;svg.replaceWith(overview);overview.append(svg);});app.querySelectorAll('details').forEach(d=>d.onkeydown=e=>{if(e.key==='Escape'&&d.open){e.preventDefault();d.open=false;d.querySelector('summary')?.focus();}});if(screen==='classroom'){classroomUI.bind(app);classroomUI.init();}if(!reuse)bindForestInput();app.querySelectorAll('[data-action]').forEach(el=>el.onclick=e=>{e.preventDefault();const a=el.dataset.action;action(a);if(e.detail===0)app.querySelector(`[data-action="${a}"]`)?.focus();});const title=app.querySelector('.song-title');let titleChanged=false;if(title)title.oninput=e=>{if(!titleChanged){commit(history,{song,part:activePart});titleChanged=true;}stop();song=editableSong(song);song.title=e.target.value.trim()||'나의 첫 멜로디';save();};const on=(id,fn)=>{const e=document.getElementById(id);if(e)e.onchange=fn;};on('forest-quality',e=>{forestQualityMode=e.target.value;try{localStorage.setItem('piano-forest-quality',forestQualityMode);}catch{}forestSync();});on('forest-map',e=>chooseMap(e.target.value));on('free',e=>{const enabled=e.target.checked;change(()=>song.free=enabled);document.getElementById('free')?.focus({preventScroll:true});});on('bpm',e=>{const value=Number(e.target.value);if(value!==song.bpm){change(()=>song.bpm=value);document.getElementById('bpm')?.focus({preventScroll:true});}});on('progression',e=>chooseBacking(e.target.value));on('forest-sound',e=>{forestSound=e.target.checked;ambienceSync();});on('volume',e=>{volume=Number(e.target.value);player.setVolume(volume);ambienceSync();});on('accompaniment',e=>{const enabled=e.target.checked;change(()=>song.accompaniment=enabled);document.getElementById('accompaniment')?.focus({preventScroll:true});});
  const tempo=app.querySelector('#bpm'),loudness=app.querySelector('#volume');if(tempo)tempo.oninput=()=>{app.querySelector('#tempo-value').textContent=tempo.value;tempo.setAttribute('aria-valuetext','분당 '+tempo.value+'박');};if(loudness)loudness.oninput=()=>{app.querySelector('#volume-value').textContent=Math.round(loudness.value*100)+'%';loudness.setAttribute('aria-valuetext',Math.round(loudness.value*100)+'퍼센트');};
  if(screen!=='edit')return;
  bindScoreNavigation();
  // Piano keys: one primary pointer gesture adds at most one note; swipes, scrolls and cancels add nothing.
- const piano=app.querySelector('.piano');if(piano){let press=null;const release=()=>{press?.key.classList.remove('pressing');press=null;};
+ const piano=app.querySelector('.piano');if(piano&&!reuse){let press=null;const release=()=>{press?.key.classList.remove('pressing');press=null;};
  piano.onpointerdown=e=>{const key=e.target.closest('.key');if(e.target.closest('.black-key'))return;if(!e.isPrimary||e.button>0||!key)return;if(key.disabled){toast('이 음도 쓰려면 건반 아래의 모든 음 사용을 켜 주세요.');return;}if(press)return;press={id:e.pointerId,x:e.clientX,y:e.clientY,key};key.classList.add('pressing');};
  piano.onpointermove=e=>{if(press?.id===e.pointerId&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>12)release();};
  piano.onpointerup=e=>{if(press?.id!==e.pointerId)return;const key=press.key,hit=document.elementFromPoint(e.clientX,e.clientY),over=hit?.closest('.black-key')?null:hit?.closest('.key');release();if(over===key)keyInput(Number(key.dataset.key),false);};

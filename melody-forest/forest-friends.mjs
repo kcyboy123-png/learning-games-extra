@@ -1,6 +1,6 @@
 import * as THREE from './lib/three.module.min.js';
 import {noteGesture,bowStroke,shakerStroke,bowRate,phraseBreath} from './performance-motion.mjs';
-import {createMusicianRig} from './musician-rig.mjs';
+import {createMusicianRig} from './musician-rig.mjs?v=20261208-lag10';
 
 const FRIENDS=[
   {id:'flute',file:'flute-puppet-v1.png',x:-1.35,z:1.15,height:1.65,top:50,bottom:850},

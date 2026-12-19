@@ -43,7 +43,12 @@ export function buildLandmarks(parent,id,groundY,leafTexture,woodTexture,glowTex
   const mesh=(g,c,x,y,z,s=1,group=root,glow=false)=>{const m=new THREE.Mesh(g,material(c,glow));m.position.set(x,y,z);typeof s==='number'?m.scale.setScalar(s):m.scale.set(...s);m.castShadow=!glow;m.receiveShadow=true;group.add(m);return m;};
   const sphere=new THREE.SphereGeometry(1,16,10),box=new THREE.BoxGeometry(1,1,1);
   const pole=(x,y,z,h,r=.05,c=0xa58c61,g=root)=>mesh(new THREE.CylinderGeometry(r,r*1.18,h,10),c,x,y+h/2,z,1,g);
-  const batches=(geo,c,items,glow=false)=>{const m=new THREE.InstancedMesh(geo,material(c,glow),items.length),dummy=new THREE.Object3D();items.forEach((p,i)=>{dummy.position.set(...p.slice(0,3));dummy.scale.set(...(p.length>=6?p.slice(3,6):[p[3]||1,p[3]||1,p[3]||1]));dummy.rotation.set(0,p[6]||0,0);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);});m.castShadow=!glow;m.receiveShadow=true;root.add(m);return m;};
+  // A berry or tiny light should not cost the same as a snowman's head.
+  let bead;
+  const batches=(geo,c,items,glow=false)=>{
+    if(id==='christmas' && geo===sphere && items.length && items.every(p=>Math.max(...p.slice(3,6))<=.16))
+      geo=bead??=new THREE.SphereGeometry(1,8,6);
+    const m=new THREE.InstancedMesh(geo,material(c,glow),items.length),dummy=new THREE.Object3D();items.forEach((p,i)=>{dummy.position.set(...p.slice(0,3));dummy.scale.set(...(p.length>=6?p.slice(3,6):[p[3]||1,p[3]||1,p[3]||1]));dummy.rotation.set(0,p[6]||0,0);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);});m.castShadow=!glow;m.receiveShadow=true;root.add(m);return m;};
   const stars=()=>{const a=[];for(let i=0;i<350;i++){const t=i*2.39996,r=35+(i%17),y=7+((Math.sin(i*127.1)*43758.5453)%1+1)%1*33;a.push(Math.cos(t)*r,y,Math.sin(t)*r-10);}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(a,3));root.add(new THREE.Points(g,new THREE.PointsMaterial({map:glowTexture||null,color:0xd4e3f2,size:.16,sizeAttenuation:true,transparent:true,opacity:.75,depthWrite:false,fog:false})));};
   const snowfall=(layers,speed=.65,color=0xf4f8ff)=>{
     const snowTime={value:0};
@@ -393,7 +398,7 @@ export function buildLandmarks(parent,id,groundY,leafTexture,woodTexture,glowTex
       const sun=new THREE.Mesh(new THREE.SphereGeometry(1.6,24,16),new THREE.MeshBasicMaterial({color:0xf3bf9d,fog:false}));sun.name='setting-sun';sun.position.set(-12,3.8,-38);root.add(sun);
       const glints=[];for(let i=0;i<24;i++)glints.push([x+Math.sin(i*2.4)*.12,y+.025,z-2+i*.16,.15+(i%5)*.09,1,.025]);
       const reflection=batches(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),0xe9bdab,glints,true);reflection.castShadow=false;reflection.material.transparent=true;reflection.material.opacity=.4;
-      animations.push(t=>reflection.material.opacity=.34+Math.sin(t*.45)*.035);
+      animateObject(reflection,t=>reflection.material.opacity=.34+Math.sin(t*.45)*.035);
       lantern(4.7,-6.5);
     }
   } else if(id==='moon'){
@@ -405,7 +410,7 @@ export function buildLandmarks(parent,id,groundY,leafTexture,woodTexture,glowTex
     const water=mesh(new THREE.CircleGeometry(2.9,64),0x7b9cbd,pondX,y,pondZ);water.rotation.x=-Math.PI/2;water.scale.y=1.3;water.material.dispose();water.material=new THREE.MeshStandardMaterial({color:0x8aaec5,roughness:.14,metalness:.55});
     const glints=[];for(let i=0;i<28;i++){const z=pondZ-2.2+i*.14,x=pondX+.1+Math.sin(i*2.4)*.13;glints.push([x,y+.021,z,.20+(i%4)*.12,1,.025+(i%3)*.012]);}
     const shimmer=batches(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),0xcbdce6,glints,true);shimmer.material.dispose();shimmer.material=new THREE.MeshBasicMaterial({map:glowTexture||null,color:0xcbdce6,transparent:true,opacity:.34,depthWrite:false,blending:THREE.AdditiveBlending});shimmer.castShadow=false;
-    animations.push(t=>shimmer.material.opacity=.29+Math.sin(t*.45)*.04);
+    animateObject(shimmer,t=>shimmer.material.opacity=.29+Math.sin(t*.45)*.04);
     for(let i=0;i<4;i++){const radius=.55+i*.45,ring=new THREE.Mesh(new THREE.RingGeometry(radius-.008,radius+.008,64),new THREE.MeshBasicMaterial({color:0xa9c6d4,transparent:true,opacity:.28-i*.045,depthWrite:false}));ring.position.set(pondX,y+.015,pondZ);root.add(ring);ring.rotation.x=-Math.PI/2;ring.scale.y=1.3;ring.name='pond-ripple';animateObject(ring,t=>{const swell=1+Math.sin(t*.65-i*.9)*.018;ring.scale.set(swell,1.3*swell,1);});}
     colliders.push({x:pondX,z:pondZ,radius:3.7,height:.15});
     const x=1.8,z=-7.8,base=groundY(x,z);
@@ -527,6 +532,7 @@ export function buildLandmarks(parent,id,groundY,leafTexture,woodTexture,glowTex
     }
     root.traverse(o=>{if(!animatedTransforms.has(o)){o.updateMatrix();o.matrixAutoUpdate=false;}});
   }
+  for(const obj of animatedTransforms)obj.traverse(child=>{child.userData.liveBackdrop=true;});
   // Shared primitive geometries may be unreferenced on a given stage.
   if(!root.children.some(c=>c.geometry===sphere)&&!root.getObjectByProperty('geometry',sphere))sphere.dispose();
   if(!root.getObjectByProperty('geometry',box))box.dispose();

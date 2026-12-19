@@ -13,7 +13,7 @@ export function solveArm(shoulder,target,a,b,bend=1){
  return [shoulder[0]+Math.cos(turn)*a,shoulder[1]+Math.sin(turn)*a];
 }
 function distanceToSegment(p,a,b){const d=sub(b,a),t=clamp(((p[0]-a[0])*d[0]+(p[1]-a[1])*d[1])/(d[0]*d[0]+d[1]*d[1]||1),0,1);return Math.hypot(p[0]-a[0]-t*d[0],p[1]-a[1]-t*d[1]);}
-const material=texture=>new THREE.MeshBasicMaterial({map:texture,transparent:true,alphaTest:.18,side:THREE.DoubleSide,toneMapped:false,color:0xf9f5ea});
+const material=texture=>new THREE.MeshBasicMaterial({map:texture,transparent:true,alphaTest:.18,side:THREE.DoubleSide,forceSinglePass:true,toneMapped:false,color:0xf9f5ea});
 
 export const PUPPETS={
  cello:{body:[150,0,550,1024],height:1.48,arms:[
@@ -57,11 +57,16 @@ function makeArm(texture,definition,body,unit){
   position.setXYZ(i,p[0]-shoulder[0],shoulder[1]-p[1],0);
   uv.setXY(i,p[0]/texture.image.width,1-p[1]/texture.image.height);
   const rigid=definition.rigidWrist&&p[0]>=definition.rigidWrist[0]&&p[0]<=definition.rigidWrist[0]+definition.rigidWrist[2]&&p[1]>=definition.rigidWrist[1]&&p[1]<=definition.rigidWrist[1]+definition.rigidWrist[3];
-  const candidates=rigid?[{n:2,d:0}]:joints.map((j,n)=>({n,d:distanceToSegment(p,j,ends[n])})).filter(c=>!definition.grip||c.n<3).sort((a,b)=>a.d-b.d);
-  const nearest=candidates[0],parent=rigid?-1:parents[nearest.n];
-  const jointDistance=length(sub(p,joints[nearest.n]));
-  const blend=parent>=0?clamp(1-jointDistance/(nearest.n>=3?20:38),0,1)*.5:0;
-  indices.push(nearest.n,Math.max(0,parent),0,0);weights.push(1-blend,blend,0,0);
+  // Only the closest segment matters. Keep the original joint order for ties.
+  let nearest=rigid?2:0,best=Infinity;
+  if(!rigid)for(let n=0;n<(definition.grip?3:joints.length);n++){
+    const d=distanceToSegment(p,joints[n],ends[n]);
+    if(d<best){nearest=n;best=d;}
+  }
+  const parent=rigid?-1:parents[nearest];
+  const jointDistance=length(sub(p,joints[nearest]));
+  const blend=parent>=0?clamp(1-jointDistance/(nearest>=3?20:38),0,1)*.5:0;
+  indices.push(nearest,Math.max(0,parent),0,0);weights.push(1-blend,blend,0,0);
  }
  geometry.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(indices,4));geometry.setAttribute('skinWeight',new THREE.Float32BufferAttribute(weights,4));
  const mesh=new THREE.SkinnedMesh(geometry,material(texture));mesh.add(bones[0]);mesh.bind(new THREE.Skeleton(bones));mesh.frustumCulled=false;

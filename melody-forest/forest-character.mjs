@@ -1,6 +1,6 @@
 import * as THREE from './lib/three.module.min.js';
 import {handRig} from './performance-motion.mjs';
-import {createMusicianRig} from './musician-rig.mjs';
+import {createMusicianRig} from './musician-rig.mjs?v=20261208-lag10';
 
 export function backingKey(midi) {
   if(!Number.isInteger(midi))return null;
@@ -74,7 +74,9 @@ export function createStorybookChild(scene,atlas,seatedGirl,seatedBoy,posesGirl,
         pressure[i]+=(target-pressure[i])*(1-Math.exp(-dt*(target>pressure[i]?32:12)));
         if(reduced||!seated||pressure[i]<.0001)pressure[i]=0;
       }
-      rigs[avatar==='boy'?1:0](poses?pressure:[]);
+      // The seated puppet covers the alternate illustration entirely.
+      const puppet=puppets[avatar==='boy'?1:0];
+      if(!seated||!puppet)rigs[avatar==='boy'?1:0](poses?pressure:[]);
       // Keep the profile facing the piano as the free camera crosses behind it.
       if(Math.sin(yaw)>.18)profileSign=-1;else if(Math.sin(yaw)<-.18)profileSign=1;
       if(seated)mesh.scale.x*=profileSign;
@@ -82,7 +84,7 @@ export function createStorybookChild(scene,atlas,seatedGirl,seatedBoy,posesGirl,
       // Walking uses a small whole-sheet lift and sway.
       mesh.position.y=seated?SEATED_LIFT[avatar]:weight*WALK_BOB*.5*(1-Math.cos(stride*2));
       mesh.rotation.z=weight*WALK_SWAY*Math.sin(stride);
-      const puppet=puppets[avatar==='boy'?1:0];mesh.visible=!(seated&&puppet);
+      mesh.visible=!(seated&&puppet);
       puppets.forEach(p=>{if(p)p.group.visible=seated&&p===puppet;});
       if(seated&&puppet){puppet.group.scale.x=profileSign;puppet.group.position.set(mesh.position.x,SEATED_LIFT[avatar],0);puppet.pose({dt,hands,playing,reduced});}
     }
