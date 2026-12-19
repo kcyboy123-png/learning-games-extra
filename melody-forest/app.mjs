@@ -1,4 +1,5 @@
-import {renderWav} from './audio-export.mjs?v=20261208-device2';
+import {openDevicePlayer,useDevicePlayer} from './device-listen.mjs?v=20261208-tablet5';
+import {renderWav} from './audio-export.mjs?v=20261208-tablet5';
 import {carolGuide} from './carol-guide.mjs?v=20261120-opt48';
 import {playbackBeat} from './performance-motion.mjs';
 import {restGlyph,beamPairs} from './notation.mjs';
@@ -8,8 +9,8 @@ import {PITCHES,PROGRESSIONS,makeSong,emptyBars,used,validateSong,isChordTone,ch
 import {LENGTHS,register,allowedPitches,createHistory,historyBar,commit,undo,redo,addNote,setNoteTicks,setNotePitch,shiftNote,deleteNote,pasteBar,clearPart,toggleShaker,nextOpenBar,soloPart,completionTarget,repeatIntoEmpty,clearMeasure} from './editor.mjs?v=20261120-opt48';
 import {readLibrary,keepSong,openWork,isEmptySong,withLibraryLock,readDraft,createDraftSaver} from './library.mjs?v=20261120-opt48';
 import {INSTRUMENTS,instrumentById} from './instruments.mjs?v=20261120-opt48';
-import {DEFAULT_VOLUME,Player} from './audio.mjs?v=20261208-device2';
-import {createForestAmbience} from './forest-ambience.mjs?v=20261129-louder';
+import {DEFAULT_VOLUME,Player} from './audio.mjs?v=20261208-tablet5';
+import {createForestAmbience} from './forest-ambience.mjs?v=20261208-tablet5';
 import {forestReduce,forestView,webglAvailable,FOREST_MAPS,forestMapId,forestMapName,BLACK_KEY_STEPS} from './forest-state.mjs?v=20261124-carol';
 let forestQualityMode='auto';
 try{const saved=localStorage.getItem('piano-forest-quality');if(['auto','clear','smooth'].includes(saved))forestQualityMode=saved;}catch{}
@@ -210,13 +211,13 @@ function chooseMap(id){
 }
 function forestIntro(){const wait=forestPhase==='loading',moving=['opening','walk','sit'].includes(forestPhase);return `<main class="forest-intro">${forestLook()}${wait?btn(ambience.playing?'♫ 숲 소리 재생 중':'♫ 눌러서 숲 소리 듣기','loading-sound','loading-sound',ambience.playing?'disabled':''):''}<details class="forest-settings"><summary aria-label="숲 설정">☰ 숲 설정</summary><div class="forest-settings-panel">${mapChoice()}${qualityChoice()}<label class="forest-sound-choice"><input type="checkbox" id="forest-sound" ${forestSound?'checked':''}> 숲 배경음</label>${forestPhase==='arrive'?avatarChoice():''}<div class="forest-actions">${wait||moving?'':btn('피아노로 자동 이동','forest-walk','outlined')}${btn('바로 작곡하기','forest-skip','outlined')}</div></div></details><p class="forest-status ${wait?'':'sr-only'}" role="status">${wait?'숲길을 준비하고 있어요…':forestPhase==='opening'?'숲을 둘러보고 있어요…':moving?'피아노에 앉고 있어요.':'방향키로 피아노 가까이 가면 작곡이 시작돼요. 화면을 드래그해 둘러보세요.'}</p>${forestPhase==='arrive'?`<div class="forest-start-card"><strong>${forestMapName(forestMap)}</strong><span>숲을 둘러보거나, 바로 내 노래를 만들어요.</span>${forestMap==='christmas'&&!ambience.playing?btn('♫ 캐롤 듣기','loading-sound','outlined entry-sound'):''}${btn(!isEmptySong(song)?'♪ 이어서 작곡하기':'♪ 작곡 시작하기','forest-compose','primary')}${!isEmptySong(song)?`<small>${esc(song.title)} · ${forestMapName(songForestMap(song))}</small>${btn('새 크리스마스 곡','new-christmas','outlined')}`:''}</div><div class="forest-movement" role="group" aria-label="숲에서 이동"><span>방향키 · WASD</span>${[['up','↑','앞으로'],['left','←','왼쪽으로'],['down','↓','뒤로'],['right','→','오른쪽으로']].map(([id,icon,label])=>`<button type="button" data-move="${id}" class="move-${id}" aria-label="${label} 걷기">${icon}</button>`).join('')}</div>`:''}</main>`;}
 const forestBar=()=>`<div class="forest-bar">${mapChoice()}</div>${playing?`<div class="cinema-bar"><span class="cinema-map-name">${forestMapName(forestMap)}</span><span class="playing-harmony" aria-live="off"></span>${btn('악보 보며 듣기','listen-score','outlined')}${btn('■ 멈추고 악보 고치기','stop','primary')}</div>`:''}`;
-function forestSync(keepLayout=false){ambienceSync();const v=forestView({phase:forestPhase,screen,playing,audible});if(listenWithScore)v.cinema=false;document.body.classList.toggle('forest-mode',v.visible);document.body.classList.toggle('forest-cinema',v.cinema);forest?.sync({keepLayout,quality:forestQualityMode,phase:forestPhase,visible:v.visible,cinema:v.cinema,avatar:forestAvatar||'girl',map:forestMap,parts:playing&&performanceOnly?[]:songParts(playing&&listening==='part'?song:performanceSong||song)});}
+function forestSync(keepLayout=false){ambienceSync();const v=forestView({phase:forestPhase,screen,playing,audible});if(listenWithScore)v.cinema=false;document.body.classList.toggle('forest-mode',v.visible);document.body.classList.toggle('forest-cinema',v.cinema);forest?.sync({part:activePart,keepLayout,quality:forestQualityMode,phase:forestPhase,visible:v.visible,cinema:v.cinema,avatar:forestAvatar||'girl',map:forestMap,parts:playing&&performanceOnly?[]:songParts(playing&&listening==='part'?song:performanceSong||song)});}
 function forestEvent(ev){if(ev==='map-loading'){toast('새 풍경을 준비하고 있어요…');return;}if(ev==='friends-unavailable'){toast('친구 그림을 불러오지 못했어요. 합주는 그대로 들을 수 있어요.');return;}const next=forestReduce(forestPhase,ev);if(ev==='fail'){forest?.dispose();forest=null;forestLoad=null;document.querySelector('#forest-host').replaceChildren();if(forestPhase)toast('3D 숲을 열지 못해 기본 악보로 작곡해요.');}if(next===forestPhase)return;forestPhase=next;if(next==='compose')welcomeChristmas=false;render();if(next==='compose'&&matchMedia('(max-width:600px)').matches)app.querySelector('.workspace')?.scrollIntoView({block:'start'});const f=next==='compose'?'.key:not(:disabled)':next==='arrive'?'.forest-look':'';if(f)app.querySelector(f)?.focus({preventScroll:true});}
 // Entering never touches the song: no new song, no save, no undo step. Without WebGL the plain editor opens instead.
-function openForest(){stop();screen='edit';selected=-1;view=matchMedia('(max-width:600px)').matches?'focus':'group';if(!webglAvailable()){forestPhase=null;render();toast('이 기기에서는 3D 숲을 열 수 없어 기본 악보로 작곡해요.');return;}forestPhase=forestReduce(forestPhase,'open');render();ambience.unlock();scrollTo(0,0);if(forest&&!forest.dead){forestEvent('ready');forestSync();return;}forestLoad??=import('./forest.mjs?v=20261208-lag10').then(m=>m.createForest(document.querySelector('#forest-host'),{onEvent:forestEvent,audioTime:()=>player.outputTime(),initialMap:forestMap}));const loading=forestLoad;loading.then(f=>{if(loading!==forestLoad)return f.dispose();forest=f;if(closeDeviceListen)forest.pauseView(true);forestEvent('ready');forestSync();},()=>{if(loading===forestLoad)forestEvent('fail');});}
+function openForest(){stop();screen='edit';selected=-1;view=matchMedia('(max-width:600px)').matches?'focus':'group';if(!webglAvailable()){forestPhase=null;render();toast('이 기기에서는 3D 숲을 열 수 없어 기본 악보로 작곡해요.');return;}forestPhase=forestReduce(forestPhase,'open');render();ambience.unlock();scrollTo(0,0);if(forest&&!forest.dead){forestEvent('ready');forestSync();return;}forestLoad??=import('./forest.mjs?v=20261208-tablet5').then(m=>m.createForest(document.querySelector('#forest-host'),{onEvent:forestEvent,audioTime:()=>player.outputTime(),initialMap:forestMap}));const loading=forestLoad;loading.then(f=>{if(loading!==forestLoad)return f.dispose();forest=f;if(closeDeviceListen)forest.pauseView(true);forestEvent('ready');forestSync();},()=>{if(loading===forestLoad)forestEvent('fail');});}
 let warmTimer, warmedSong;
 function warmEditorAudio(trusted=false){
- if(screen!=='edit'||(forestPhase&&forestPhase!=='compose')||playing||document.hidden||song===warmedSong)return;
+ if(screen!=='edit'||(forestPhase&&forestPhase!=='compose')||playing||closeDeviceListen||document.hidden||song===warmedSong)return;
  if(!player.context||player.context.state==='closed'){
   if(!trusted)return;
   try{player.ensureContext();}catch{return;}
@@ -224,7 +225,7 @@ function warmEditorAudio(trusted=false){
  clearTimeout(warmTimer);
  const target=song;
  warmTimer=setTimeout(()=>{
-  if(song!==target||screen!=='edit'||(forestPhase&&forestPhase!=='compose')||playing||document.hidden)return;
+  if(song!==target||screen!=='edit'||(forestPhase&&forestPhase!=='compose')||playing||closeDeviceListen||document.hidden)return;
   warmedSong=target;
   void player.warmSong(target).catch(()=>{if(warmedSong===target)warmedSong=null;});
  },120);
@@ -290,50 +291,17 @@ const LISTEN={part:()=>[soloPart(song,activePart)],all:()=>[song],backing:()=>[s
 function listenOnDevice(){
  if(!(song.accompaniment??true)&&!hasNotes(song)){toast('들을 음표가 아직 없어요.');return;}
  if(volume===0){toast('음량을 올린 뒤 다시 들어 주세요.');return;}
+ const redraw=playing||audible;
  stop();
- render();
+ if(redraw)render();
  forest?.pauseView(true);
- const controller=new AbortController(), dialog=document.createElement('dialog');
- dialog.className='dialog device-listen';
- dialog.setAttribute('aria-labelledby','device-listen-title');
- dialog.innerHTML='<h2 id="device-listen-title">전체 듣기</h2><p role="status">합주 소리 준비 중…</p><div class="dialog-actions"><button type="button" class="primary" data-device-play disabled>▶ 재생</button><button type="button" data-device-close>닫기</button></div>';
- const status=dialog.querySelector('[role=status]'), button=dialog.querySelector('[data-device-play]');
- const audio=new Audio();
- dialog.append(audio);
- let url;
- function dismiss(){
-  if(controller.signal.aborted)return;
-  controller.abort();
+ closeDeviceListen=openDevicePlayer(song,player,volume,()=>{
   closeDeviceListen=null;
   forest?.pauseView(false);
-  audio.pause();
-  audio.removeAttribute('src');
-  if(url)URL.revokeObjectURL(url);
-  dialog.remove();
   focusListenButton();
- }
- closeDeviceListen=dismiss;
- dialog.addEventListener('close',dismiss);
- dialog.querySelector('[data-device-close]').onclick=dismiss;
- audio.onplaying=()=>{button.textContent='Ⅱ 일시 정지';status.textContent='재생 중이에요.';};
- audio.onpause=()=>{button.textContent='▶ 재생';if(!controller.signal.aborted)status.textContent='재생을 눌러 계속 들을 수 있어요.';};
- audio.onended=()=>{button.textContent='▶ 다시 듣기';status.textContent='연주가 끝났어요.';};
- button.onclick=()=>{
-  if(!audio.paused){audio.pause();return;}
-  void audio.play().catch(()=>{if(!controller.signal.aborted)status.textContent='소리를 켜지 못했어요. 재생을 다시 눌러 주세요.';});
- };
- document.body.append(dialog);
- dialog.showModal();
- void renderWav(song,controller.signal,{source:player,volume}).then(blob=>{
-  if(controller.signal.aborted)return;
-  url=URL.createObjectURL(blob);
-  audio.src=url;
-  button.disabled=false;
-  status.textContent='준비됐어요. 재생을 눌러 주세요.';
-  button.focus();
- }).catch(error=>{if(!controller.signal.aborted)status.textContent=error?.message||'합주 소리를 준비하지 못했어요.';});
+ });
 }
-function listen(label){if(isListening(label)){stop();render();focusListenButton();return;}const args=LISTEN[label]?.();if(!args)return;if(label==='part'&&!hasNotes(args[0])){toast('이 악기에 음이나 박자를 먼저 넣어 주세요.');return;}listening=label;if(label==='all'&&screen==='edit'&&matchMedia('(any-pointer: coarse)').matches){listenOnDevice();return;}play(...args);}
+function listen(label){if(isListening(label)){stop();render();focusListenButton();return;}const args=LISTEN[label]?.();if(!args)return;if(label==='part'&&!hasNotes(args[0])){toast('이 악기에 음이나 박자를 먼저 넣어 주세요.');return;}listening=label;if(label==='all'&&screen==='edit'&&useDevicePlayer()){listenOnDevice();return;}play(...args);}
 function download(target=song,audio=null){const url=URL.createObjectURL(audio||new Blob([JSON.stringify(target,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=(target.title.replace(/[<>:"/\\|?*\x00-\x1f]/g,'_')||'나의 멜로디')+(audio?'.wav':'.json');a.click();toast('파일 다운로드를 요청했어요. 다운로드 폴더에서 확인해 주세요.');setTimeout(()=>URL.revokeObjectURL(url),60000);}
 // Only the explicit New Song action starts an empty score. A song with notes asks once in a modal dialog; it is replaced only after a finished save or "don't save".
 function startSong(id,map=forestMap){change(()=>{welcomeChristmas=false;song=makeSong();activePart='piano';song.progression=id;song.forestMap=map;forestPhase='loading';bar=0;shownBar=-1;selected=-1;ticks=2;clip=null;clipFrom=-1;view='group';heroSelected=true;screen='edit';});openForest();}

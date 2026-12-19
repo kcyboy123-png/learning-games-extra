@@ -13,6 +13,7 @@ export function createForestAmbience({AudioClass=globalThis.Audio,chime=false,on
   let state={phase:null,screen:'edit',volume:.45,hidden:false,enabled:true},unlocked=false,dead=false,chimed=false;
   const exploring=()=>!dead&&unlocked&&state.enabled&&!state.hidden&&state.screen==='edit'&&['loading','opening','arrive','walk'].includes(state.phase)&&state.volume>0;
   function halt(track){
+    if(!track.pending&&!track.playing&&track.audio.muted)return;
     track.pending=null;track.playing=false;if(track===bgm)onPlayback(false);track.audio.muted=true;track.audio.volume=0;track.audio.pause();
     try{track.audio.currentTime=0;}catch{/* Metadata may not be available yet. */}
   }

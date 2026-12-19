@@ -17,7 +17,7 @@ async function decodeSample(context, path) {
   const preferred=appleMobile?'m4a':'flac', alternate=appleMobile?'flac':'m4a';
   for(const extension of [preferred,alternate]){
     const controller=new AbortController();
-    const timer=setTimeout(()=>controller.abort(),SAMPLE_TIMEOUT_MS);
+    const timer=setTimeout(()=>controller.abort(),extension===preferred?20000:SAMPLE_TIMEOUT_MS);
     let decodeTimer;
     try {
       const response=await fetch(new URL(path+'.'+extension,import.meta.url),{signal:controller.signal});
@@ -28,10 +28,19 @@ async function decodeSample(context, path) {
         context.decodeAudioData(bytes),
         new Promise((_,reject)=>{decodeTimer=setTimeout(()=>reject(new Error('Audio sample decode timeout')),10000);})
       ]);
-      if(!buffer.length)throw new Error('Empty audio sample');
+      // Some decoders can report success with silent or corrupted samples.
+      let sound=false;
+      for(let c=0;c<buffer.numberOfChannels;c++){
+        const values=buffer.getChannelData(c);
+        for(let i=0;i<values.length;i++){
+          if(!Number.isFinite(values[i]))throw new Error('Invalid audio sample');
+          if(values[i]!==0)sound=true;
+        }
+      }
+      if(!sound)throw new Error('Empty audio sample');
       return buffer;
     } catch (error) {
-      if(extension===alternate||controller.signal.aborted)throw error;
+      if(extension===alternate)throw error;
     } finally {
       clearTimeout(timer);
       clearTimeout(decodeTimer);
@@ -91,6 +100,7 @@ export class Player {
       this.room = this.context.createConvolver();
       this.roomGain = this.context.createGain();
       this.roomGain.gain.value = .06;
+      this.roomMuted=false;
       this.roomImpulse = this.context.createBuffer(2, Math.ceil(this.context.sampleRate * 1.4), this.context.sampleRate);
       for (let channel = 0; channel < 2; channel++) {
         const data = this.roomImpulse.getChannelData(channel);
@@ -186,11 +196,6 @@ export class Player {
         const loading = (async () => {
           const suffix=short?'brief':'play';
           const buffer = await decodeSample(this.context,`./assets/audio/natural/${NATURAL_SAMPLES.piano[root].file}-${suffix}`);
-          let peak = 0;
-          for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
-            for (const sample of buffer.getChannelData(channel)) peak = Math.max(peak, Math.abs(sample));
-          }
-          if (peak === 0 || !Number.isFinite(peak)) throw new Error('Empty piano sample');
           this.piano.set(key, {buffer, scale: NATURAL_SAMPLES.piano[root].gain, offset: NATURAL_SAMPLES.piano[root].offset});
         })().finally(() => this.sampleLoads.delete(key));
         this.sampleLoads.set(key, loading);
@@ -224,7 +229,14 @@ export class Player {
       voice.osc.stop(now+.025);
     }
     this.voices.clear();
-    if (this.room) { this.room.buffer = null; this.room.buffer = this.roomImpulse; }
+    // Keep the convolver's impulse installed for the lifetime of this context.
+    // Silence the return while stopped instead of rebuilding it on each key.
+    if(this.roomGain&&!this.roomMuted&&!this.context.startRendering){
+      const level=this.roomGain.gain,now=this.context.currentTime;
+      level.cancelScheduledValues(now);
+      level.setTargetAtTime(0,now,.005);
+      this.roomMuted=true;
+    }
   }
 
   async loadInstrument(id, pitches, generation, durations, background=false) {
@@ -245,11 +257,6 @@ export class Player {
         if (!this.sampleLoads.has(key)) {
           const loading = (async () => {
             const buffer=await decodeSample(this.context,`./assets/audio/${instrument.folder}/${take.file}`);
-            let peak = 0;
-            for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
-              for (const sample of buffer.getChannelData(channel)) peak = Math.max(peak, Math.abs(sample));
-            }
-            if (!Number.isFinite(peak) || peak === 0) throw new Error('Empty instrument sample');
             this.instruments.set(key, {buffer, scale:take.gain, offset:take.offset});
           })().finally(() => this.sampleLoads.delete(key));
           this.sampleLoads.set(key, loading);
@@ -285,7 +292,7 @@ export class Player {
     this.timers.add(timer);
   }
 
-  tone(pitch, time, duration, instrument, level) {
+  tone(pitch, time, duration, instrument, level, availableOnly=false) {
     if (pitch === null) return;
     if (!Number.isInteger(pitch) || pitch < 36 || pitch > 84 || !Number.isFinite(duration) || duration <= 0) {
       throw new Error('재생할 음표가 올바르지 않아요.');
@@ -293,6 +300,7 @@ export class Player {
     if (SAMPLE_INSTRUMENTS.has(instrument)) {
       const {root,short}=pianoTake({pitch,instrument,duration});
       const sample=this.piano.get(root)||(short?this.piano.get('short:'+root):null);
+      if(!sample&&availableOnly)return this.basicTone(pitch,time,duration,instrument,level);
       if (!sample) throw new Error('피아노 소리가 아직 준비되지 않았어요.');
       const source = this.context.createBufferSource(), gain = this.context.createGain();
       source.buffer = sample.buffer;
@@ -317,6 +325,7 @@ export class Player {
     const definition = instrumentById(instrument);
     if (definition?.samples) {
       const root = instrumentRoot(definition, pitch), sample = this.instruments.get(instrument + ':' + root + (definition.shortNotes&&duration<=.34?':short':''));
+      if(!sample&&availableOnly)return this.basicTone(pitch,time,duration,instrument,level);
       if (!sample) throw new Error(`${definition.name} 소리가 아직 준비되지 않았어요.`);
       const source = this.context.createBufferSource(), gain = this.context.createGain();
       source.buffer = sample.buffer;
@@ -355,7 +364,28 @@ export class Player {
     }
   }
 
+  // Explicit rescue playback only. Keep each missing note's pitch, register,
+  // duration and place in the arrangement, without waiting on more downloads.
+  basicTone(pitch,time,duration,instrument,level){
+    if(instrument==='shaker')return this.drum('hat',time,.12,level*.65);
+    const osc=this.context.createOscillator(),gain=this.context.createGain();
+    const held=Math.max(.04,duration),end=time+held+.14;
+    osc.type=instrument==='flute'?'sine':'triangle';
+    const transpose=instrumentById(instrument)?.transpose??0;
+    osc.frequency.value=440*2**((pitch+transpose-69)/12);
+    gain.gain.setValueAtTime(0,time);
+    gain.gain.linearRampToValueAtTime(level*.53,time+.012);
+    gain.gain.exponentialRampToValueAtTime(Math.max(.0001,level*.28),time+held);
+    gain.gain.exponentialRampToValueAtTime(.00001,end);
+    osc.connect(gain);gain.connect(this.master);
+    this.trackVoice(osc,gain);osc.start(time);osc.stop(end+.005);
+  }
+
   trackVoice(osc, gain) {
+    if(this.roomMuted){
+      this.roomMuted=false;
+      this.roomGain.gain.setTargetAtTime(.06,this.context.currentTime+.02,.035);
+    }
     const voice = {osc, gain};
     this.voices.add(voice);
     osc.onended = () => {
@@ -431,7 +461,7 @@ export class Player {
     await this.loadPlaybackSamples(notes,backing,60/song.bpm,this.generation,true);
   }
 
-  async play(song, {start = 0, end = 8, accompaniment = song.accompaniment ?? true, accompanimentOnly = false, onTick = () => {}, onBeat = () => {}, onBackingNote = null, onEnd = () => {}} = {}) {
+  async play(song, {start = 0, end = 8, accompaniment = song.accompaniment ?? true, accompanimentOnly = false, availableOnly = false, onTick = null, onBeat = null, onBackingNote = null, onEnd = () => {}} = {}) {
     this.stop();
     const generation = this.generation;
     song = structuredClone(song);
@@ -442,18 +472,18 @@ export class Player {
     const eventsByBar=Array.from({length:end},()=>[]);
     for(const event of notes)eventsByBar[event.bar].push(event);
     const beatSeconds = 60 / song.bpm;
-    const loaded=await this.loadPlaybackSamples(notes,backing,beatSeconds,generation);
+    const loaded=availableOnly?[]:await this.loadPlaybackSamples(notes,backing,beatSeconds,generation);
     if(generation!==this.generation||!loaded.every(Boolean))return false;
     if(!this.context.startRendering&&this.context.state!=='running'&&!await this.ready(generation))return false;
     const origin = this.context.currentTime + (this.context.startRendering ? 0 : .06);
     this.timeline={origin,track,start,end,bpm:song.bpm,eventsByBar};
     try {
       for (const event of accompanimentOnly ? [] : track.events) {
-        this.tone(event.pitch, origin + event.time, event.duration, event.instrument, .18);
-        this.at(origin + event.time, generation, () => {if(this.outputTime()<origin+event.time+event.duration)onTick({bar: event.bar, index: event.index, time: event.time, instrument: event.instrument, startTime: origin + event.time, duration: event.duration});});
+        this.tone(event.pitch, origin + event.time, event.duration, event.instrument, .18,availableOnly);
+        if(onTick)this.at(origin + event.time, generation, () => {if(this.outputTime()<origin+event.time+event.duration)onTick({bar: event.bar, index: event.index, time: event.time, instrument: event.instrument, startTime: origin + event.time, duration: event.duration});});
       }
       const authored=new Set((accompanimentOnly?[]:track.events).filter(e=>e.pitch!==null).map(e=>`${e.bar}:${e.instrument}`));
-      for (let bar = start; bar < end; bar++) {
+      if(onBeat)for (let bar = start; bar < end; bar++) {
         for (let beat = 0; beat < 4; beat++) {
           const time = ((bar - start) * 4 + beat) * beatSeconds;
           this.at(origin + time, generation, () => onBeat({bar, beat, time}));
@@ -463,7 +493,7 @@ export class Player {
         const time = origin + ((event.bar - start) * 4 + event.beat) * beatSeconds;
         if (event.pitch === undefined) this.drum(event.instrument, time, event.duration * beatSeconds, event.level * 1.2 * (authored.has(`${event.bar}:${event.instrument}`)?.6:1));
         else {
-          this.tone(event.pitch, time, event.duration * beatSeconds, event.instrument, event.level * 1.2 * (authored.has(`${event.bar}:${event.instrument}`)?.6:1));
+          this.tone(event.pitch, time, event.duration * beatSeconds, event.instrument, event.level * 1.2 * (authored.has(`${event.bar}:${event.instrument}`)?.6:1),availableOnly);
           if (onBackingNote && SAMPLE_INSTRUMENTS.has(event.instrument)) this.at(time, generation, () => onBackingNote(event.pitch, time, event.duration * beatSeconds));
         }
       }
