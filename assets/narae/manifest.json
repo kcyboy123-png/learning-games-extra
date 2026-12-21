@@ -1,0 +1,20 @@
+{
+  "name": "NARAE-01",
+  "version": "v110",
+  "source": "Tripo H3.5",
+  "sourceSHA256": "7102f389c10db4e41d5a9337fa9c6656af7b6794cfa1726251e46343e6123e0c",
+  "parts": [
+    "body",
+    "port",
+    "starboard"
+  ],
+  "triangles": [
+    66546,
+    5679,
+    7768
+  ],
+  "hashes": {
+    "mesh.bin": "7da5eca59829cf1c2c3c6485257f58e952c28d514fe99c5421cf0ed47bccbf58",
+    "paint.jpg": "4d2bd2ec4c3901eaaaf7dac6a983812af42bd9c48d8c6d0d40f45481f801555d"
+  }
+}
