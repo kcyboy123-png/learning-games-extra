@@ -8,7 +8,7 @@ const layouts={penguin:{size:penguinAtlasSize,frames:penguinFrames,pixel:.00455}
 function entry(species){
  if(entries.has(species))return entries.get(species);
  const layout=layouts[species],e={ready:false,failed:false,materials:[],...layout};entries.set(species,e);
- const atlas=new T.TextureLoader().load(new URL(`./assets/scenario-${species}.webp${species==='panda'?'?v=motion1':''}`,import.meta.url).href,()=>{e.ready=true;for(const m of e.materials)m.map.needsUpdate=true;},undefined,()=>{e.failed=true;});
+ const atlas=new T.TextureLoader().load(new URL(`../../../village-art-v1/scenario-${species}.webp${species==='panda'?'?v=motion1':''}`,import.meta.url).href,()=>{e.ready=true;for(const m of e.materials)m.map.needsUpdate=true;},undefined,()=>{e.failed=true;});
  atlas.colorSpace=T.SRGBColorSpace;
  for(const[x,y,w,h]of layout.frames){
   const map=atlas.clone();map.repeat.set(w/layout.size[0],h/layout.size[1]);map.offset.set(x/layout.size[0],1-(y+h)/layout.size[1]);map.colorSpace=T.SRGBColorSpace;map.userData.shared=true;

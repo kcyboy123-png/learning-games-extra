@@ -11,7 +11,7 @@ export function createMusic(createAudio = src => new Audio(src)) {
     async chapter(src) {
       if (src === source) return;
       audio?.pause(); source = src; audio = src ? createAudio(src) : null;
-      if (audio) { audio.loop = true; audio.volume = .22; }
+      if (audio) { audio.preload = 'none'; audio.loop = true; audio.volume = .22; }
       if (enabled && audio) { try { await audio.play(); } catch { /* Next gesture retries. */ } }
     },
     stop() { audio?.pause(); audio = null; source = ''; }

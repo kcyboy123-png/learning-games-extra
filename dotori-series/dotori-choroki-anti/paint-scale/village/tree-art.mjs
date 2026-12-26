@@ -9,7 +9,7 @@ const trunk=new T.CylinderGeometry(.10,.18,1.5,7),crown=new T.SphereGeometry(1,1
 
 function materials(){
  if(atlas)return;
- atlas=new T.TextureLoader().load(new URL('./assets/trees-soft-exact.webp',import.meta.url).href,()=>{ready=true;for(const m of seasonMaterials)m.map.needsUpdate=true;},undefined,()=>{failed=true;});
+ atlas=new T.TextureLoader().load(new URL('../../../village-art-v1/trees-soft-exact.webp',import.meta.url).href,()=>{ready=true;for(const m of seasonMaterials)m.map.needsUpdate=true;},undefined,()=>{failed=true;});
  atlas.colorSpace=T.SRGBColorSpace;
  // Atlas rows: spring/summer, autumn/winter. Insets avoid adjacent-cell mip bleeding.
  for(const index of [3,0,1,2]){

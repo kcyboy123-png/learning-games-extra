@@ -17,6 +17,6 @@ export function disposeFerry(scene){
 }
 export async function loadTripoFerry(){
  const {GLTFLoader}=await import('./vendor/three-r162/GLTFLoader.js');
- const gltf=await new GLTFLoader().loadAsync(new URL('./assets/tripo-ferry-6k.glb',import.meta.url).href);
+ const gltf=await new GLTFLoader().loadAsync(new URL('../../../village-art-v1/tripo-ferry-6k.glb',import.meta.url).href);
  try{return normalizeFerry(gltf.scene);}catch(error){disposeFerry(gltf.scene);throw error;}
 }

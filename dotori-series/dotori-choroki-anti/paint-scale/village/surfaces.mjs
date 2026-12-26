@@ -7,13 +7,13 @@ let architectureArt;
 function paintArchitecture(kind,ctx,map){
  if(kind==='stone'){
   const image=new Image();image.onload=()=>{ctx.globalAlpha=.26;ctx.drawImage(image,40,25,140,55,0,0,256,256);ctx.globalAlpha=1;map.needsUpdate=true;};
-  image.src=new URL('./assets/scenario-stone.webp',import.meta.url).href;return;
+  image.src=new URL('../../../village-art-v1/scenario-stone.webp',import.meta.url).href;return;
  }
  const quadrant={plaster:[0,0],wood:[1,0],roof:[0,1],stone:[1,1]}[kind];
  if(!quadrant||typeof Image==='undefined')return;
  architectureArt??=new Promise(resolve=>{
   const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>resolve(null);
-  image.src=new URL('./assets/architecture-study-20261102-exact.webp',import.meta.url).href;
+  image.src=new URL('../../../village-art-v1/architecture-study-20261102-exact.webp',import.meta.url).href;
  });
  architectureArt.then(image=>{
   if(!image)return;
@@ -62,7 +62,7 @@ function texture(kind){
   map.repeat.set(.12,.12);
   // Detailed neutral meadow albedo is softly blended so paths and buildings remain legible.
   const art=new Image();art.onload=()=>{ctx.fillStyle='#fffef5';ctx.fillRect(0,0,1024,1024);ctx.globalAlpha=.36;ctx.drawImage(art,0,0,1024,1024);ctx.globalAlpha=1;for(let i=0;i<120;i++){const x=rand()*1024,y=rand()*1024,r=24+rand()*70,g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,i%3?'#8d995718':'#fff8ce22');g.addColorStop(1,'#ffffff00');ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);}map.needsUpdate=true;};
-  art.src=new URL('./assets/scenario-meadow.webp',import.meta.url).href;
+  art.src=new URL('../../../village-art-v1/scenario-meadow.webp',import.meta.url).href;
  }
  paintArchitecture(kind,ctx,map);maps.set(kind,map);return map;
 }

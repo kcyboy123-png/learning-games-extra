@@ -13,7 +13,7 @@ export function rabbitPose(distance,moving,reduced){return moving>.08&&!reduced?
 function entry(){
  if(atlasEntry)return atlasEntry;
  const e=atlasEntry={ready:false,failed:false,materials:[]};
- const atlas=new T.TextureLoader().load(new URL('./assets/rabbit-storymatch.png',import.meta.url).href,()=>{e.ready=true;for(const m of e.materials)m.map.needsUpdate=true;},undefined,()=>{e.failed=true;});atlas.colorSpace=T.SRGBColorSpace;
+ const atlas=new T.TextureLoader().load(new URL('../../village-art-v1/rabbit-storymatch-exact.webp',import.meta.url).href,()=>{e.ready=true;for(const m of e.materials)m.map.needsUpdate=true;},undefined,()=>{e.failed=true;});atlas.colorSpace=T.SRGBColorSpace;
  for(const[x,y,width,height]of rabbitFrames){
   const [w,h]=rabbitAtlasSize,map=atlas.clone();map.repeat.set(width/w,height/h);map.offset.set(x/w,1-(y+height)/h);map.colorSpace=T.SRGBColorSpace;map.userData.shared=true;
   // Cut the almost-transparent generation residue without blending a rectangular billboard.

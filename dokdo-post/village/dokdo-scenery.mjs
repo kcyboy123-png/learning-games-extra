@@ -33,7 +33,7 @@ export function createIslandScenery(world){
  for(let i=0;i<600;i++){const x=rand()*1024,y=rand()*1024;tc.strokeStyle=i%3?'rgba(88,78,63,.14)':'rgba(245,236,210,.3)';tc.lineWidth=.5+rand();tc.beginPath();tc.moveTo(x,y);tc.lineTo(x+rand()*15-7,y+8+rand()*25);tc.stroke();}
  const rockTexture=new T.CanvasTexture(texCanvas);rockTexture.colorSpace=T.SRGBColorSpace;rockTexture.anisotropy=4;
  const terrain=new T.Mesh(geometry,new T.MeshStandardMaterial({vertexColors:true,map:rockTexture,roughness:.97,flatShading:false}));terrain.receiveShadow=true;terrain.castShadow=true;shared.add(terrain);
- new T.TextureLoader().load(new URL('./assets/dokdo/volcanic-rock.webp',import.meta.url).href,map=>{map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.MirroredRepeatWrapping;map.repeat.set(6,6);map.anisotropy=4;terrain.material.map=map;terrain.material.needsUpdate=true;rockTexture.dispose();});
+ new T.TextureLoader().load(new URL('../../dotori-series/village-art-v1/dokdo/volcanic-rock.webp',import.meta.url).href,map=>{map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.MirroredRepeatWrapping;map.repeat.set(6,6);map.anisotropy=4;terrain.material.map=map;terrain.material.needsUpdate=true;rockTexture.dispose();});
  terrain.material.onBeforeCompile=shader=>{
   shader.vertexShader='varying vec3 rockPosition; varying vec3 rockNormal;\n'+shader.vertexShader;
   shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nrockPosition=position;rockNormal=normal;');
