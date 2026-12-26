@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<script>if(location.protocol==='file:')addEventListener('DOMContentLoaded',()=>{const note=document.createElement('dialog');note.style.cssText='margin:auto;padding:24px;background:#102d42;color:white;border:0;border-radius:18px;max-width:440px;line-height:1.7';note.innerHTML='<b>실사 비행은 전용 실행기에서 열어 주세요.</b><p>상위 폴더에서 한반도 항공 탐사대 v110.exe를 더블클릭하세요. HTML만 열면 내장 지도만 표시됩니다.</p><button style="min-height:44px;padding:0 16px;background:#215878;border-radius:12px">내장 지도로 계속</button>';document.body.append(note);note.querySelector('button').onclick=()=>note.close();note.showModal()})</script>
+<script>if(location.protocol==='file:')addEventListener('DOMContentLoaded',()=>{const note=document.createElement('dialog');note.style.cssText='margin:auto;padding:24px;background:#102d42;color:white;border:0;border-radius:18px;max-width:440px;line-height:1.7';note.innerHTML='<b>실사 비행은 전용 실행기에서 열어 주세요.</b><p>상위 폴더에서 한반도 항공 탐사대 v111.exe를 더블클릭하세요. HTML만 열면 내장 지도만 표시됩니다.</p><button style="min-height:44px;padding:0 16px;background:#215878;border-radius:12px">내장 지도로 계속</button>';document.body.append(note);note.querySelector('button').onclick=()=>note.close();note.showModal()})</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="referrer" content="origin-when-cross-origin" />
-  <title>한반도 3D 항공 탐사대 v110 · 한반도 탐사 지도</title>
+  <title>한반도 3D 항공 탐사대 v111 · 한반도 탐사 지도</title>
 <style>
 #study47{position:fixed;left:17px;z-index:9;max-width:min(65vw,390px);color:white;background:#102637eb;border:1px solid #ffffff38;border-radius:24px;box-shadow:0 3px 12px #041e3026;padding:6px 12px;font:600 13px/1.45 system-ui;pointer-events:none;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 #study47 span{color:#8ef3e1;margin-left:10px;font-variant-numeric:tabular-nums}
@@ -22455,7 +22455,7 @@ if (v37) v37.takeoff();
 
       const joyZone = document.getElementById('joystick-zone');
       const stickKnob = document.getElementById('stick-knob');
-      let joyActive = false;
+      let joyActive = false, joy111=null, throttle111=null, drag111=null;
       function handleJoyMove(clientX, clientY) {
         const rect = joyZone.getBoundingClientRect();
         const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
@@ -22468,10 +22468,10 @@ if (v37) v37.takeoff();
       }
       joyZone.addEventListener('pointerdown', function (e) {
         if (e.target.closest('.dpad-btn')) return;
-        joyActive = true; joyZone.setPointerCapture(e.pointerId); handleJoyMove(e.clientX, e.clientY);
+        if(joyActive)return; joy111=e.pointerId; joyActive = true; joyZone.setPointerCapture(e.pointerId); handleJoyMove(e.clientX, e.clientY);
       });
-      joyZone.addEventListener('pointermove', function (e) { if (joyActive) handleJoyMove(e.clientX, e.clientY); });
-      function resetJoy() { joyActive = false; state.joyX = 0; state.joyY = 0; stickKnob.style.transform = 'translate(0px, 0px)'; }
+      joyZone.addEventListener('pointermove', function (e) { if (joy111===e.pointerId && !e.target.closest(".dpad-btn")) handleJoyMove(e.clientX, e.clientY); });
+      function resetJoy(e) { if(e && e.pointerId!==joy111)return; joy111=null; joyActive = false; state.joyX = 0; state.joyY = 0; stickKnob.style.transform = 'translate(0px, 0px)'; }
       joyZone.addEventListener('pointerup', resetJoy);
       joyZone.addEventListener('pointercancel', resetJoy);
 
@@ -22480,7 +22480,7 @@ if (v37) v37.takeoff();
         btn.addEventListener('pointerdown', function (e) {
           e.stopPropagation();
           try { btn.setPointerCapture(e.pointerId); } catch (_) {}
-          joyActive = true;
+          if(joyActive)return; joy111=e.pointerId; joyActive = true;
           if (dir === 'up') { state.joyX = 0; state.joyY = -0.88; }
           if (dir === 'down') { state.joyX = 0; state.joyY = 0.88; }
           if (dir === 'left') { state.joyX = -0.88; state.joyY = 0; }
@@ -22500,9 +22500,9 @@ if (v37) v37.takeoff();
         thrHandle.style.transform = `translateY(${dy.toFixed(1)}px)`;
         state.throttleY = -dy / 38;
       }
-      thrTrack.addEventListener('pointerdown', function (e) { thrActive = true; thrTrack.setPointerCapture(e.pointerId); handleThrMove(e.clientY); });
-      thrTrack.addEventListener('pointermove', function (e) { if (thrActive) handleThrMove(e.clientY); });
-      function resetThr() { thrActive = false; state.throttleY = 0; thrHandle.style.transform = 'translateY(0px)'; }
+      thrTrack.addEventListener('pointerdown', function (e) { if(thrActive)return; throttle111=e.pointerId; thrActive = true; thrTrack.setPointerCapture(e.pointerId); handleThrMove(e.clientY); });
+      thrTrack.addEventListener('pointermove', function (e) { if (throttle111===e.pointerId) handleThrMove(e.clientY); });
+      function resetThr(e) { if(e && e.pointerId!==throttle111)return; throttle111=null; thrActive = false; state.throttleY = 0; thrHandle.style.transform = 'translateY(0px)'; }
       thrTrack.addEventListener('pointerup', resetThr);
       thrTrack.addEventListener('pointercancel', resetThr);
 
@@ -22516,7 +22516,7 @@ if (v37) v37.takeoff();
       renderer.domElement.addEventListener('contextmenu', function (e) { e.preventDefault(); });
       renderer.domElement.addEventListener('pointerdown', function (e) {
         if (document.activeElement && typeof document.activeElement.blur === 'function') document.activeElement.blur();
-        camDrag = true;
+        if(camDrag)return; drag111=e.pointerId; camDrag = true;
         // 우클릭 또는 Alt+드래그일 때만 기체 고정 주변 둘러보기, 기본 좌클릭/터치 드래그는 기수 방향·시선 100% 일체 조종!
         camDragOrbitOnly = (e.button === 2) || ((e.buttons & 2) !== 0) || !!e.altKey;
         prevMX = e.clientX;
@@ -22689,7 +22689,7 @@ if (v37) v37.takeoff();
       });
 
       window.addEventListener('pointermove', function (e) {
-        if (!camDrag) return;
+        if (!camDrag || e.pointerId!==drag111) return;
         if(state.walkMode)follow67.release();
         const dx = e.clientX - prevMX;
         const dy = e.clientY - prevMY;
@@ -22727,9 +22727,14 @@ if (v37) v37.takeoff();
         state.camOrbitPitch = Math.max(minPitchAllowed, Math.min(1.42, state.camOrbitPitch + dy * 0.0046));
         syncCamViewBadgeUI();
       });
-      window.addEventListener('pointerup', function () { camDrag = false; camDragOrbitOnly = false; if (joyActive) resetJoy(); if (thrActive) resetThr(); });
-      window.addEventListener('pointercancel', function () { camDrag = false; camDragOrbitOnly = false; if (joyActive) resetJoy(); if (thrActive) resetThr(); });
-      function applyCameraZoom(newZoom) {
+      function release111(e){
+   if(!e || e.pointerId===drag111){drag111=null;camDrag=camDragOrbitOnly=false}
+   if(joyActive)resetJoy(e);
+   if(thrActive)resetThr(e);
+ }
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(type,release111,true);
+ window.addEventListener('blur',()=>release111());
+ function applyCameraZoom(newZoom) {
         state.camZoom = Math.max(0.20, Math.min(1.75, newZoom));
         scheduleDynamicSourceReload(false);
       }
@@ -23554,7 +23559,25 @@ if (state.walkMode===true && !state.walkOnWaterDeck && (flight.x!==prevX || flig
           camera.near = wantCamNear;
           camera.updateProjectionMatrix();
         }
-        const totalYaw = flight.yaw + state.camOrbitYaw;
+        const aim111=flight.yaw+state.camOrbitYaw;
+        const free111=!state.walkMode&&!state.replayActive&&!state.investigating&&cineLerp<.005;
+        const rig111=state._rig111||(state._rig111={at:0,pos:new THREE.Vector3()});
+        const span111=(now-rig111.at)*.001;
+        const follow111=free111&&rig111.free&&span111>0&&span111<.18&&rig111.nose===(state.camViewMode==='nose')&&
+          Math.hypot(flight.x-rig111.pos.x,flight.y-rig111.pos.y,flight.z-rig111.pos.z)<3;
+        const wrap111=a=>Math.atan2(Math.sin(a),Math.cos(a));
+        const delta111=follow111?wrap111(aim111-rig111.yaw):0;
+        const totalYaw=aim111-Math.max(-.065,Math.min(.065,delta111*Math.exp(-span111/.025)));
+        const pitch111=(state.camOrbitPitch||0);
+        rig111.pitch=follow111?pitch111+Math.max(-.065,Math.min(.065,(rig111.pitch-pitch111)*Math.exp(-span111/.025))):pitch111;
+        // Carry the previous look target with the same translation and rotation as the boom.
+        if(follow111&&state._camLookSmooth){
+          const t=state._camLookSmooth,x=t.x-rig111.pos.x,z=t.z-rig111.pos.z;
+          const c=Math.cos(totalYaw-rig111.yaw),u=Math.sin(totalYaw-rig111.yaw);
+          t.set(flight.x+c*x+u*z,flight.y+t.y-rig111.pos.y,flight.z+c*z-u*x);
+        }else if(free111)state._camLookSmooth=null;
+        rig111.at=now;rig111.pos.set(flight.x,flight.y,flight.z);rig111.yaw=totalYaw;
+        rig111.free=free111;rig111.nose=state.camViewMode==='nose';
         const lowHorizon = (1.0 - cineLerp) * (1.0 - Math.min(1.0, Math.max(0.0, (flight.y - 4.5) / 8.0)));
         const zoomFactor = state.camZoom * (1.0 - cineLerp * 0.24);
         const highAltTilt = Math.max(0.0, (flight.y - 22.0) * 0.24);
@@ -23569,7 +23592,7 @@ if (state.walkMode===true && !state.walkOnWaterDeck && (flight.x!==prevX || flig
           normalLook = new THREE.Vector3(flight.x + walkLook.x, camera.position.y + walkLook.y, flight.z + walkLook.z);
         } else if (state.camViewMode === 'nose' && !state.investigating) {
           // 1인칭 기수(노즈캠) 근경 시점: 항공기 동체 가림 없이 빌딩 숲·골목·직하방(-82°)까지 자유 조망!
-          const nosePitch = Math.max(-0.42, Math.min(1.44, 0.08 + (state.camOrbitPitch || 0)));
+          const nosePitch = Math.max(-0.42, Math.min(1.44, 0.08 + rig111.pitch));
           camera.position.set(flight.x, flight.y + 0.04 * nearScale, flight.z);
           const noseLook = new THREE.Vector3(0, -Math.sin(nosePitch) * 28.0, -Math.cos(nosePitch) * 28.0).applyAxisAngle(new THREE.Vector3(0, 1, 0), totalYaw);
           normalLook = new THREE.Vector3(flight.x + noseLook.x, flight.y + noseLook.y, flight.z + noseLook.z);
@@ -23579,7 +23602,7 @@ if (state.walkMode===true && !state.walkOnWaterDeck && (flight.x!==prevX || flig
           const baseHeight0 = (7.4 - lowHorizon * 4.70 + cineLerp * 1.8) * zoomFactor * nearScale;
           const orbitR = Math.hypot(baseDist0, baseHeight0);
           const theta0 = Math.atan2(baseHeight0, Math.max(0.05, baseDist0));
-          const pitchVal = state.camOrbitPitch || 0;
+          const pitchVal = rig111.pitch;
           const theta = Math.max(-0.08, Math.min(1.46, theta0 + pitchVal * 0.88));
           const camDist = orbitR * Math.cos(theta);
           const camHeight = orbitR * Math.sin(theta);
@@ -23639,7 +23662,7 @@ if (state.walkMode===true && !state.walkOnWaterDeck && (flight.x!==prevX || flig
         if (!state._camLookSmooth || state.walkMode || camera.position.distanceTo(state._lastCamPosRef || camera.position) > 8.0) {
           state._camLookSmooth = normalLook.clone();
         } else {
-          state._camLookSmooth.lerp(normalLook, 1.0 - Math.exp(-dt * 16.0));
+          state._camLookSmooth.lerp(normalLook, 1.0 - Math.exp(-dt * (free111 ? 42 : 16)));
         }
         state._lastCamPosRef = (state._lastCamPosRef || new THREE.Vector3()).copy(camera.position);
         if(patch46?.mesh && !state.walkMode && state.camViewMode!=='nose' && !state.investigating && !state.replayActive && !window.__vworldOverlayActive){
@@ -29652,7 +29675,7 @@ mount58();
       requestAnimationFrame(animate);
     })();
   </script>
-<script type="text/plain" id="v44-data-credits">한반도 3D 항공 탐사대 v110 · 자료와 출처
+<script type="text/plain" id="v44-data-credits">한반도 3D 항공 탐사대 v111 · 자료와 출처
 
 학교 위치 · 한국교육시설안전원, 전국초중등학교위치표준데이터 2026-10-01. 학교명·도로명과 지번·좌표를 발췌하여 검색 색인으로 가공. https://www.data.go.kr/data/15021148/standard.do
 
